@@ -15,7 +15,7 @@ project_path = re.sub(
 os.chdir(project_path)
 st.session_state["project_path"] = project_path
 sys.path.append(project_path)
-from data import load_bankroll, prepare_bets_data
+from data import load_bankroll, prepare_bets_data, saisons_disponibles
 
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
@@ -110,7 +110,33 @@ ws_odds_monitor_page = st.Page(
     icon=":material/monitoring:",
 )
 
+
+def _retenir_la_saison():
+    st.session_state["saison_choisie"] = st.session_state["choix_saison"]
+
+
 if st.session_state.logged_in:
+    # La base garde desormais plusieurs saisons : une seule a la fois, la plus
+    # recente par defaut, sur toutes les pages.
+    try:
+        _saisons = saisons_disponibles(st.session_state["ID_USER"])
+    except Exception:
+        _saisons = []
+    if _saisons:
+        _options = [*_saisons, "Toutes"]
+        _saison = st.session_state.get("saison_choisie")
+        if _saison not in _options:
+            _saison = _options[0]
+        if st.session_state.get("saison") != _saison:
+            st.session_state.pop("bets_data_cached", None)
+            st.session_state["saison"] = _saison
+        # Reposee a CHAQUE passage : juste apres un redemarrage du site, le menu
+        # change d'identite entre deux passages et perdrait le premier choix.
+        st.session_state["choix_saison"] = _saison
+        st.sidebar.selectbox(
+            "Saison", _options, key="choix_saison", on_change=_retenir_la_saison
+        )
+
     # compute in-play count to show next to the menu label, but cache it with a short TTL
     # so it stays fresh without re-querying on every Streamlit rerun.
     import time

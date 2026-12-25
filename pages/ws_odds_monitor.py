@@ -383,7 +383,7 @@ with st.spinner("Chargement WS_odds..."):
     df = _get_ws_data()
 
 if df is None or df.empty:
-    st.warning("Aucune ligne disponible dans WS_odds.")
+    st.info("Aucun match en cours ou à venir.")
     st.stop()
 
 df = df.copy()

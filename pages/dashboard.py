@@ -62,7 +62,9 @@ chartOptions = {
     }
 }
 
-st.title("🏆 Les résultats TeNNet", text_alignment="center")
+_saison = st.session_state.get("saison")
+_titre = {None: "", "Toutes": " — toutes saisons"}.get(_saison, f" — saison {_saison}")
+st.title(f"🏆 Les résultats TeNNet{_titre}", text_alignment="center")
 
 # Bouton de rafraîchissement dans la sidebar
 with st.sidebar:
@@ -86,7 +88,7 @@ with st.sidebar:
         ):
             st.session_state.pop(_k, None)
         st.rerun()
-    st.caption(f"Dernière mise à jour : {now_paris().strftime('%H:%M:%S')}")
+    _heure_des_paris = st.empty()
 
 
 def _empty_bets_df() -> pd.DataFrame:
@@ -134,8 +136,15 @@ if st.session_state.get("logged_in", False):
                 user_id, finished=True
             )
             st.session_state["bets_data_user_id"] = user_id
+            st.session_state["bets_data_loaded_at"] = now_paris()
         except Exception:
             st.session_state["bets_data_cached"] = _empty_bets_df()
+    # L'heure du CHARGEMENT, pas celle du dernier clic : la session garde la meme
+    # copie des paris jusqu'au prochain « Rafraîchir les données ».
+    if "bets_data_loaded_at" in st.session_state:
+        _heure_des_paris.caption(
+            f"Paris chargés le {st.session_state['bets_data_loaded_at']:%d/%m à %H:%M:%S}"
+        )
 
 # For example, display user-specific data if logged in
 if st.session_state.get("logged_in", False):
@@ -196,6 +205,9 @@ if st.session_state.get("logged_in", False):
             cote_max = float(cote_vals.max()) if cote_vals.notna().any() else 10.0
         except Exception:
             cote_min, cote_max = 0.0, 10.0
+        # Le premier pari d'une saison donne deux bornes egales, que le curseur
+        # REFUSE (la page plantait) : on l'elargit d'un cran.
+        cote_max = max(cote_max, cote_min + 0.01)
         cote_range = st.sidebar.slider(
             "Filtrer - Cote",
             min_value=float(cote_min),
@@ -221,6 +233,7 @@ if st.session_state.get("logged_in", False):
             )
         except Exception:
             roi_min, roi_max = -10.0, 50.0
+        roi_max = max(roi_max, roi_min + 0.5)
         roi_range = st.sidebar.slider(
             "Filtrer - ROI attendu (%)",
             min_value=float(roi_min),
@@ -253,9 +266,14 @@ if st.session_state.get("logged_in", False):
         if st.session_state.pop("tt_select_all", False):
             st.session_state["tt_multiselect"] = tourney_types
 
-        # Initialise widget state on first load (all selected)
-        if "tt_multiselect" not in st.session_state:
-            st.session_state["tt_multiselect"] = tourney_types
+        # Tout est coche au premier affichage ; ensuite, un type APPARU depuis le
+        # dernier passage arrive coche aussi (il restait decoche, ses paris caches).
+        coches = st.session_state.get("tt_multiselect")
+        connus = st.session_state.get("tt_connus", []) if coches is not None else []
+        st.session_state["tt_multiselect"] = [
+            t for t in tourney_types if t not in connus or t in coches
+        ]
+        st.session_state["tt_connus"] = tourney_types
 
         tourney_type_selected = st.sidebar.multiselect(
             "Filtrer - Type de tournoi",
@@ -336,9 +354,12 @@ if st.session_state.get("logged_in", False):
             pred_vals_filtered = pd.to_numeric(filtered["Prédiction"], errors="coerce")
             roi_attendu_filtered = (cote_vals_filtered / pred_vals_filtered - 1) * 100
 
+            # Un pari sans prediction n'a pas de ROI attendu : il reste compte tant
+            # que le curseur couvre toute la plage.
+            tout = (roi_min_filter, roi_max_filter) == (float(roi_min), float(roi_max))
             filtered = filtered[
-                (roi_attendu_filtered >= float(roi_min_filter))
-                & (roi_attendu_filtered <= float(roi_max_filter))
+                roi_attendu_filtered.between(float(roi_min_filter), float(roi_max_filter))
+                | (tout & roi_attendu_filtered.isna())
             ]
         except Exception:
             pass

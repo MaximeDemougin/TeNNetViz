@@ -88,6 +88,12 @@ def render_cumulative_chart(
                     mode = "match"
                 else:
                     df["Date_only"] = df["Date"].dt.normalize()
+                    if unit_mode:
+                        # Diviser AVANT de regrouper : la mise n'est plus la ensuite,
+                        # et la courbe restait en euros sous l'etiquette « u ».
+                        mise = df["Mise"].replace(0, float("nan"))
+                        df["Gains net"] = df["Gains net"] / mise
+                        df["Marge attendue"] = df["Marge attendue"] / mise
                     grouped = (
                         df.groupby("Date_only", sort=True)
                         .agg({"Gains net": "sum", "Marge attendue": "sum"})
@@ -120,8 +126,10 @@ def render_cumulative_chart(
                 bets_data_reset["Date"] = pd.to_datetime(
                     bets_data_reset["Date"], errors="coerce"
                 )
+                # Tri STABLE : a heure egale, l'ordre doit rester celui de
+                # `bets_data`, ou la carte « Info Match » va chercher le match clique.
                 bets_data_reset = bets_data_reset.sort_values(
-                    by="Date", ascending=True
+                    by="Date", ascending=True, kind="stable"
                 ).reset_index(drop=True)
                 # recompute Match_Num after sorting
                 bets_data_reset["Match_Num"] = range(len(bets_data_reset))
@@ -468,6 +476,14 @@ def render_cumulative_chart(
             # remove chart selection key if no selection
             if st.session_state.get("selected_from_chart") is not None:
                 del st.session_state["selected_from_chart"]
+
+    # « Par jour », le point clique est un JOUR, pas un rang de match : on rend le
+    # dernier match de ce jour, sinon « Info Match » en montre un sans rapport.
+    if mode == "jour" and selected:
+        jour = plot_df["Date"].iloc[selected[0]["point_index"]]
+        jours = pd.to_datetime(bets_data["Date"], errors="coerce").dt.normalize()
+        rangs = np.flatnonzero(jours == jour)
+        selected = [{"point_index": int(rangs[-1])}] if len(rangs) else []
 
     return selected
 

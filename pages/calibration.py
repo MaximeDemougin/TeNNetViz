@@ -359,10 +359,12 @@ if dim_choice in df.columns:
                 "ECE": _ece(ps, ys, n_bins=min(n_bins, max(3, len(sub) // 5))),
             }
         )
-    sub_df = pd.DataFrame(sub_rows).sort_values("Edge", ascending=False)
+    sub_df = pd.DataFrame(sub_rows)
     if sub_df.empty:
         st.info("Pas assez de données par sous-groupe.")
     else:
+        # Trier APRES ce test : sans aucun groupe, la colonne « Edge » n'existe pas.
+        sub_df = sub_df.sort_values("Edge", ascending=False)
         styled = sub_df.style.format(
             {
                 "Mises": lambda v: fmt_eur(v),

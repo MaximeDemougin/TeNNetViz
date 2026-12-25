@@ -47,7 +47,9 @@ except Exception:
 
 with st.sidebar:
     st.markdown("### Filtres")
-    min_n = st.slider("Min paris par joueur", 1, 50, 5)
+    # Les premiers jours d'une saison, personne n'a cinq paris : la page restait vide.
+    _max_n = int(df["player_bet"].value_counts().max())
+    min_n = st.slider("Min paris par joueur", 1, 50, min(5, _max_n))
 
 
 # ---------------------------------------------------------------------------

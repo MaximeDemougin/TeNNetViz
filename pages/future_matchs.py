@@ -130,6 +130,7 @@ def _build_match_rows(df: pd.DataFrame) -> pd.DataFrame:
     out = pd.DataFrame(rows)
     out["Date"] = pd.to_datetime(out["Date"], errors="coerce")
     out["Heure"] = out["Date"].dt.strftime("%H:%M").fillna("")
+    out["Quand"] = out["Date"].dt.strftime("%d/%m %H:%M").fillna("")
     return out.sort_values(["Date", "Match"]).reset_index(drop=True)
 
 
@@ -246,7 +247,7 @@ def _render_match_card(r: pd.Series) -> str:
   <div class='fm-header'>
     <span class='fm-tournoi'>&#127967; {r["Tournoi"]}</span>
     <div class='fm-badges'>{surface_badge}{round_badge}</div>
-    <span class='fm-time'>&#9200; {r["Heure"]}</span>
+    <span class='fm-time'>&#9200; {r["Quand"]}</span>
   </div>
   <div class='fm-sides'>
     <div class='fm-side{w_cls}'>
@@ -283,6 +284,12 @@ st.caption(
     f"Toutes les predictions disponibles. "
     f"Cartes vertes = EV > {MIN_MARGE:.0f}% avec cote entre {MIN_PRED_BETABLE} et {MAX_PRED_BETABLE}."
 )
+
+# La seule page sans ce garde : sur un serveur qui vient de demarrer, un lien
+# direct « …/future_matchs » montrait nos predictions sans connexion.
+if not st.session_state.get("logged_in", False):
+    st.info("Veuillez vous connecter.")
+    st.stop()
 
 try:
     df = _get_future_matchs()

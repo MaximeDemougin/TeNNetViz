@@ -4,6 +4,11 @@ import os
 import re
 
 
+# Lien direct « …/login » sur un serveur qui vient de demarrer : app.py n'a pas
+# encore tourne, le chemin du projet manque et la page plantait. On y passe.
+if "logged_in" not in st.session_state:
+    st.switch_page("app.py")
+
 os.chdir(st.session_state["project_path"])
 import sys
 

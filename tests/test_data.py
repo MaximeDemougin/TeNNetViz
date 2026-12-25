@@ -150,3 +150,38 @@ def test_un_compte_dont_TOUS_les_ordres_sont_a_mise_nulle_rend_un_tableau_vide(
     # lit ces colonnes sans les tester.
     for colonne in ("ID_MATCH", "Match", "Mise", "Cote", "Gains net"):
         assert colonne in resultat.columns, resultat.columns.tolist()
+
+
+def test_la_saison_choisie_ne_garde_que_ses_paris(monkeypatch):
+    """Depuis le 01/01/2027 la base garde deux saisons : la courbe et les
+    totaux ne doivent porter que sur celle du menu « Saison »."""
+    data._prepare_bets_data_cached.clear()
+    lignes = [
+        dict(pari, saison="2026" if pari["ID_MATCH"] == "TEST0003" else "2027")
+        for pari in PARIS_SYNTHETIQUES
+    ]
+    monkeypatch.setattr(data, "load_bets", lambda user_id: pd.DataFrame(lignes))
+
+    seule = data._prepare_bets_data_cached(USER_ID, True, "2026")
+    toutes = data._prepare_bets_data_cached(USER_ID, True, "Toutes")
+
+    assert set(seule["ID_MATCH"]) == {"TEST0003"}
+    assert len(toutes) > len(seule)
+    assert seule["Cumulative Gains"].iloc[-1] == pytest.approx(seule["Gains net"].sum())
+
+
+def test_une_saison_sans_aucun_pari_valable_rend_un_tableau_vide(monkeypatch):
+    """Le premier match regle d'une saison peut etre un abandon au premier
+    set : il doit rendre un tableau vide, pas faire tomber toutes les pages."""
+    data._prepare_bets_data_cached.clear()
+    nuls = [
+        dict(pari, saison="2027", score="2-1 RET")
+        for pari in PARIS_SYNTHETIQUES
+        if pari["ID_MATCH"] == "TEST0003"
+    ]
+    monkeypatch.setattr(data, "load_bets", lambda user_id: pd.DataFrame(nuls))
+
+    resultat = data._prepare_bets_data_cached(USER_ID, True, "2027")
+
+    assert resultat.empty
+    assert "Gains net" in resultat.columns

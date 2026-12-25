@@ -33,6 +33,15 @@ class TestScoreIsVoid:
     def test_retirement_without_completed_set_is_void(self):
         assert _score_is_void("2-1 RET") is True
 
+    def test_short_sets_are_a_complete_match(self):
+        # Double mixte de l'US Open, Next Gen : sets a 4 jeux, super jeu decisif a 10.
+        for score in ("4-2 4-1", "2-4 4-1 10-8", "5-4 3-5 11-9", "4-3 4-3 2-4 4-1"):
+            assert _score_is_void(score) is False, score
+
+    def test_unfinished_matches_stay_void_despite_short_sets(self):
+        for score in ("4-2", "6-4 4-2", "4-2 1-0", "5-3 RET"):
+            assert _score_is_void(score) is True, score
+
     def test_walkover_or_no_sets(self):
         assert _score_is_void("W/O") is True
 

@@ -91,6 +91,14 @@ def _score_is_void(score):
             any_completed = any(_set_completed(t) for t in set_tokens)
             return not any_completed
 
+        # Format court (double mixte de l'US Open, Next Gen) : sets a 4 jeux, 5-4 ou
+        # 4-3 au jeu decisif, super jeu decisif a 10. Le match est bien termine.
+        jeux = [set_re.match(t) for t in set_tokens]
+        if len(jeux) >= 2 and all(jeux):
+            jeux = [(int(m.group("a")), int(m.group("b"))) for m in jeux]
+            if all(a != b and (max(a, b) in (4, 5) or max(a, b) >= 10) for a, b in jeux):
+                return False
+
         # Otherwise, ensure every reported set looks completed (>=6 or includes tiebreak)
         for t in set_tokens:
             if not _set_completed(t):
@@ -139,6 +147,7 @@ def _load_bets_cached(user_id: int):
                             match_settled,
                             score,
                             tourney_date,
+                            m.saison,
                             pred_w_used as winner_pred,
                             pred_l_used as loser_pred,
                             is_ratio_odds_W,
@@ -160,6 +169,7 @@ def _load_bets_cached(user_id: int):
                             match_settled,
                             score,
                             tourney_date,
+                            m.saison,
                             pred_w_used as winner_pred,
                             pred_l_used as loser_pred,
                             is_ratio_odds_W,
@@ -181,6 +191,7 @@ def _load_bets_cached(user_id: int):
                                 match_settled, 
                                 score,
                                 tourney_date, 
+                                m.saison,
                                 pred_w_used as winner_pred,
                                 pred_l_used as loser_pred,
                                 is_ratio_odds_W,
@@ -201,16 +212,38 @@ def prepare_bets_data(user_id: int, finished: bool = True):
     """
     Groups bets_data by player beted and calculates total amount beted and won/lost.
     """
+    # La saison choisie dans la barre laterale (app.py). Elle vient de la base, qui
+    # range deja les matchs des derniers jours de decembre dans la suivante.
+    saison = st.session_state.get("saison") if finished else None
     return _prepare_bets_data_cached(
-        int(user_id) if user_id is not None else 0, bool(finished)
+        int(user_id) if user_id is not None else 0, bool(finished), saison
     )
 
 
+@st.cache_data(ttl=DATA_CACHE_TTL_FINISHED, show_spinner=False)
+def saisons_disponibles(user_id: int) -> list:
+    """Saisons ou le compte a des paris regles, de la plus recente a la plus ancienne."""
+    query = " UNION ".join(
+        f"SELECT m.saison FROM Bet b JOIN {table} m ON b.ID_MATCH = m.ID_MATCH "
+        "WHERE b.ID_USER = :user_id AND b.status = 1 "
+        "AND m.match_settled IN (1,2) AND m.score != 'W/O'"
+        for table in ("men_matchs", "women_matchs", "double_matchs")
+    )
+    saisons = read_sql_query(BDD, query, params={"user_id": int(user_id)})["saison"]
+    return sorted(saisons.dropna().astype(str).unique(), reverse=True)
+
+
 @st.cache_data(ttl=DATA_CACHE_TTL_INPLAY, show_spinner=False)
-def _prepare_bets_data_cached(user_id: int, finished: bool):
+def _prepare_bets_data_cached(user_id: int, finished: bool, saison: str | None = None):
 
     if finished:
         bets_data = load_bets(user_id)
+        if saison not in (None, "Toutes"):
+            bets_data = bets_data[bets_data["saison"].astype(str) == saison]
+            # Les paris nuls partent des ici : seuls au debut d'une saison, ils
+            # laissaient plus bas un regroupement vide, et toutes les pages plantaient.
+            nuls = bets_data["score"].map(_score_is_void).astype(bool)
+            bets_data = bets_data[~nuls]
     else:
         bets_data = load_inplay_bets(user_id)
 
@@ -614,7 +647,7 @@ def _load_inplay_bets_cached(user_id: int):
                                     FROM Bet b join men_matchs m on (b.ID_MATCH = m.ID_MATCH) 
                                         right join predictions p on (m.ID_MATCH = p.ID_MATCH)
                                         left join odds o on (b.ID_MATCH = o.id)
-                                        WHERE not m.match_settled in (1,2) and b.ID_USER = :user_id
+                                        WHERE not m.match_settled in (1,2) and b.status = 1 and b.ID_USER = :user_id
                     UNION
                         SELECT b.*,
                             m.tourney_name,
@@ -636,7 +669,7 @@ def _load_inplay_bets_cached(user_id: int):
                                     FROM  Bet b join women_matchs m on (b.ID_MATCH = m.ID_MATCH)
                                         right join predictions p on (m.ID_MATCH = p.ID_MATCH)
                                         left join odds o on (b.ID_MATCH = o.id)
-                                        WHERE  not m.match_settled in (1,2) and b.ID_USER = :user_id
+                                        WHERE  not m.match_settled in (1,2) and b.status = 1 and b.ID_USER = :user_id
                     UNION
                         SELECT b.*, 
                                 m.tourney_name,
@@ -658,7 +691,7 @@ def _load_inplay_bets_cached(user_id: int):
                                     FROM Bet b join double_matchs m  on (b.ID_MATCH = m.ID_MATCH) 
                                         right join predictions p on (m.ID_MATCH = p.ID_MATCH)
                                         left join odds o on (b.ID_MATCH = o.id)
-                                        WHERE not m.match_settled in (1,2) and b.ID_USER = :user_id"""
+                                        WHERE not m.match_settled in (1,2) and b.status = 1 and b.ID_USER = :user_id"""
     bets_data = read_sql_query(BDD, query_bets, params={"user_id": user_id})
     bets_data.sort_values(by="tourney_date", ascending=True, inplace=True)
     bets_data.reset_index(drop=True, inplace=True)
@@ -983,6 +1016,9 @@ def load_match_odds(id_match):
 
 @st.cache_data(ttl=DATA_CACHE_TTL_FUTURE, show_spinner=False)
 def _load_future_matchs_cached():
+    # Un match COMMENCE reste « non regle » jusqu'a sa fin, mais son prix est alors
+    # celui du direct : face a une prediction d'avant-match, il donnait de fausses
+    # opportunites. OrbitX dit s'il a commence ; sans prix OrbitX, l'heure prevue.
     query_matchs = """SELECT  m.tourney_name,
                             m.tourney_level,
                             m.winner_name,
@@ -1054,7 +1090,7 @@ def _load_future_matchs_cached():
                                     right join odds o on (m.ID_MATCH = o.id)
                                     left join WS_odds wo on (cast(m.ID_MATCH as char) = wo.ID_MATCH)
                                     right join predictions p on (m.ID_MATCH = p.ID_MATCH)
-                                        WHERE m.match_settled = 0
+                                        WHERE m.match_settled = 0 and coalesce(wo.inplay, m.tourney_date < now(), 0) = 0
                     UNION
                         SELECT m.tourney_name,
                             m.tourney_level,
@@ -1127,7 +1163,7 @@ def _load_future_matchs_cached():
                                     right join odds o on (m.ID_MATCH = o.id)
                                     left join WS_odds wo on (cast(m.ID_MATCH as char) = wo.ID_MATCH)
                                     right join predictions p on (m.ID_MATCH = p.ID_MATCH)
-                                        WHERE m.match_settled = 0
+                                        WHERE m.match_settled = 0 and coalesce(wo.inplay, m.tourney_date < now(), 0) = 0
                     UNION
                         SELECT  m.tourney_name,
                                 m.tourney_level,
@@ -1200,7 +1236,7 @@ def _load_future_matchs_cached():
                                     right join odds o on (m.ID_MATCH = o.id)
                                     left join WS_odds wo on (cast(m.ID_MATCH as char) = wo.ID_MATCH)
                                     right join predictions p on (m.ID_MATCH = p.ID_MATCH)
-                                        WHERE m.match_settled = 0"""
+                                        WHERE m.match_settled = 0 and coalesce(wo.inplay, m.tourney_date < now(), 0) = 0"""
     matchs_data = read_sql_query(BDD, query_matchs)
     matchs_data.sort_values(by="tourney_date", ascending=True, inplace=True)
     matchs_data.reset_index(drop=True, inplace=True)
@@ -1208,7 +1244,12 @@ def _load_future_matchs_cached():
 
 
 def load_ws_odds_monitor():
-    """Load WS_odds rows enriched with match metadata for monitoring."""
+    """Load WS_odds rows enriched with match metadata for monitoring.
+
+    Seulement les matchs non regles : sans cette borne, la page relisait chaque
+    minute tout l'historique des prix, et montrait comme « a venir » ceux dont le
+    match a ete retire de la base.
+    """
     return _load_ws_odds_monitor_cached()
 
 
@@ -1280,6 +1321,7 @@ def _load_ws_odds_monitor_cached():
         LEFT JOIN women_matchs w ON cast(w.ID_MATCH as char) = ws.ID_MATCH
         LEFT JOIN double_matchs d ON cast(d.ID_MATCH as char) = ws.ID_MATCH
         LEFT JOIN predictions p ON cast(p.ID_MATCH as char) = ws.ID_MATCH
+        WHERE coalesce(m.match_settled, w.match_settled, d.match_settled) = 0
     """
 
     df = read_sql_query(BDD, query)

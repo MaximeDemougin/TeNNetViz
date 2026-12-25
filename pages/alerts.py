@@ -16,7 +16,7 @@ from data import (
     load_inplay_bets,
     prepare_bets_data,
 )
-from utils import fmt_eur, fmt_num
+from utils import fmt_eur, fmt_num, now_paris
 from config import (
     ALERT_AVG_COTE_MAX,
     ALERT_DRAWDOWN_MAX_PCT,
@@ -40,9 +40,8 @@ if not st.session_state.get("logged_in", False):
     st.stop()
 
 bankroll = st.session_state.get("bankroll_cached") or 0
-bets_data = st.session_state.get("bets_data_cached")
-if bets_data is None:
-    bets_data = prepare_bets_data(st.session_state["ID_USER"], finished=True)
+# Jamais la copie gardee par la session : elle date de l'ouverture du tableau de bord.
+bets_data = prepare_bets_data(st.session_state["ID_USER"], finished=True)
 
 
 def _alert_card(level: str, title: str, msg: str):
@@ -249,7 +248,7 @@ if inplay_bets is not None and not inplay_bets.empty:
     )
     inplay_eval["Compétition"] = inplay_eval.get("compet", "").astype(str).str.title()
 
-    now = pd.Timestamp.now()
+    now = pd.Timestamp(now_paris())
 
     def _row_update_ts(row):
         _, ts = _find_update_timestamp(row)
@@ -272,15 +271,16 @@ if inplay_bets is not None and not inplay_bets.empty:
         & (~inplay_eval["match_settled"].isin([1, 2]))
     )
 
-    stale_count = int(stale_mask.sum())
-    overdue_count = int(overdue_mask.sum())
+    # Des MATCHS, pas des lignes de paris : un match en porte souvent plusieurs.
+    stale_count = inplay_eval.loc[stale_mask, "ID_MATCH"].nunique()
+    overdue_count = inplay_eval.loc[overdue_mask, "ID_MATCH"].nunique()
 
     if stale_count > 0:
         alerts.append(
             (
                 "warn",
-                f"{stale_count} match(s) non mis a jour depuis longtemps",
-                f"Mise a jour > {ALERT_MATCH_STALE_HOURS}h sur des matchs non settles.",
+                f"{stale_count} match(s) toujours pas réglés longtemps après le pari",
+                f"Pari posé il y a plus de {ALERT_MATCH_STALE_HOURS} h.",
             )
         )
     if overdue_count > 0:
@@ -326,7 +326,7 @@ else:
     )
     watch_df["Compétition"] = watch_df.get("compet", "").astype(str).str.title()
 
-    now = pd.Timestamp.now()
+    now = pd.Timestamp(now_paris())
 
     def _extract_update_ts(row):
         _, ts = _find_update_timestamp(row)
@@ -347,7 +347,7 @@ else:
     stale_list = stale_list.sort_values("Heures depuis update", ascending=False)
 
     st.markdown(
-        f"#### ⏱️ Matchs non mis a jour depuis longtemps (>{ALERT_MATCH_STALE_HOURS}h)"
+        f"#### ⏱️ Paris posés il y a plus de {ALERT_MATCH_STALE_HOURS} h, match pas encore réglé"
     )
     if stale_list.empty:
         st.success("Aucun match stale detecte.")
@@ -363,14 +363,14 @@ else:
         ].rename(
             columns={
                 "tourney_date": "Date match",
-                "match_settled": "match_settled",
+                "Heures depuis update": "Heures depuis le pari",
             }
         )
         stale_display["Date match"] = stale_display["Date match"].dt.strftime(
             "%d/%m/%Y %H:%M"
         )
-        stale_display["Heures depuis update"] = stale_display[
-            "Heures depuis update"
+        stale_display["Heures depuis le pari"] = stale_display[
+            "Heures depuis le pari"
         ].round(1)
         st.dataframe(stale_display, width="stretch", hide_index=True)
 

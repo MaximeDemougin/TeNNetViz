@@ -15,6 +15,10 @@ from pages.components.charts import (
     sort_competitions,
 )
 
+# Au-dela de 262 144 cases, l'affichage REFUSE un tableau colore : le tableau
+# « Match » y arrive vers 18 700 lignes, quand deux saisons s'additionnent.
+pd.set_option("styler.render.max_elements", 5_000_000)
+
 
 def render_grouped_table(bets_data: pd.DataFrame, unit_mode: bool = False) -> None:
     """Render the grouping controls, tables and charts below the metrics.

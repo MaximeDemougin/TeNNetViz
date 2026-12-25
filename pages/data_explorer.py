@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 import pygwalker as pyg
+import streamlit.components.v1 as components
 from data import prepare_bets_data
 from utils import fmt_eur
 
@@ -75,7 +76,7 @@ data_source = st.sidebar.radio(
 
 # Charger les données selon la sélection
 @st.cache_data(ttl=300)
-def load_explorer_data(user_id, source):
+def load_explorer_data(user_id, source, saison):
     """Charge les données pour l'explorateur"""
     if source == "Paris terminés":
         df = prepare_bets_data(user_id, finished=True)
@@ -95,7 +96,9 @@ def load_explorer_data(user_id, source):
 try:
     # Charger les données
     with st.spinner("Chargement des données..."):
-        df = load_explorer_data(st.session_state.ID_USER, data_source)
+        df = load_explorer_data(
+            st.session_state.ID_USER, data_source, st.session_state.get("saison")
+        )
 
     if df is None or df.empty:
         st.info("📊 Aucune donnée disponible pour l'exploration.")
@@ -134,28 +137,19 @@ try:
     # Options PyGWalker
     with st.expander("⚙️ Options avancées"):
         dark_mode = st.checkbox("Mode sombre", value=True)
-        show_toolbar = st.checkbox("Afficher la barre d'outils", value=True)
 
     st.markdown("---")
 
     # Créer et afficher PyGWalker
     st.markdown('<div class="pygwalker-container">', unsafe_allow_html=True)
 
-    # Configuration de PyGWalker
-    walker_config = {
-        "dark": "dark" if dark_mode else "light",
-        "hideToolBar": not show_toolbar,
-    }
-
-    # Utiliser pyg.walk pour afficher l'interface interactive
-    pyg.walk(
-        df,
-        env="Streamlit",
-        spec_io_mode="rw",  # Permet de sauvegarder/charger les configurations
-        use_kernel_calc=True,  # Optimisation des performances
-        return_html=False,
-        dark=walker_config["dark"],
-        hideToolBar=walker_config["hideToolBar"],
+    # `pyg.walk` ne s'affiche PAS dans une page : il ouvre un petit serveur sur la
+    # machine qui heberge le site, attend plus d'une minute qu'un navigateur local
+    # s'y connecte, puis rend la main sans rien montrer. `to_html` rend la page.
+    components.html(
+        pyg.to_html(df, appearance="dark" if dark_mode else "light"),
+        height=1000,
+        scrolling=True,
     )
 
     st.markdown("</div>", unsafe_allow_html=True)
