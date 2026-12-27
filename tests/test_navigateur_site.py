@@ -189,6 +189,8 @@ def test_rien_ne_deborde_sur_un_telephone(site, chemin):
                   "le contenu")
         time.sleep(0.5)
         assert site.js("document.documentElement.scrollWidth") <= 390
+        barre = site.js("document.querySelector('.st-key-barre').getBoundingClientRect().height")
+        assert barre <= 96, f"la barre doit tenir en deux rangees, pas trois ({barre} px)"
     finally:
         site.cdp("Emulation.setDeviceMetricsOverride", width=1440, height=900,
                  deviceScaleFactor=1, mobile=False)

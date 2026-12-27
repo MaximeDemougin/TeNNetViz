@@ -266,9 +266,15 @@ div[class*="st-key-carte-"] {{ background:var(--carte); border-color:transparent
   [data-testid="stLayoutWrapper"]:has(> .st-key-barre_nav) {{ order:3; width:100%; flex:none; }}
   .st-key-barre_nav {{ overflow-x:auto; flex-wrap:nowrap !important; scrollbar-width:none;
     width:100% !important; }}
-  .st-key-barre_reglages {{ padding-right:2.4rem; gap:.4rem !important; }}
-  .st-key-barre_reglages [data-testid="stPopover"] p {{ display:none; }}
-  .st-key-choix_saison {{ width:9.2rem !important; }}
+  .st-key-barre_reglages {{ padding-right:2.2rem; gap:.35rem !important; }}
+  /* Reste l'icone : ni le mot, ni le chevron. */
+  .st-key-barre_reglages [data-testid="stPopover"] p,
+  .st-key-barre_reglages [data-testid="stPopover"] button > div > div:last-child:not(:first-child),
+  .st-key-barre_reglages [data-testid="stPopover"] button [data-testid="stIconMaterial"]:last-of-type:not(:first-of-type)
+    {{ display:none; }}
+  .st-key-barre_reglages [data-testid="stPopover"] button {{ padding-inline:.6rem; }}
+  .st-key-barre_reglages [data-testid="stElementContainer"]:has(.tn-etat) {{ position:absolute; }}
+  .st-key-choix_saison {{ width:10rem !important; }}
   .tn-etat {{ position:fixed; right:.7rem; bottom:.7rem; z-index:95; background:var(--alerte);
     color:#14100c; }}
   .st-key-barre [data-testid="stPageLink-NavLink"] {{ padding:.5rem .55rem .55rem; }}
