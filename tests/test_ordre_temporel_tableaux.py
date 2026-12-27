@@ -1,8 +1,8 @@
 """La regle d'affichage : tout tableau a axe TEMPOREL se lit du plus recent
 au plus ancien.
 
-Ce module tient les tableaux des pages heritees -- « Alertes », « Matchs a
-venir », et le tableau groupe du tableau de bord. Ceux des pages du PoC
+Ce module tient les tableaux des pages heritees -- « Système », « Matchs a
+venir », et l'historique des paris. Ceux des pages du PoC
 (bilan de collecte, liste des matchs, point par point, recit des jeux) sont
 tenus la ou ils vivent, dans `test_bilan_collecte.py` et
 `test_pages_match.py`.
@@ -20,9 +20,11 @@ depuis une fonction rejouee : ce qui compte est ce que voit l'utilisateur.
 
 import pandas as pd
 import pytest
-from streamlit.testing.v1 import AppTest
 
+from calculs import preparer, segments
 from fixtures_reelles import MATCHS_REELS_A_VENIR
+from outils import ouvrir, pari
+from vues.historique import regrouper
 
 #: L'ordre du TEMPS decroissant sur les quatre rencontres reelles. Ecrit une
 #: fois, en toutes lettres, pour que l'attente soit lisible sans recalcul.
@@ -66,23 +68,17 @@ def _page_alertes(monkeypatch, manquants):
         data, "load_future_matchs_missing_betfair",
         lambda within_minutes=60: manquants)
     monkeypatch.setattr(data, "load_future_matchs", lambda: pd.DataFrame())
-    monkeypatch.setattr(data, "load_inplay_bets", lambda uid: pd.DataFrame())
+    monkeypatch.setattr(data, "load_odds_latest_maj_time", lambda: None)
     monkeypatch.setattr(
         data, "prepare_bets_data",
         lambda uid, finished=True: pd.DataFrame())
-
-    at = AppTest.from_file("pages/alerts.py", default_timeout=60)
-    at.session_state["logged_in"] = True
-    at.session_state["ID_USER"] = 1
-    at.run()
-    assert not at.exception, at.exception
-    return at
+    return ouvrir("ecrans/systeme.py", "sante")
 
 
 def _tableau_betfair(at):
-    """Le tableau des matchs sans lien Betfair, reconnu par ses colonnes."""
+    """Le tableau des matchs sans marche, reconnu par ses colonnes."""
     for d in at.dataframe:
-        if {"Date", "Compet", "Match"} <= set(d.value.columns):
+        if {"Date", "Match", "Identifiant"} <= set(d.value.columns):
             return d.value
     return None
 
@@ -93,8 +89,8 @@ def test_alertes_les_matchs_sans_lien_betfair_sont_du_plus_recent_au_plus_ancien
     `SELECT` sans `ORDER BY`, donc l'ordre affiche etait celui que la base
     voulait bien rendre.
 
-    Et sa colonne « Date » est du TEXTE `jj/mm/aaaa hh:mm` : trier apres la
-    mise en forme donnerait l'ordre alphabetique, que ce test nomme.
+    La colonne « Date » reste une DATE, mise en forme par le navigateur :
+    trier du texte `jj/mm` donnerait l'ordre alphabetique, que ce test nomme.
     """
     at = _page_alertes(monkeypatch, _melangees())
     table = _tableau_betfair(at)
@@ -106,9 +102,9 @@ def test_alertes_les_matchs_sans_lien_betfair_sont_du_plus_recent_au_plus_ancien
         "le tri porte sur le TEXTE de la date, pas sur la date"
     # La date AFFICHEE reste celle de sa ligne : trier une colonne seule les
     # decorrelerait, et chaque match porterait la date d'un autre.
-    assert list(table["Date"]) == ["05/08/2026 00:30", "02/08/2026 00:00",
-                                   "30/07/2026 08:00", "28/07/2026 00:00"], \
-        table.to_dict("records")
+    assert [f"{d:%d/%m/%Y %H:%M}" for d in table["Date"]] == [
+        "05/08/2026 00:30", "02/08/2026 00:00",
+        "30/07/2026 08:00", "28/07/2026 00:00"], table.to_dict("records")
 
 
 def test_alertes_un_match_SANS_DATE_ne_prend_pas_la_tete(monkeypatch):
@@ -137,7 +133,7 @@ def test_alertes_un_match_SANS_DATE_ne_prend_pas_la_tete(monkeypatch):
 # regle que `fixtures_bets_synthetiques.py`).
 
 
-def _page_a_venir(monkeypatch, matchs):
+def _page_a_venir(monkeypatch, matchs, mode):
     import data
 
     enrichis = matchs.copy()
@@ -150,17 +146,13 @@ def _page_a_venir(monkeypatch, matchs):
     enrichis["odds_lien"] = ""
 
     monkeypatch.setattr(data, "load_future_matchs", lambda: enrichis)
-    at = AppTest.from_file("pages/future_matchs.py", default_timeout=60)
-    at.session_state["logged_in"] = True
-    at.session_state["ID_USER"] = 1
-    at.run()
-    assert not at.exception, at.exception
-    return at
+    return ouvrir("ecrans/paris.py", "a-venir", pref_av_quoi="Tous les matchs",
+                  pref_av_mode=mode)
 
 
 def _tableau_detaille(at):
     for d in at.dataframe:
-        if {"Date", "Match", "Best_EV"} <= set(d.value.columns):
+        if {"Date", "Match", "Avantage 1"} <= set(d.value.columns):
             return d.value
     return None
 
@@ -170,12 +162,12 @@ def test_a_venir_le_tableau_detaille_est_du_plus_recent_au_plus_ancien(
     """Le tableau detaille est un tableau DATE : il se lit du plus recent au
     plus ancien, et c'est LUI qui pose cet ordre.
 
-    Le tri n'a volontairement pas ete mis dans `_build_match_rows`, dont la
+    Le tri n'a volontairement pas ete mis dans `a_venir.preparer`, dont la
     sortie sert AUSSI aux cartes -- meme si celles-ci se retrient elles-memes
     (test suivant). Deux lectures de la meme donnee, deux ordres : les
     separer est ce qui permet a chacune de dire le sien.
     """
-    at = _page_a_venir(monkeypatch, _melangees())
+    at = _page_a_venir(monkeypatch, _melangees(), "Tableau")
     table = _tableau_detaille(at)
     assert table is not None, "tableau detaille introuvable"
 
@@ -185,7 +177,7 @@ def test_a_venir_le_tableau_detaille_est_du_plus_recent_au_plus_ancien(
         table.to_dict("records")
     # L'heure suit la date : « 00:30 » du 5 aout en tete, pas « 08:00 » du
     # 30 juillet -- un tri sur la seule heure les inverserait.
-    assert list(table["Heure"])[0] == "00:30", table.to_dict("records")
+    assert f"{table['Date'].iloc[0]:%H:%M}" == "00:30", table.to_dict("records")
 
 
 def test_a_venir_les_CARTES_restent_chronologiques(monkeypatch):
@@ -201,8 +193,8 @@ def test_a_venir_les_CARTES_restent_chronologiques(monkeypatch):
     On le lit sur l'ordre des ENTETES de tournoi : Citi Open (28/07, son
     premier match) avant Samsun (30/07) avant Montreal (05/08).
     """
-    at = _page_a_venir(monkeypatch, _melangees())
-    entetes = [str(e.label) for e in at.expander]
+    at = _page_a_venir(monkeypatch, _melangees(), "Cartes")
+    entetes = [str(m.value) for m in at.markdown if str(m.value).startswith("####")]
     tournois = [t for t in entetes
                 if any(n in t for n in ("Citi Open", "Samsun", "Montreal"))]
     assert len(tournois) == 3, entetes
@@ -212,124 +204,50 @@ def test_a_venir_les_CARTES_restent_chronologiques(monkeypatch):
 
 
 # ══════════════════════════════════════════════════════════════════════
-# Tableau de bord : le tableau groupe PAR JOUR
+# Historique : les paris, un par un ou regroupes dans le temps
 # ══════════════════════════════════════════════════════════════════════
 #
-# `render_grouped_table` est un composant : on l'appelle depuis un banc
-# minimal, comme le fait deja `test_navigateur.py`, plutot que de monter la
-# page entiere. Les paris sont SYNTHETIQUES en valeur (depot public) ; ce qui
-# compte ici est que les gains soient dans un ordre DIFFERENT des dates --
-# sans quoi le repli du composant (« a defaut de cle, trier par gains »)
-# rendrait le bon ordre par accident et le test ne prouverait rien.
+# Les paris sont SYNTHETIQUES en valeur (depot public). Les gains DECROISSENT
+# quand les dates croissent : un tri par gains rendrait exactement l'ordre
+# inverse de celui qu'on attend, et ne passerait donc pas pour un tri par date.
 
-_BANC_GROUPE = '''
-import sys
-sys.path.insert(0, {racine!r})
-import pandas as pd
-import streamlit as st
-from pages.components.grouped_table import render_grouped_table
-
-# Trois journees, et des gains qui DECROISSENT quand les dates CROISSENT :
-# un tri par gains rendrait exactement l'ordre chronologique inverse de
-# celui qu'on attend.
-_paris = pd.DataFrame([
-    {{"Match": "Aa Un - Bb Deux", "Date": pd.Timestamp("2026-07-28 10:00"),
-      "Horaire": "10:00", "Compétition": "Atp", "Level": "A", "Surface": "Dur",
-      "Round": "R32", "player_bet": "Aa Un", "Score": "6-1 6-1", "Cote": 1.50,
-      "Prédiction": 1.40, "Mise": 10.0, "Gains net": 500.0,
-      "Marge attendue": 1.0}},
-    {{"Match": "Cc Trois - Dd Quatre", "Date": pd.Timestamp("2026-07-30 11:00"),
-      "Horaire": "11:00", "Compétition": "Wta", "Level": "A", "Surface": "Dur",
-      "Round": "R32", "player_bet": "Cc Trois", "Score": "6-2 6-2",
-      "Cote": 2.00, "Prédiction": 1.80, "Mise": 10.0, "Gains net": 200.0,
-      "Marge attendue": 1.0}},
-    {{"Match": "Ee Cinq - Ff Six", "Date": pd.Timestamp("2026-08-05 12:00"),
-      "Horaire": "12:00", "Compétition": "Atp", "Level": "A", "Surface": "Dur",
-      "Round": "R32", "player_bet": "Ee Cinq", "Score": "6-3 6-3",
-      "Cote": 3.00, "Prédiction": 2.50, "Mise": 10.0, "Gains net": 1.0,
-      "Marge attendue": 1.0}},
+_PARIS = pd.DataFrame([
+    pari(1, 500.0, "2026-07-28 10:00", Match="Aa Un - Bb Deux", player_bet="Aa Un"),
+    pari(2, 200.0, "2026-07-30 11:00", Match="Cc Trois - Dd Quatre", player_bet="Cc Trois"),
+    pari(3, 1.0, "2026-08-05 12:00", Match="Ee Cinq - Ff Six", player_bet="Ee Cinq"),
 ])
-render_grouped_table(_paris)
-'''
 
 
-def _banc_groupe(regroupement):
-    from pathlib import Path
-
-    racine = str(Path(__file__).resolve().parent.parent)
-    at = AppTest.from_string(_BANC_GROUPE.format(racine=racine),
-                             default_timeout=60)
-    at.run()
-    assert not at.exception, at.exception
-    at.radio[0].set_value(regroupement).run()
-    assert not at.exception, at.exception
-    return at
-
-
-@pytest.mark.parametrize("regroupement,colonne,attendu", [
-    ("Jour", "Jour", ["2026-08-05", "2026-07-30", "2026-07-28"]),
-    ("Mois", "Mois", ["Août", "Juillet"]),
+@pytest.mark.parametrize("par,attendu", [
+    ("Jour", ["Mercredi 5 août", "Jeudi 30 juillet", "Mardi 28 juillet"]),
+    ("Semaine", ["3 août au 9 août", "27 juil. au 2 août"]),
+    ("Mois", ["Août", "Juillet"]),
 ])
-def test_le_tableau_groupe_par_temps_est_du_plus_recent_au_plus_ancien(
-        regroupement, colonne, attendu):
-    """Les trois regroupements DATES du tableau de bord.
-
-    « Jour » est celui qui pouvait casser en silence : sa colonne est du
-    TEXTE (`%Y-%m-%d`, pose avant le groupage) et, a defaut de cle, le
-    composant retombe sur un tri par gains. Les gains de la fixture
-    DECROISSENT quand les dates croissent -- ce repli rendrait donc l'ordre
-    exactement inverse.
-    """
-    at = _banc_groupe(regroupement)
-    tables = [d.value for d in at.dataframe if colonne in d.value.columns]
-    assert tables, [list(d.value.columns) for d in at.dataframe]
-    assert list(tables[0][colonne]) == attendu, tables[0].to_dict("records")
+def test_l_historique_groupe_est_du_plus_recent_au_plus_ancien(par, attendu):
+    """Les libelles sont du TEXTE : « Mercredi 5 aout » ne se trie pas. C'est
+    la date, avant la mise en forme, qui porte l'ordre."""
+    t = regrouper(preparer(_PARIS), par)
+    assert list(t[par]) == attendu, t.to_dict("records")
+    assert t["Paris"].sum() == 3 and t["Gains"].sum() == 701
 
 
-def test_le_tableau_groupe_par_SEMAINE_est_du_plus_recent_au_plus_ancien():
-    """La semaine porte un LIBELLE (« 03 Aug → 09 Aug »), pas une date : rien
-    dans la colonne affichee ne permet de la trier, c'est `Semaine_key` qui
-    le fait. La semaine du 5 aout doit venir avant celle du 28 juillet.
-
-    Les deux libelles contiennent tous deux « Aug » (la premiere semaine
-    est a cheval sur les deux mois) : chercher le mois ne discriminerait
-    RIEN -- constate en mutation, l'inversion survivait. On compare donc les
-    deux libelles en entier, dans l'ordre.
-    """
-    at = _banc_groupe("Semaine")
-    tables = [d.value for d in at.dataframe if "Semaine" in d.value.columns]
-    assert tables, [list(d.value.columns) for d in at.dataframe]
-    assert list(tables[0]["Semaine"]) == ["03 Aug → 09 Aug", "27 Jul → 02 Aug"], \
-        tables[0].to_dict("records")
+def test_deux_annees_melangees_se_nomment():
+    deux = pd.concat([_PARIS, _PARIS.assign(Date=pd.Timestamp("2025-08-05"))])
+    t = regrouper(preparer(deux), "Mois")
+    assert list(t["Mois"]) == ["Août 2026", "Juillet 2026", "Août 2025"]
 
 
-def test_le_tableau_groupe_par_JOUR_DE_LA_SEMAINE_reste_du_lundi_au_dimanche():
-    """La contre-epreuve : « jour de la semaine » n'est PAS un axe temporel.
+def test_l_historique_pari_par_pari_est_du_plus_recent_au_plus_ancien(monkeypatch):
+    import data
 
-    C'est un cycle de sept categories, comme une surface ou un circuit. Le
-    lire a l'envers -- dimanche, samedi, vendredi... -- ne rapprocherait rien
-    du present, ca desordonnerait juste une echelle que tout le monde connait
-    par coeur. Ce test existe pour que l'exception soit VOULUE et non oubliee
-    le jour ou l'on generalisera le tri decroissant.
-    """
-    at = _banc_groupe("Jour de la semaine")
-    tables = [d.value for d in at.dataframe
-              if "Jour de la semaine" in d.value.columns]
-    assert tables, [list(d.value.columns) for d in at.dataframe]
-    # 2026-07-28 mardi, 2026-07-30 jeudi, 2026-08-05 mercredi.
-    assert list(tables[0]["Jour de la semaine"]) == ["Mardi", "Mercredi",
-                                                     "Jeudi"], \
-        tables[0].to_dict("records")
+    monkeypatch.setattr(data, "prepare_bets_data", lambda uid, finished=True: _PARIS)
+    at = ouvrir("ecrans/paris.py", "historique")
+    t = next(d.value for d in at.dataframe if "Pari sur" in d.value.columns)
+    assert _premier_mot(t["Match"]) == ["Ee", "Cc", "Aa"], t.to_dict("records")
 
 
-def test_le_tableau_groupe_par_MATCH_est_du_plus_recent_au_plus_ancien():
-    """Le regroupement « Match » est une autre branche du composant, avec sa
-    propre mise en forme de date -- « HH:MM AAAA-MM-JJ », l'heure D'ABORD.
-    Trier ce texte-la mettrait le match de 12:00 avant celui de 10:00 quelle
-    que soit sa date : c'est bien la valeur, avant la mise en forme, qui doit
-    porter le tri."""
-    at = _banc_groupe("Match")
-    tables = [d.value for d in at.dataframe if "Match" in d.value.columns]
-    assert tables, [list(d.value.columns) for d in at.dataframe]
-    assert _premier_mot(tables[0]["Match"]) == ["Ee", "Cc", "Aa"], \
-        tables[0].to_dict("records")
+def test_les_jours_de_la_semaine_restent_du_lundi_au_dimanche():
+    """La contre-epreuve : un jour de la semaine n'est PAS une date, c'est un
+    cycle. L'exception est voulue, pas oubliee."""
+    s = segments(preparer(_PARIS), "Jour de la semaine")
+    assert list(s["categorie"]) == ["Mardi", "Mercredi", "Jeudi"]

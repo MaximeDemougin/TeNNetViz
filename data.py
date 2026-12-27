@@ -551,15 +551,6 @@ def _prepare_bets_data_cached(user_id: int, finished: bool, saison: str | None =
     else:
         valid_bets = prepared_bets.copy()
 
-    # Define a function to calculate weighted average for Cote
-    def weighted_avg(group):
-        """Calculate weighted average of Cote using Mise as weights"""
-        weights = group["Mise"]
-        if weights.sum() == 0:
-            # If all weights are zero, return simple mean
-            return group["Cote"].mean()
-        return np.average(group["Cote"], weights=weights)
-
     try:
         # First aggregate without the weighted Cote
         grouped_bets = (
@@ -590,12 +581,35 @@ def _prepare_bets_data_cached(user_id: int, finished: bool, saison: str | None =
             .reset_index()
         )
 
-        # Calculate weighted Cote separately using apply
-        cote_weighted = (
-            valid_bets.groupby(["ID_MATCH", "Match", "player_bet"])
-            .apply(weighted_avg, include_groups=False)
-            .reset_index(name="Cote")
+        # La cote moyenne, ponderee par les mises. En une passe et non groupe
+        # par groupe : la boucle coutait la moitie du chargement de la page.
+        # Une cote absente rend la moyenne absente, et des mises toutes nulles
+        # (arrondies a 0,00) retombent sur la moyenne simple.
+        cles = ["ID_MATCH", "Match", "player_bet"]
+        ponderee = valid_bets[cles + ["Cote", "Mise"]].assign(
+            _produit=valid_bets["Cote"] * valid_bets["Mise"],
+            _absente=valid_bets["Cote"].isna(),
         )
+        cote_weighted = (
+            ponderee.groupby(cles)
+            .agg(
+                _produit=("_produit", "sum"),
+                _mise=("Mise", "sum"),
+                _simple=("Cote", "mean"),
+                _absente=("_absente", "any"),
+            )
+            .reset_index()
+        )
+        cote_weighted["Cote"] = np.where(
+            cote_weighted["_mise"] == 0,
+            cote_weighted["_simple"],
+            np.where(
+                cote_weighted["_absente"],
+                np.nan,
+                cote_weighted["_produit"] / cote_weighted["_mise"].replace(0, np.nan),
+            ),
+        )
+        cote_weighted = cote_weighted[cles + ["Cote"]]
 
         # Merge the weighted Cote back
         grouped_bets = grouped_bets.merge(

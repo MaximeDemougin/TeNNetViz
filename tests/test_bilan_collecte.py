@@ -293,7 +293,7 @@ def _app_bilan(lignes):
     """Une mini-application qui n'affiche QUE le bilan.
 
     `bilan_collecte.afficher` n'est pas une page : il sera appele depuis
-    `pages/match.py` (tache 3). AppTest.from_function permet de l'eprouver
+    `ecrans/match.py` (tache 3). AppTest.from_function permet de l'eprouver
     seul, avec le vrai arbre d'elements Streamlit -- donc avec les couleurs
     reellement calculees, ce qu'un simple appel de fonction ne donnerait
     pas.

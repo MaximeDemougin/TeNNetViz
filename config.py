@@ -33,10 +33,9 @@ DATA_CACHE_TTL_FUTURE = int(
     os.getenv("TENNETVIZ_DATA_CACHE_TTL_FUTURE", str(DATA_CACHE_TTL))
 )
 
+# --- Actualisation automatique des paris en cours et des carnets (secondes) ---
+CADENCE = int(os.getenv("TENNETVIZ_CADENCE", "60"))
+
 # --- Alerts thresholds ---
-ALERT_WINRATE_MIN = float(os.getenv("TENNETVIZ_ALERT_WINRATE_MIN", "48.0"))
 ALERT_DRAWDOWN_MAX_PCT = float(os.getenv("TENNETVIZ_ALERT_DRAWDOWN_MAX_PCT", "15.0"))
-ALERT_RECENT_BETS_WINDOW = int(os.getenv("TENNETVIZ_ALERT_RECENT_WINDOW", "30"))
-ALERT_AVG_COTE_MAX = float(os.getenv("TENNETVIZ_ALERT_AVG_COTE_MAX", "2.5"))
-ALERT_HOT_PICK_EV_MIN = float(os.getenv("TENNETVIZ_ALERT_HOT_PICK_EV_MIN", "5.0"))
 ALERT_MATCH_STALE_HOURS = int(os.getenv("TENNETVIZ_ALERT_MATCH_STALE_HOURS", "6"))

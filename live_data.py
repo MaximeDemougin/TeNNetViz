@@ -139,7 +139,7 @@ SEUIL_FRAICHEUR_STATS_S = 900.0
 
 #: Association flux -> (colonne d'age, seuil, libelle lisible, question a
 #: laquelle la pastille repond). Source UNIQUE pour le calcul des pastilles
-#: ET pour l'infobulle qui explique chaque seuil a l'ecran (pages/live.py) :
+#: ET pour l'infobulle qui explique chaque seuil a l'ecran (ecrans/live.py) :
 #: les deux ne doivent jamais pouvoir diverger. Le 4e element existe
 #: SPECIFIQUEMENT pour "books (prix)" et "books (flux)" (tour 4) : deux
 #: pastilles voisines, deux quantites d'age plausiblement proches, mais

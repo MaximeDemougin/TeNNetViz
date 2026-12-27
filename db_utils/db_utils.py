@@ -38,6 +38,7 @@ if project_path not in sys.path:
     sys.path.append(project_path)
 
 from db_utils.globals import DB_URL
+from demo import active as demo_active
 
 locale.setlocale(locale.LC_ALL, "")
 logger = logging.getLogger("db_utils")
@@ -77,6 +78,10 @@ def read_sql_query(schema: str, query: str, params: dict | None = None) -> pd.Da
     prevent SQL injection. ``params=None`` is allowed for backward-compat
     with literal SELECT queries that contain no user input.
     """
+    if demo_active():
+        from demo.base import lire
+
+        return lire(schema, query, params)
     logger.info(f"Reading table from schema {schema} with query: {query}")
     engine = _get_engine(schema)
     if params is not None:

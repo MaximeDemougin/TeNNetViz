@@ -126,7 +126,7 @@ CSS = f"""
        primaryColor #32b296), pas un ambre invente pour cette page seule.
        Il marque ce qui est vivant et normal : le set en cours, la ligne
        ouverte, le focus. */
-    --vif: #32b296; --vif-doux: rgba(50,178,150,0.13);
+    --vif: var(--accent, #32b296); --vif-doux: var(--accent-voile, rgba(50,178,150,0.13));
     --back: #4C93F0; --back-fond: rgba(76,147,240,0.16);
     --lay:  #E06A98; --lay-fond:  rgba(224,106,152,0.16);
     /* Un flux FRAIS est l'etat normal : il ne merite pas d'etre allume,
@@ -172,7 +172,7 @@ CSS = f"""
      bas : un trait de plus faisait TROIS lignes horizontales pour un seul
      match. C'est l'espace qui separe -- il le fait aussi bien, et sans
      rien ajouter au dessin. */
-  .liste-dense .match.entete.tournoi > span:not(.noms) {{ opacity: .42; }}
+  .liste-dense .match.entete.tournoi > span:not(.noms) {{ opacity: .6; }}
   .liste-dense .match + .match.entete.tournoi {{ margin-top: 1.4rem; }}
   .liste-dense .tournoi {{
     display: flex; align-items: baseline; gap: .6rem;
@@ -201,8 +201,7 @@ CSS = f"""
   /* Premier niveau : le circuit, hors des cartes, teinte comme son badge.
      Il porte ce que l'entete de tournoi n'a plus a repeter. */
   .liste-dense .competition {{
-    font-size: .68rem; font-weight: 700; letter-spacing: .16em;
-    text-transform: uppercase; padding: 0 .1rem; margin: 0 0 .5rem;
+    font-size: .95rem; font-weight: 650; padding: 0 .1rem; margin: .4rem 0 .4rem;
   }}
   .liste-dense .competition.atp {{ color: #93AAF7; }}
   .liste-dense .competition.wta {{ color: #D3A2E4; }}
@@ -242,8 +241,7 @@ CSS = f"""
        flottait au-dessus, et le conserver la decalait de 16 px -- mesure au
        navigateur, dans les deux sens selon le cote de la colonne. */
     padding-top: 0; padding-bottom: .1rem; border-left-color: transparent;
-    font-size: .6rem; letter-spacing: .1em; text-transform: uppercase;
-    opacity: .42; border-radius: 0;
+    font-size: .74rem; opacity: .6; border-radius: 0;
   }}
   .liste-dense .match.entete span {{
     display: block; font-size: inherit; opacity: 1; white-space: nowrap;
@@ -255,15 +253,15 @@ CSS = f"""
      remplacent pas -- un daltonien lirait sinon un gain pour une perte. */
   .liste-dense .position {{ display: grid; gap: .15rem; text-align: right;
     font-variant-numeric: tabular-nums; font-size: .72rem; }}
-  .liste-dense .position .gain {{ color: #34d399; }}
-  .liste-dense .position .perte {{ color: #f87171; }}
+  .liste-dense .position .gain {{ color: var(--gain-texte, #34d399); }}
+  .liste-dense .position .perte {{ color: var(--perte-texte, #f87171); }}
 
   /* Un FAIT, pas une alerte : le match est reel et ses cotes sont a jour.
      Le gris de la fraicheur ordinaire, jamais le rouge du perime. */
   .liste-dense .flux em.sans-score {{ opacity: .5; font-style: normal; }}
   /* Un ENGAGEMENT n'est pas un resultat : ni vert, ni rouge, ni signe. Il ne
      dit que « il y a de l'argent la-dessus ». */
-  .liste-dense .position .engage {{ color: rgba(200,200,205,0.55); }}
+  .liste-dense .position .engage {{ color: var(--encre2, rgba(200,200,205,0.55)); }}
 
   /* L'entete se cale comme SA colonne de donnees, sinon elle designe le
      vide a cote. */

@@ -18,6 +18,8 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from outils import chemin
+
 import data
 
 
@@ -102,7 +104,8 @@ def _page(monkeypatch, capture=None, couverture=COUVERTURE, hors_perimetre=0):
     monkeypatch.setattr(
         data, "load_orbit_search_out_of_scope_count", faux_compte_hors_perimetre
     )
-    at = AppTest.from_file("pages/orbitx_coverage.py", default_timeout=30)
+    at = AppTest.from_file(chemin("ecrans/systeme.py"), default_timeout=30)
+    at.query_params["vue"] = "couverture"
     at.session_state["logged_in"] = True
     at.session_state["ID_USER"] = 1
     return at.run()

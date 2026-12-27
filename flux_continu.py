@@ -12,7 +12,7 @@ d'opacite. Le cycle en coutait ~350 -- juste sous le seuil, d'ou une gene
 intermittente qui s'aggravait avec le nombre de matchs, c'est-a-dire les soirs
 ou l'on regarde.
 
-Ce module vit a part de `liste_dense` : il sert AUSSI `pages/match.py`, qui ne
+Ce module vit a part de `liste_dense` : il sert AUSSI `ecrans/match.py`, qui ne
 dessine aucune liste. L'ecrire deux fois garantirait qu'une correction
 n'atterrisse que d'un cote -- la regle que ce depot tient deja pour
 `detail_match`.

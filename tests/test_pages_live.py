@@ -1,4 +1,4 @@
-"""Tests bout en bout de pages/live.py via AppTest -- la preuve exigee pour
+"""Tests bout en bout de ecrans/live.py via AppTest -- la preuve exigee pour
 le defaut C4 : une ligne dont `updated_ts` est vieux doit afficher des
 pastilles rouges, une ligne fraiche des pastilles vertes, meme quand leur
 age STOCKE (age_score_s, etc.) est identiquement petit. Sans le rattrapage
@@ -12,6 +12,8 @@ import types
 
 import pandas as pd
 from streamlit.testing.v1 import AppTest
+
+from outils import chemin
 
 import live_data
 
@@ -117,7 +119,7 @@ def pastille(ligne_ou_at, flux):
 def _mock_lecteur(monkeypatch, df, serie=None):
     """Injecte un faux `db_utils.db_utils.read_sql_query`, meme procede que
     tests/test_live_data.py::test_le_lecteur_par_defaut_ne_deplace_pas_le_repertoire_courant :
-    pages/live.py appelle charger_matchs() SANS lecteur, qui passe par
+    ecrans/live.py appelle charger_matchs() SANS lecteur, qui passe par
     _lecteur_par_defaut() et importe ce module -- on le remplace avant que
     l'import n'ait lieu, sans toucher a un vrai credentials.yml.
 
@@ -207,7 +209,7 @@ def _lancer(monkeypatch, df, battement_publieur=None, battement_score=None,
         live_data, "battement_absent",
         battement_score_absent if battement_score_absent is not None else (lambda chemin: False),
     )
-    at = AppTest.from_file("pages/live.py", default_timeout=30)
+    at = AppTest.from_file(chemin("ecrans/live.py"), default_timeout=30)
     at.session_state["logged_in"] = True
     at.session_state["ID_USER"] = 1
     at.run()
@@ -266,7 +268,7 @@ def test_bandeau_absent_quand_le_publieur_est_vivant(monkeypatch):
 # f_stats valent NULL -> NaN sur la grande majorite des lignes en cours).
 # Elle ne peut donc jamais produire une pastille "inconnu" (blanche), et ne
 # protege pas contre une pastille "inconnu" cassee (ex. PASTILLE["inconnu"]
-# mappee au vert par erreur, pages/live.py:35). Les tests suivants utilisent
+# mappee au vert par erreur, ecrans/live.py:35). Les tests suivants utilisent
 # LIGNE_REELLE_INPLAY, prelevee telle quelle sur la table reelle.
 
 
@@ -275,7 +277,7 @@ def test_ligne_reelle_avec_ages_inconnus_ne_devient_jamais_verte(monkeypatch):
     flux books/stats sont NULL en base -> NaN pandas : c'est l'etat DOMINANT
     en base le jour de la capture (50-55 lignes sur 58-59), pas un cas
     limite. Mutation attendue si ce test manque : PASTILLE["inconnu"]
-    -> "🟢" (pages/live.py:35) laisserait passer ces pastilles en vert."""
+    -> "🟢" (ecrans/live.py:35) laisserait passer ces pastilles en vert."""
     ligne = dict(LIGNE_REELLE_INPLAY)
     ligne["updated_ts"] = time.time()  # ligne fraiche : le cas le plus favorable au bug
     at = _lancer(monkeypatch, pd.DataFrame([ligne]))
@@ -332,7 +334,7 @@ def test_bandeau_absent_sans_match_en_cours_si_le_battement_est_vivant(monkeypat
     jamais regarde des que le battement est lisible et frais -- `en_cours`
     et `matchs` sont devenus INDISCERNABLES pour cette fonction dans ce
     scenario precis, et cette assertion ne protege donc plus le filtre
-    `en_cours = matchs[matchs["en_cours"]]` a pages/live.py. Ce test reste
+    `en_cours = matchs[matchs["en_cours"]]` a ecrans/live.py. Ce test reste
     correct sur ce qu'il affirme reellement (pas de fausse alerte ici),
     mais la protection du filtre lui-meme vit maintenant dans
     `test_page_separe_bien_en_cours_et_termines_a_lusage`, ci-dessous, qui
@@ -347,7 +349,7 @@ def test_bandeau_absent_sans_match_en_cours_si_le_battement_est_vivant(monkeypat
 
 
 def test_page_separe_bien_en_cours_et_termines_a_lusage(monkeypatch):
-    """Protege pages/live.py (`en_cours = matchs[matchs["en_cours"]]` et
+    """Protege ecrans/live.py (`en_cours = matchs[matchs["en_cours"]]` et
     `termines = matchs[~matchs["en_cours"]]`) A LEUR POINT D'USAGE -- pas
     seulement le contrat "en_cours" epingle dans charger_matchs()
     (tests/test_live_data.py). MINEUR 1 / IMPORTANT 3 (tour 5) : la
@@ -385,7 +387,7 @@ def test_page_separe_bien_en_cours_et_termines_a_lusage(monkeypatch):
 
 def test_page_publieur_arrete_utilise_en_cours_pas_matchs_quand_le_battement_est_illisible(monkeypatch):
     """Protection de wiring pour `if publieur_arrete(en_cours):` a
-    pages/live.py -- PAS `publieur_arrete(matchs)`. Mutation trouvee par le
+    ecrans/live.py -- PAS `publieur_arrete(matchs)`. Mutation trouvee par le
     relecteur (tour 5, IMPORTANT 3) : cette mutation est INDETECTABLE des
     que le battement est frais (publieur_arrete() ne regarde alors plus du
     tout son argument df, cf. I1a) -- la seule fenetre ou elle reste
@@ -404,7 +406,7 @@ def test_page_publieur_arrete_utilise_en_cours_pas_matchs_quand_le_battement_est
 
 
 def test_pastilles_inconnues_quand_la_colonne_updated_ts_manque(monkeypatch):
-    """Preuve de I4, second point (pages/live.py:64, `and a_jour`).
+    """Preuve de I4, second point (ecrans/live.py:64, `and a_jour`).
     `updated_ts` est NOT NULL en base (aucune ligne reelle ne peut en
     manquer), mais la page ne doit pas planter si elle manquait quand meme :
     degradation a "inconnu" partout, jamais un KeyError sur vue["updated_ts"]."""
@@ -444,7 +446,7 @@ def test_ligne_reelle_mi_cycle_toutes_pastilles_vertes_sur_la_page(monkeypatch):
     seuil unique de 30s, et pourtant c'est un match SAIN. Rejouee via la
     PAGE (pas juste fraicheur()/SEUILS_PAR_FLUX en isolation), pour attraper
     une mutation de wiring (ex. colonne mappee au mauvais seuil dans
-    pages/live.py::_tableau) qu'un test purement fonctionnel ne verrait pas."""
+    ecrans/live.py::_tableau) qu'un test purement fonctionnel ne verrait pas."""
     ligne = _ligne_mi_cycle_a_l_instant(time.time())
     at = _lancer(monkeypatch, pd.DataFrame([ligne]))
 
@@ -502,16 +504,16 @@ def test_bandeau_publieur_arrete_visible_meme_quand_live_now_est_vide(monkeypatc
     assert not at.exception
     assert len(at.error) >= 1
     assert "publieur" in at.error[0].value.lower()
-    # Le message factuel "aucun match publie" reste affiche a cote --
+    # Le message factuel "aucun match publié" reste affiche a cote --
     # complementaire de l'erreur, pas remplace par elle.
     assert len(at.info) >= 1
-    assert "aucun match publie" in at.info[0].value.lower()
+    assert "aucun match publié" in at.info[0].value.lower()
 
 
 def test_pas_de_bandeau_quand_live_now_est_vide_mais_le_battement_est_frais(monkeypatch):
     """Contraste direct avec le test ci-dessus, meme sonde que le
     relecteur : table vide + battement vieux d'1s -> pas de fausse alerte,
-    seul le message factuel "aucun match publie" reste."""
+    seul le message factuel "aucun match publié" reste."""
     at = _lancer(
         monkeypatch, pd.DataFrame(),
         battement_publieur=lambda: {"ts": time.time() - 1.0},
@@ -568,11 +570,11 @@ def test_page_signale_les_ecritures_refusees_reproduction_exacte_de_la_sonde(mon
     assert not at.exception
     assert len(at.error) >= 1
     message = at.error[0].value.lower()
-    assert "ecritures" in message
+    assert "écritures" in message
     assert "vivant" in message
     # Le bandeau "publieur arrete" ne doit PAS s'etre declenche a la place :
     # le process, lui, repond.
-    assert "semble arrete" not in message
+    assert "semble arrêté" not in message
 
 
 def test_page_pas_de_bandeau_ecritures_refusees_sur_un_publieur_sain(monkeypatch):
@@ -619,7 +621,7 @@ def test_page_signale_le_capteur_de_score_pas_le_publieur_quand_seul_lui_est_mor
     assert "capteur de score" in message
     # Le bandeau "publieur arrete" (test_bandeau_publieur_arrete_...) ne
     # doit PAS s'etre declenche a la place : le publieur est vivant ici.
-    assert "le publieur temps reel semble arrete" not in message
+    assert "le publieur temps réel semble arrêté" not in message
 
 
 # --- Tour 6 : l'ABSENCE d'un battement de capteur de score est un SIGNAL,
@@ -645,7 +647,7 @@ def test_page_signale_le_capteur_de_score_quand_son_battement_est_absent(monkeyp
     assert len(at.error) >= 1
     message = at.error[0].value.lower()
     assert "capteur de score" in message
-    assert "le publieur temps reel semble arrete" not in message
+    assert "le publieur temps réel semble arrêté" not in message
 
 
 def test_page_silencieuse_si_capteur_score_absent_sans_corroboration(monkeypatch):
@@ -1641,7 +1643,7 @@ def test_la_COMPETITION_coiffe_les_tournois_et_ne_se_dit_qu_une_fois(monkeypatch
 def test_les_six_matchs_gardent_leur_FLECHE(monkeypatch):
     """Reproduction directe du defaut, au niveau de la PAGE -- pas juste de
     `fusionner_series` en isolation (deja couvert par test_live_data.py) :
-    ce test protege le SITE D'APPEL dans pages/live.py, celui qui joint six
+    ce test protege le SITE D'APPEL dans ecrans/live.py, celui qui joint six
     matchs dans un seul `charger_serie(...)`.
 
     On regarde le HTML REELLEMENT pousse, pas un calcul rejoue : rejouer
@@ -1733,7 +1735,7 @@ def test_vu_en_cours_est_REINITIALISE_quand_la_liste_se_vide(monkeypatch):
 
 
 def test_l_ORDRE_marquer_puis_stocker_est_VERROUILLE(monkeypatch):
-    """`pages/live.py` doit appeler `marquer_changements()` AVANT
+    """`ecrans/live.py` doit appeler `marquer_changements()` AVANT
     `st.session_state["vu_en_cours"] = instantane(...)` : permuter ces deux
     lignes rend le surlignage silencieusement mort -- `marquer_changements`
     compare alors la structure a l'instantane qu'elle vient tout juste de

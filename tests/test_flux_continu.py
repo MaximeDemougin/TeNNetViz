@@ -178,7 +178,7 @@ def test_le_rendu_pose_la_classe_sur_la_seule_cellule_neuve():
 
 
 def test_une_structure_jamais_marquee_est_rendue_a_l_identique():
-    """`rendu` sert aussi `pages/match.py` et deux bancs de test qui
+    """`rendu` sert aussi `ecrans/match.py` et deux bancs de test qui
     n'appellent jamais `marquer_changements`."""
     from liste_dense import lignes, rendu
     import pandas as pd, time

@@ -211,8 +211,11 @@ def figure_cotes(serie):
     )
     fig.update_xaxes(showgrid=False, title=None,
                      linecolor="rgba(128,128,128,0.25)")
+    # Des cotes rondes, ecrites en entier : l'echelle log de Plotly n'ecrit que
+    # le premier chiffre entre deux puissances de dix (« 10, 9, 8… 2, 1, 9 »).
+    reperes = [1.01, 1.1, 1.25, 1.5, 2, 3, 5, 10, 20, 50, 100, 300, 1000]
     fig.update_yaxes(type="log", title=None, gridcolor="rgba(128,128,128,0.12)",
-                     zeroline=False)
+                     zeroline=False, tickvals=reperes, ticktext=[f"{r:g}" for r in reperes])
     return fig
 
 

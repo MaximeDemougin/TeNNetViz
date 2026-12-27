@@ -1,4 +1,4 @@
-"""Tests bout en bout de pages/match.py via AppTest -- point du registre :
+"""Tests bout en bout de ecrans/match.py via AppTest -- point du registre :
 `str(m.get(champ) or "-")` affiche litteralement "nan" pour un NaN flottant
 (NaN est vrai au sens booleen). Verifie que ce n'est plus le cas."""
 
@@ -11,6 +11,8 @@ import pytest
 
 import pandas as pd
 from streamlit.testing.v1 import AppTest
+
+from outils import chemin
 
 from fixtures_reelles import (
     CHRONOLOGIE_REELLE,
@@ -84,7 +86,7 @@ def _mock_lecteur(monkeypatch, matchs_df, serie_df):
 def _page(monkeypatch, **tables):
     """La page, bouchonnee et connectee, PAS encore executee."""
     _mock_tables(monkeypatch, **tables)
-    at = AppTest.from_file("pages/match.py", default_timeout=30)
+    at = AppTest.from_file(chemin("ecrans/match.py"), default_timeout=30)
     at.session_state["logged_in"] = True
     at.session_state["ID_USER"] = 1
     return at
@@ -120,7 +122,7 @@ def test_un_score_nan_affiche_un_tiret_pas_le_mot_nan(monkeypatch):
     }])
     _mock_lecteur(monkeypatch, matchs_df, pd.DataFrame())
 
-    at = AppTest.from_file("pages/match.py", default_timeout=30)
+    at = AppTest.from_file(chemin("ecrans/match.py"), default_timeout=30)
     at.session_state["logged_in"] = True
     at.session_state["ID_USER"] = 1
     at.query_params["event_id"] = "evt-nan"
@@ -183,7 +185,7 @@ def test_le_tableau_point_par_point_affiche_une_date_pas_des_secondes_epoch(monk
     ])
     _mock_lecteur(monkeypatch, matchs_df, serie_df)
 
-    at = AppTest.from_file("pages/match.py", default_timeout=30)
+    at = AppTest.from_file(chemin("ecrans/match.py"), default_timeout=30)
     at.session_state["logged_in"] = True
     at.session_state["ID_USER"] = 1
     at.query_params["event_id"] = "evt-ts"
@@ -243,7 +245,7 @@ def test_le_recit_des_jeux_est_du_plus_recent_au_plus_ancien(monkeypatch):
         "chronologie": json.dumps([CHRONOLOGIE_REELLE[i] for i in (2, 0, 3, 1)]),
     }])
     _mock_lecteur(monkeypatch, matchs_df, pd.DataFrame())
-    at = AppTest.from_file("pages/match.py", default_timeout=30)
+    at = AppTest.from_file(chemin("ecrans/match.py"), default_timeout=30)
     at.session_state["logged_in"] = True
     at.session_state["ID_USER"] = 1
     at.query_params["event_id"] = "evt-recit"
@@ -519,7 +521,7 @@ def test_sans_parametre_base_injoignable_affiche_un_message_pas_la_trace(monkeyp
     monkeypatch.setitem(sys.modules, "db_utils", types.ModuleType("db_utils"))
     monkeypatch.setitem(sys.modules, "db_utils.db_utils", faux)
 
-    at = AppTest.from_file("pages/match.py", default_timeout=30)
+    at = AppTest.from_file(chemin("ecrans/match.py"), default_timeout=30)
     at.session_state["logged_in"] = True
     at.session_state["ID_USER"] = 1
     at.run()
@@ -566,7 +568,7 @@ def _match_avec_cotes(monkeypatch, series_df=None):
              "book_odds_a": 59.5, "book_odds_b": 1.01},
         ])
     _mock_lecteur(monkeypatch, matchs_df, series_df)
-    at = AppTest.from_file("pages/match.py", default_timeout=30)
+    at = AppTest.from_file(chemin("ecrans/match.py"), default_timeout=30)
     at.session_state["logged_in"] = True
     at.session_state["ID_USER"] = 1
     at.query_params["event_id"] = "evt-c"
@@ -633,7 +635,7 @@ def _age_affiche(at, flux):
 def _detail_de(monkeypatch, ligne):
     matchs_df = pd.DataFrame([ligne])
     _mock_lecteur(monkeypatch, matchs_df, pd.DataFrame())
-    at = AppTest.from_file("pages/match.py", default_timeout=30)
+    at = AppTest.from_file(chemin("ecrans/match.py"), default_timeout=30)
     at.session_state["logged_in"] = True
     at.session_state["ID_USER"] = 1
     at.query_params["event_id"] = str(ligne["event_id"])
@@ -938,7 +940,7 @@ def test_l_heure_de_la_page_MATCH_est_aussi_a_l_heure_de_Paris():
     """
     import importlib
 
-    module = importlib.import_module("pages.match")
+    module = importlib.import_module("ecrans.match")
     assert module._heure(1786449600) == "14:00"   # ete, CEST
     assert module._heure(1800014400) == "13:00"   # hiver, CET
     assert module._heure(None) == "—"

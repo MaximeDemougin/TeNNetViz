@@ -42,7 +42,7 @@ pytestmark = pytest.mark.skipif(CHROME is None, reason="aucun navigateur install
 RACINE = Path(__file__).resolve().parent.parent
 
 #: L'application de banc : elle importe le VRAI module et appelle les MEMES
-#: fonctions que `pages/live.py`. On ne mesure pas une imitation du rendu.
+#: fonctions que `ecrans/live.py`. On ne mesure pas une imitation du rendu.
 BANC = '''
 import sys, time
 sys.path.insert(0, {racine!r})
