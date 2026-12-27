@@ -46,11 +46,11 @@ CSS_FLUX = """
   }
   .battement {
     display: flex; align-items: baseline; gap: .5rem;
-    font-size: .82rem; opacity: .75; margin: 0 0 .5rem .1rem;
+    font-size: .87rem; color: var(--encre2, #9FAFB1); margin: 0 0 .5rem .1rem;
   }
   .battement u {
     width: .5rem; height: .5rem; border-radius: 50%;
-    background: #32b296; text-decoration: none;
+    background: var(--accent, #2AAE8C); text-decoration: none;
     animation: battement 1s ease-out;
   }
 

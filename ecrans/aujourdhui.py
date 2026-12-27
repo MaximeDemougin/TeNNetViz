@@ -82,7 +82,7 @@ def _en_jeu() -> None:
     vivant = "<i class='tn-vivant'></i>" if (p["Date"] <= maintenant()).any() else ""
     poser(f"<div class='tn-titre'><b>{vivant}En jeu</b><span>{pluriel(len(p), 'pari')}, "
           f"{argent(engage)} engagés</span></div>")
-    with st.container(height=392, border=False):
+    with st.container(height=392, border=False, key="defile_en_jeu"):
         poser(liste(p, maintenant(), u))
 
 

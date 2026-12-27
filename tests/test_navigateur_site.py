@@ -218,3 +218,41 @@ def test_rien_ne_deborde_sur_un_telephone(site, chemin):
     finally:
         site.cdp("Emulation.setDeviceMetricsOverride", width=1440, height=900,
                  deviceScaleFactor=1, mobile=False)
+
+
+@pytest.mark.parametrize("largeur", [360, 390])
+def test_un_telephone_montre_les_CINQ_entrees_et_se_touche_du_doigt(site, largeur):
+    """Une entree hors de l'ecran, sans rien pour l'annoncer, n'existe pas ; un
+    bouton de 30 px se rate du pouce."""
+    site.cdp("Emulation.setDeviceMetricsOverride", width=largeur, height=800,
+             deviceScaleFactor=2, mobile=True)
+    try:
+        _ouvrir(site, "paris", "Paris")
+        _attendre(site, "document.querySelectorAll('[data-testid=stButtonGroup] button').length > 3",
+                  "les choix de vue")
+        time.sleep(0.6)
+        bords = site.js("""[...document.querySelectorAll('.st-key-barre_nav a p')]
+            .map(p => p.getBoundingClientRect()).map(r => [r.left, r.right])""")
+        assert len(bords) == 5 and all(g >= 0 and d <= largeur for g, d in bords), bords
+        assert all(a[1] <= b[0] for a, b in zip(bords, bords[1:])), "deux entrees se touchent"
+        petits = site.js("""[...document.querySelectorAll('[data-testid=stButtonGroup] button')]
+            .map(b => b.getBoundingClientRect().height).filter(h => h && h < 43)""")
+        assert petits == []
+    finally:
+        site.cdp("Emulation.setDeviceMetricsOverride", width=1440, height=900,
+                 deviceScaleFactor=1, mobile=False)
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_l_onglet_choisi_s_ecrit_a_l_encre(site, theme):
+    """Streamlit a change le nom de ces boutons entre deux versions : la regle
+    ne s'appliquait plus que sur l'une, en silence."""
+    _ouvrir(site, "performance", "Performance")
+    choisi = ("[...document.querySelectorAll('[data-testid=stButtonGroup] button')]"
+              ".find(b => b.innerText.trim() === 'Courbe')")
+    _attendre(site, f"!!{choisi}", "la vue Courbe")
+    site.js(f"document.documentElement.style.colorScheme = '{theme}';"
+            f"document.querySelector('.stApp').style.colorScheme = '{theme}'")
+    time.sleep(0.3)
+    attendu = {"light": "rgb(20, 32, 31)", "dark": "rgb(233, 239, 238)"}[theme]
+    assert site.js(f"getComputedStyle({choisi}.querySelector('p')).color") == attendu

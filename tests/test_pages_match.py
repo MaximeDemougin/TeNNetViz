@@ -1245,9 +1245,9 @@ def test_le_SIGNE_de_la_valeur_et_du_cash_out_se_lit_en_COULEUR(monkeypatch):
     # dans la page ne prouve rien : intervertis, ils y figurent toujours.
     assert '<b class="perte">-31.38 €</b>' in rendu, rendu[-500:]
     assert '<b class="gain">+3.6%</b>' in rendu, rendu[-500:]
-    assert "#34d399" in rendu and "#f87171" in rendu, (
-        "les teintes de la liste dense ne sont pas reprises"
-    )
+    # Les jetons du site, comme la liste : ils suivent le theme.
+    assert ".gain  { color: var(--gain-texte," in rendu, "le gain n'est plus vert"
+    assert ".perte { color: var(--perte-texte," in rendu, "la perte n'est plus rouge"
 
 
 def test_un_cash_out_POSITIF_est_vert_ET_porte_son_signe(monkeypatch):

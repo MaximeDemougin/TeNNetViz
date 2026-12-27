@@ -4,6 +4,9 @@ Les teintes qui portent un sens (gain / perte, surfaces, saisons) ont ete
 passees au validateur de palette : separation pour un daltonien et contraste
 sur leur fond, dans les deux jeux. Une couleur ne porte jamais un sens toute
 seule -- le signe, le mot ou la fleche est toujours ecrit a cote.
+
+Une teinte qui ecrit du TEXTE tient 4,5:1 sur tous les fonds du site, dans les
+deux jeux : `tests/test_lisibilite.py` le calcule et refuse le reste.
 """
 
 from __future__ import annotations
@@ -19,13 +22,15 @@ SOMBRE = {
     "grille": "#222D31",
     "encre": "#E9EFEE",
     "encre2": "#9FAFB1",
-    "encre3": "#75878A",
+    "encre3": "#8799A0",
     "accent": "#2AAE8C",
     "gain": "#2AAE8C",
     "gain_texte": "#3CC7A2",
     "perte": "#E2574C",
     "perte_texte": "#F07F75",
     "alerte": "#E0A030",
+    "alerte_texte": "#E0A030",
+    "sur_accent": "#07211B",
     "attendu": "#9FAFB1",
     "neutre": "#4B5B60",
     "dur": "#4A90E2",
@@ -34,6 +39,12 @@ SOMBRE = {
     "saison1": "#26AB88",
     "saison2": "#D9822B",
     "saison3": "#8D86EA",
+    # Le direct : les deux cotes d'un marche, les deux circuits, un flux mort.
+    "back": "#6FA8F5", "back_b": "#A9C9FA",
+    "lay": "#EC86AE", "lay_b": "#F6C2D6",
+    "books": "#2AAE8C", "books_b": "#7FD6C1",
+    "atp": "#9DB1F8", "wta": "#D8AAE8",
+    "perime": "#EE8076",
     "voile": "rgba(255,255,255,0.04)",
     # L'eclat : un court en session de nuit. Deux projecteurs, des panneaux qui
     # accrochent la lumiere par le haut, le degrade du logo sur ce qui gagne.
@@ -53,15 +64,17 @@ CLAIR = {
     "trait": "#D3DCDA",
     "grille": "#E4EAE8",
     "encre": "#14201F",
-    "encre2": "#54676A",
-    "encre3": "#6D7F82",
-    "accent": "#0B8A6B",
+    "encre2": "#4C5F62",
+    "encre3": "#5A6C6F",
+    "accent": "#08775C",
     "gain": "#0F9A78",
-    "gain_texte": "#0A7359",
+    "gain_texte": "#08664F",
     "perte": "#D2443A",
-    "perte_texte": "#B5342B",
+    "perte_texte": "#A92F26",
     "alerte": "#B87708",
-    "attendu": "#54676A",
+    "alerte_texte": "#855204",
+    "sur_accent": "#FFFFFF",
+    "attendu": "#4C5F62",
     "neutre": "#A9B7B9",
     "dur": "#2F78CF",
     "terre": "#A8431C",
@@ -69,9 +82,14 @@ CLAIR = {
     "saison1": "#0F9A78",
     "saison2": "#C77A12",
     "saison3": "#6A5FD6",
+    "back": "#1F5FB5", "back_b": "#6C93CF",
+    "lay": "#A83260", "lay_b": "#D0769B",
+    "books": "#08775C", "books_b": "#4E9E88",
+    "atp": "#3A55B8", "wta": "#8A3FA3",
+    "perime": "#B5342B",
     "voile": "rgba(10,30,28,0.04)",
-    "eclat1": "#10B78A", "eclat2": "#07664C",
-    "braise1": "#E2594D", "braise2": "#A62A21",
+    "eclat1": "#0E946F", "eclat2": "#07664C",
+    "braise1": "#D2443A", "braise2": "#A62A21",
     "carte_haut": "#FFFFFF",
     "lisere": "rgba(12,60,50,0.10)", "lisere_vif": "rgba(16,183,138,0.50)",
     "lueur": "rgba(16,183,138,0.20)", "ombre": "rgba(20,60,52,0.20)",

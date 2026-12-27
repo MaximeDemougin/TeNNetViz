@@ -17,6 +17,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from apparence.jetons import jetons
 from live_data import (
     SEUILS_PAR_FLUX,
     age_a_la_lecture,
@@ -122,7 +123,7 @@ def bandeau_fraicheur(m, maintenant: float) -> None:
         )
 
 
-#: Chaque serie : son libelle, sa couleur, et si elle s'affiche d'emblee.
+#: Chaque serie : son libelle, le JETON de sa couleur, et si elle s'affiche d'emblee.
 #:
 #: Le LAY est masque par defaut -- six courbes d'un coup rendent le
 #: graphique illisible, et c'est le back qui porte la lecture. Masque ne veut
@@ -132,12 +133,12 @@ SERIES = (
     # Les DEUX joueurs partagent la couleur du metier -- bleu pour le back,
     # rose pour le lay -- et se distinguent par la clarte. Trop proches, les
     # deux courbes de back se confondaient.
-    ("back_odds_a", "back a", "#3B82F6", True),
-    ("back_odds_b", "back b", "#A9C9FA", True),
-    ("lay_odds_a", "lay a", "#E06A98", "legendonly"),
-    ("lay_odds_b", "lay b", "#F6C2D6", "legendonly"),
-    ("book_odds_a", "books a", "#32b296", "legendonly"),
-    ("book_odds_b", "books b", "#6FCFB8", "legendonly"),
+    ("back_odds_a", "back a", "back", True),
+    ("back_odds_b", "back b", "back_b", True),
+    ("lay_odds_a", "lay a", "lay", "legendonly"),
+    ("lay_odds_b", "lay b", "lay_b", "legendonly"),
+    ("book_odds_a", "books a", "books", "legendonly"),
+    ("book_odds_b", "books b", "books_b", "legendonly"),
 )
 
 
@@ -169,7 +170,7 @@ def figure_cotes(serie):
         "points": (serie["points"] if "points" in serie.columns else "").fillna("")
         if "points" in serie.columns else [""] * len(serie),
     })
-    fig = go.Figure()
+    fig, j = go.Figure(), jetons()
     trace = False
     for colonne, libelle, couleur, visible in SERIES:
         if colonne not in serie.columns:
@@ -181,7 +182,7 @@ def figure_cotes(serie):
         garde = valeurs.notna()
         fig.add_trace(go.Scatter(
             x=temps[garde], y=valeurs[garde], name=libelle,
-            mode="lines", line=dict(color=couleur, width=1.8, shape="hv"),
+            mode="lines", line=dict(color=j[couleur], width=2, shape="hv"),
             visible=visible, connectgaps=False,
             customdata=contexte[garde].to_numpy(),
             hovertemplate=(f"{libelle} %{{y:.2f}}"
@@ -206,8 +207,11 @@ def figure_cotes(serie):
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         hovermode="x unified",
         legend=dict(orientation="h", y=1.12, x=0, bgcolor="rgba(0,0,0,0)",
-                    font=dict(size=11)),
-        font=dict(size=11),
+                    font=dict(size=13)),
+        font=dict(size=13, color=j["encre2"]),
+        # Sans quoi l'etiquette du survol reste noire sur un site clair.
+        hoverlabel=dict(bgcolor=j["creux"], bordercolor=j["trait"],
+                        font=dict(size=13, color=j["encre"])),
     )
     fig.update_xaxes(showgrid=False, title=None,
                      linecolor="rgba(128,128,128,0.25)")
@@ -409,7 +413,7 @@ def tableau_paris(position) -> list[dict]:
 
 
 #: La feuille de style du bloc de position. Elle REPREND les teintes de la
-#: liste dense -- vert #34d399, rouge #f87171, bleu back, rose lay -- plutot
+#: liste dense -- gain, perte, bleu back, rose lay, les jetons du site -- plutot
 #: que d'en inventer : l'operateur lit deja ce code ailleurs, et deux
 #: vocabulaires de couleur dans la meme page se contrediraient.
 CSS_PARIS = """
@@ -420,19 +424,19 @@ CSS_PARIS = """
     padding: .55rem .75rem; border-left: 3px solid var(--teinte);
     font-variant-numeric: tabular-nums;
   }
-  .paris-live .pos.lay  { --teinte: #E06A98; }
-  .paris-live .pos.back { --teinte: #4C93F0; }
+  .paris-live .pos.lay  { --teinte: var(--lay, #EC86AE); }
+  .paris-live .pos.back { --teinte: var(--back, #6FA8F5); }
   .paris-live .tete {
     display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap;
     margin-bottom: .45rem;
   }
   .paris-live .joueur { font-size: 1.02rem; font-weight: 650; }
   .paris-live .sens {
-    font-size: .62rem; text-transform: uppercase; letter-spacing: .09em;
+    font-size: .87rem; text-transform: uppercase; letter-spacing: .03em;
     padding: .08rem .38rem; border-radius: 4px; color: var(--teinte);
     border: 1px solid var(--teinte);
   }
-  .paris-live .via { font-size: .78rem; opacity: .62; }
+  .paris-live .via { font-size: .87rem; color: var(--encre2, #9FAFB1); }
   .paris-live .rangee {
     display: flex; gap: 1.4rem; flex-wrap: wrap; margin-top: .35rem;
   }
@@ -440,12 +444,11 @@ CSS_PARIS = """
     padding-top: .4rem; }
   .paris-live .champ { display: grid; gap: .05rem; }
   .paris-live .champ em {
-    font-style: normal; font-size: .6rem; letter-spacing: .09em;
-    text-transform: uppercase; opacity: .45;
+    font-style: normal; font-size: .87rem; color: var(--encre2, #9FAFB1);
   }
   .paris-live .champ b { font-size: .96rem; font-weight: 620; }
-  .paris-live .gain  { color: #34d399; }
-  .paris-live .perte { color: #f87171; }
+  .paris-live .gain  { color: var(--gain-texte, #3CC7A2); }
+  .paris-live .perte { color: var(--perte-texte, #F07F75); }
 </style>
 """
 

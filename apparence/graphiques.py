@@ -165,16 +165,17 @@ def courbe(d: pd.DataFrame, axe: str = "date", attendu: bool = True, hasard: boo
                                # Pres d'un bord, le texte se tourne vers l'interieur.
                                xanchor="right" if part > 0.9 else "left" if part < 0.1
                                else "center",
-                               font=dict(color=j["encre"], size=12.5))
+                               font=dict(color=j["encre"], size=13))
     elif len(cumul) > 2:
         fig.add_annotation(x=x.iloc[-1], y=float(cumul.values[-1]), xanchor="right",
                            text=argent(cumul.values[-1], signe=True), showarrow=False,
-                           yshift=20, font=dict(color=j["encre"], size=14))
+                           yshift=20, font=dict(color=j["encre"], size=14),
+                           bgcolor=transparent(j["carte"], .8), borderpad=2)
     habiller(fig, hauteur, j, t=30, r=14)
     fig.update_layout(hovermode="closest" if len(x) < 3 else "x")
     fig.update_yaxes(tickformat=_AXE, ticksuffix=_suffixe(), nticks=7)
     if axe == "pari":
-        fig.update_xaxes(title=dict(text="numéro du pari", font=dict(size=12.5)))
+        fig.update_xaxes(title=dict(text="numéro du pari", font=dict(size=13)))
     else:
         _axe_des_mois(fig, x.iloc[0], x.iloc[-1])
     if len(x) > 1:
@@ -212,7 +213,7 @@ def _poser_le_ruban(fig, d, axe, j) -> None:
         if part > (0.2 if _etroit() else 0.09):
             fig.add_annotation(x=milieu, y=0, yref="paper", yshift=11, showarrow=False,
                                text=m["surface"].lower(),
-                               font=dict(size=12, color=j["encre2"]))
+                               font=dict(size=13, color=j["encre2"]))
 
 
 def baisses(d: pd.DataFrame, serie: np.ndarray, hauteur: int = 220) -> go.Figure:
@@ -239,7 +240,7 @@ def barres_signees(x, y, textes_survol, hauteur: int = 230, etiquettes=None,
                               cornerradius=3),
         customdata=textes_survol, hovertemplate="%{customdata}<extra></extra>",
         text=etiquettes, textposition="outside", cliponaxis=False,
-        textfont=dict(color=j["encre"], size=12.5), name="Gains", showlegend=False))
+        textfont=dict(color=j["encre"], size=13), name="Gains", showlegend=False))
     if attendu is not None:
         fig.add_trace(go.Scatter(
             x=x, y=attendu, mode="markers", name="attendu",
@@ -365,9 +366,9 @@ def fiabilite(t: pd.DataFrame, hauteur: int = 380) -> go.Figure:
     bas = max(0.0, float(min(t["annonce"].min(), t["bas"].min())) - 0.05)
     haut = min(1.0, float(max(t["annonce"].max(), t["haut"].max())) + 0.05)
     fig.update_xaxes(range=[bas, haut], tickformat=".0%", showgrid=True, gridcolor=j["grille"],
-                     title=dict(text="chance de gagner annoncée par le modèle", font=dict(size=12.5)))
+                     title=dict(text="chance de gagner annoncée par le modèle", font=dict(size=13)))
     fig.update_yaxes(range=[bas, haut], tickformat=".0%", zeroline=False,
-                     title=dict(text="part réellement gagnée", font=dict(size=12.5)))
+                     title=dict(text="part réellement gagnée", font=dict(size=13)))
     return fig
 
 
@@ -410,7 +411,7 @@ def suites(t: pd.DataFrame, hauteur: int = 230) -> go.Figure:
                              hovertemplate=f"%{{y}} {nom} de %{{x}}<extra></extra>"))
     habiller(fig, hauteur, j, t=34)
     fig.update_layout(barmode="group", bargroupgap=0.08)
-    fig.update_xaxes(dtick=1, title=dict(text="paris d'affilée", font=dict(size=12.5)))
+    fig.update_xaxes(dtick=1, title=dict(text="paris d'affilée", font=dict(size=13)))
     fig.update_yaxes(nticks=5)
     return fig
 
@@ -429,9 +430,9 @@ def nuage_joueurs(t: pd.DataFrame, hauteur: int = 380) -> go.Figure:
     for _, r in extremes.iterrows():
         fig.add_annotation(x=r["paris"], y=r["gain"], text=str(r["joueur"]), showarrow=False,
                            yshift=17 if r["gain"] >= 0 else -17,
-                           font=dict(size=12.5, color=j["encre2"]))
+                           font=dict(size=13, color=j["encre2"]))
     habiller(fig, hauteur, j, t=20)
-    fig.update_xaxes(title=dict(text="nombre de paris", font=dict(size=12.5)))
+    fig.update_xaxes(title=dict(text="nombre de paris", font=dict(size=13)))
     fig.update_yaxes(tickformat=_AXE, ticksuffix=_suffixe(), nticks=6)
     return fig
 
@@ -455,5 +456,5 @@ def projections(scenarios: list[dict], capital: float, hauteur: int = 400) -> go
     fig.add_hline(y=capital, line=dict(color=j["attendu"], width=1.5, dash="6px,4px"))
     habiller(fig, hauteur, j, t=34)
     fig.update_yaxes(tickformat=",.0f", ticksuffix=scenarios[0]["suffixe"], zeroline=False, nticks=6)
-    fig.update_xaxes(title=dict(text="paris à venir", font=dict(size=12.5)))
+    fig.update_xaxes(title=dict(text="paris à venir", font=dict(size=13)))
     return fig

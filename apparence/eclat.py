@@ -18,9 +18,10 @@ ECLAT = """
 /* Le verre de la barre vit dans un calque A PART : pose sur la barre meme, le
    flou servirait de repere a tout ce qu'elle contient de fixe, et l'etiquette
    du bas de l'ecran remontait sur le menu du telephone. */
+/* Presque opaque : le texte qui defile dessous ne se melange pas au menu. */
 .st-key-barre { background:none; position:relative; }
 .st-key-barre::before { content:""; position:absolute; inset:0; z-index:-1;
-  background:color-mix(in srgb, var(--fond) 58%, transparent);
+  background:color-mix(in srgb, var(--fond) 94%, transparent);
   -webkit-backdrop-filter:blur(16px) saturate(1.5); backdrop-filter:blur(16px) saturate(1.5); }
 .tn-marque img { filter:drop-shadow(0 0 9px var(--lueur)); }
 .st-key-barre [class*="st-key-nav_actif"] [data-testid="stPageLink-NavLink"] {
@@ -51,14 +52,15 @@ ECLAT = """
 [class*="st-key-carte_ws_"]:hover::after { transform:translateX(110%); transition:transform .7s ease-out; }
 
 /* ── Les chiffres ────────────────────────────────────────────────── */
-.tn-mesure strong.gain, .tn-mesure strong.gain em, .tn-mesure strong.gain .fixe {
+/* Le degrade est reserve au chiffre de tete : a 20 px il mange les bords. */
+.tn-heros strong.gain, .tn-heros strong.gain em, .tn-heros strong.gain .fixe {
   background:linear-gradient(180deg, var(--eclat1) 12%, var(--eclat2) 88%);
   -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
-.tn-mesure strong.perte, .tn-mesure strong.perte em, .tn-mesure strong.perte .fixe {
+.tn-heros strong.perte, .tn-heros strong.perte em, .tn-heros strong.perte .fixe {
   background:linear-gradient(180deg, var(--braise1) 8%, var(--braise2) 88%);
   -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
 .tn-heros strong { font-size:4.4rem; line-height:1.04; }
-.tn-heros strong.gain { filter:drop-shadow(0 0 24px var(--lueur)); }
+.tn-heros strong.gain { filter:drop-shadow(0 6px 26px color-mix(in srgb, var(--lueur) 55%, transparent)); }
 
 /* Le chiffre de tete roule comme un tableau de score, une fois, a l'arrivee.
    Chaque case porte son chiffre cache pour en garder la largeur exacte. */
@@ -79,7 +81,7 @@ ECLAT = """
 .st-key-g_accueil .scatterlayer, .st-key-g_courbe .scatterlayer,
 .st-key-g_un_joueur .scatterlayer { animation:tn-reveler 1.5s cubic-bezier(.35,0,.15,1) backwards; }
 @keyframes tn-reveler { from { clip-path:inset(-12% 100% -12% 0); } to { clip-path:inset(-12% -4% -12% 0); } }
-.st-key-g_accueil .js-line, .st-key-g_un_joueur .js-line { filter:drop-shadow(0 0 7px var(--lueur)); }
+.st-key-g_accueil .js-line, .st-key-g_un_joueur .js-line { filter:drop-shadow(0 0 5px var(--lueur)); }
 /* Le bout de la courbe : trois battements, puis il se tait. On anime le TRAIT
    du point ; toucher a `transform` l'enverrait en haut a gauche du graphique. */
 .st-key-g_accueil .scatterlayer .trace:last-of-type .points path,
@@ -99,7 +101,8 @@ ECLAT = """
 @keyframes tn-onde { 0% { transform:scale(1); opacity:.7; } 80%, 100% { transform:scale(3.4); opacity:0; } }
 
 /* ── Les commandes ───────────────────────────────────────────────── */
-[data-testid="stBaseButton-segmented_controlActive"], [data-testid="stBaseButton-pillsActive"] {
+[data-testid="stBaseButton-segmented_controlActive"], [data-testid="stBaseButton-pillsActive"],
+[data-testid="stButtonGroup"] button[data-selected="true"] {
   background-image:linear-gradient(180deg, var(--accent-voile), transparent) !important;
   box-shadow:0 0 18px -4px var(--lueur), inset 0 1px 0 var(--lisere-vif); }
 [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"] {

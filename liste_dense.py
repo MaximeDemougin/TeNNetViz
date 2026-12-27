@@ -58,7 +58,7 @@ PREFIXE_CARTE = "carte"
 #: conteneur qui porte le clic. Ne la fixer que sur la premiere laissait
 #: 232 px cliquables au-dela du dernier pixel affiche -- on ouvrait un match
 #: en cliquant dans le vide a sa droite.
-LARGEUR_LISTE = "63rem"
+LARGEUR_LISTE = "68.5rem"
 
 
 def cle_ligne(section: str, event_id: str) -> str:
@@ -127,19 +127,22 @@ CSS = f"""
        Il marque ce qui est vivant et normal : le set en cours, la ligne
        ouverte, le focus. */
     --vif: var(--accent, #32b296); --vif-doux: var(--accent-voile, rgba(50,178,150,0.13));
-    --back: #4C93F0; --back-fond: rgba(76,147,240,0.16);
-    --lay:  #E06A98; --lay-fond:  rgba(224,106,152,0.16);
+    /* Back, lay, circuits, flux mort : les jetons du site, qui changent avec
+       le theme. Ecrits en dur, ils etaient a 2:1 sur fond clair. */
+    --back-fond: var(--back-voile, rgba(76,147,240,0.16));
+    --lay-fond: var(--lay-voile, rgba(224,106,152,0.16));
+    --second: var(--encre2, #9FAFB1);
     /* Un flux FRAIS est l'etat normal : il ne merite pas d'etre allume,
        sinon la couleur ne veut plus rien dire. Seul ce qui cloche
        s'eclaire. Le vert d'avant se confondait de toute facon avec
        l'accent de l'application. */
-    --frais: rgba(140,150,160,0.45); --perime: #E0655B; --break: #F07A3C;
+    --frais: rgba(140,150,160,0.45); --mort: var(--perime, #EE8076); --break: #F07A3C;
     --creux: rgba(128,128,128,0.10);
     /* Hauteur d'UNE ligne de joueur. Chaque colonne empile ses deux
        joueurs separement, avec des tailles de police differentes : sans
        hauteur commune, le nom du second joueur ne tomberait pas en face
        de ses propres cotes -- on lirait le prix de l'autre. */
-    --ligne: 1.4rem;
+    --ligne: 1.5rem;
     --trait: rgba(128,128,128,0.22);
     font-variant-numeric: tabular-nums;
     /* Sans plafond, la colonne des noms absorbe toute la largeur d'un
@@ -172,7 +175,7 @@ CSS = f"""
      bas : un trait de plus faisait TROIS lignes horizontales pour un seul
      match. C'est l'espace qui separe -- il le fait aussi bien, et sans
      rien ajouter au dessin. */
-  .liste-dense .match.entete.tournoi > span:not(.noms) {{ opacity: .6; }}
+  .liste-dense .match.entete.tournoi > span:not(.noms) {{ color: var(--second); }}
   .liste-dense .match + .match.entete.tournoi {{ margin-top: 1.4rem; }}
   .liste-dense .tournoi {{
     display: flex; align-items: baseline; gap: .6rem;
@@ -192,23 +195,22 @@ CSS = f"""
      la ligne -- bleu du back, rose du lay, vert de l'accent, orange de la
      balle de break, rouge du flux mort. */
   .liste-dense .circuit.atp {{
-    background: rgba(108,140,245,0.18); color: #93AAF7;
+    background: var(--atp-voile, rgba(108,140,245,0.18)); color: var(--atp, #9DB1F8);
   }}
   .liste-dense .circuit.wta {{
-    background: rgba(199,125,219,0.18); color: #D3A2E4;
+    background: var(--wta-voile, rgba(199,125,219,0.18)); color: var(--wta, #D8AAE8);
   }}
-  .liste-dense .circuit.challenger {{ opacity: .82; }}
   /* Premier niveau : le circuit, hors des cartes, teinte comme son badge.
      Il porte ce que l'entete de tournoi n'a plus a repeter. */
   .liste-dense .competition {{
     font-size: .95rem; font-weight: 650; padding: 0 .1rem; margin: .4rem 0 .4rem;
   }}
-  .liste-dense .competition.atp {{ color: #93AAF7; }}
-  .liste-dense .competition.wta {{ color: #D3A2E4; }}
-  .liste-dense .competition.challenger {{ opacity: .8; }}
+  .liste-dense .competition.atp {{ color: var(--atp, #9DB1F8); }}
+  .liste-dense .competition.wta {{ color: var(--wta, #D8AAE8); }}
+  /* Moins gras, pas plus pale : le second plan se lit quand meme. */
+  .liste-dense .competition.challenger, .liste-dense .circuit.challenger {{ font-weight: 520; }}
   .liste-dense .circuit {{
-    font-size: .6rem; letter-spacing: .13em; text-transform: uppercase;
-    opacity: .8; background: var(--creux); border-radius: 999px;
+    font-size: .87rem; background: var(--creux); border-radius: 999px;
     padding: .12rem .55rem; font-weight: 600;
   }}
 
@@ -221,7 +223,7 @@ CSS = f"""
        colonne. Figer les largeurs est ce qui fait tenir la promesse d'une
        liste dense : comparer les cotes verticalement d'un match a l'autre. */
     grid-template-columns:
-      3.1rem minmax(0, 1fr) 7.6rem 2.15rem 8.8rem 4.6rem 3.9rem 9rem;
+      3.2rem minmax(0, 1fr) 8.1rem 2.4rem 10.4rem 5.3rem 4.7rem 9.6rem;
     grid-template-areas: "heure noms jeux pts prix position ecart flux";
     gap: .15rem 1.05rem; align-items: center;
     padding: .3rem .75rem; border-radius: 10px;
@@ -241,7 +243,7 @@ CSS = f"""
        flottait au-dessus, et le conserver la decalait de 16 px -- mesure au
        navigateur, dans les deux sens selon le cote de la colonne. */
     padding-top: 0; padding-bottom: .1rem; border-left-color: transparent;
-    font-size: .74rem; opacity: .6; border-radius: 0;
+    font-size: .87rem; color: var(--second); border-radius: 0;
   }}
   .liste-dense .match.entete span {{
     display: block; font-size: inherit; opacity: 1; white-space: nowrap;
@@ -252,16 +254,16 @@ CSS = f"""
      seul. Le vert et le rouge DOUBLENT le signe deja ecrit (+/-), ils ne le
      remplacent pas -- un daltonien lirait sinon un gain pour une perte. */
   .liste-dense .position {{ display: grid; gap: .15rem; text-align: right;
-    font-variant-numeric: tabular-nums; font-size: .72rem; }}
+    font-variant-numeric: tabular-nums; font-size: .87rem; }}
   .liste-dense .position .gain {{ color: var(--gain-texte, #34d399); }}
   .liste-dense .position .perte {{ color: var(--perte-texte, #f87171); }}
 
   /* Un FAIT, pas une alerte : le match est reel et ses cotes sont a jour.
      Le gris de la fraicheur ordinaire, jamais le rouge du perime. */
-  .liste-dense .flux em.sans-score {{ opacity: .5; font-style: normal; }}
+  .liste-dense .flux em.sans-score {{ color: var(--second); font-style: normal; }}
   /* Un ENGAGEMENT n'est pas un resultat : ni vert, ni rouge, ni signe. Il ne
      dit que « il y a de l'argent la-dessus ». */
-  .liste-dense .position .engage {{ color: var(--encre2, rgba(200,200,205,0.55)); }}
+  .liste-dense .position .engage {{ color: var(--second); }}
 
   /* L'entete se cale comme SA colonne de donnees, sinon elle designe le
      vide a cote. */
@@ -281,7 +283,7 @@ CSS = f"""
   }}
 
   .liste-dense .heure {{
-    grid-area: heure; font-size: .74rem; opacity: .55; letter-spacing: .02em;
+    grid-area: heure; font-size: .87rem; color: var(--second);
   }}
   .liste-dense .noms, .liste-dense .jeux,
   .liste-dense .pts, .liste-dense .prix {{
@@ -306,14 +308,14 @@ CSS = f"""
     font-size: .93rem; line-height: 1.2; white-space: nowrap; min-width: 0;
   }}
   .liste-dense .nom > em {{
-    font-style: normal; font-size: .78rem; line-height: 1; text-align: center;
+    font-style: normal; font-size: .87rem; line-height: 1; text-align: center;
   }}
   .liste-dense .nom > span {{ overflow: hidden; text-overflow: ellipsis; }}
   /* La balle vit DANS le groupe des sets et se cale a droite avec eux :
      dans une colonne a elle, elle restait a 83 px de la premiere case --
      tout le vide de la colonne des sets, calee a droite, s'intercalait. */
   .liste-dense .jeux em {{
-    font-style: normal; font-size: .78rem; line-height: 1.35;
+    font-style: normal; font-size: .87rem; line-height: 1.35;
     flex: none; width: 1.1rem; text-align: center;
   }}
   /* Seules les CASES sont rognees : la balle, hors de ce groupe, ne peut
@@ -338,42 +340,42 @@ CSS = f"""
   }}
   .liste-dense .jeux b {{
     background: var(--creux); border-radius: 5px; min-width: 1.35em;
-    text-align: center; font-weight: 500; font-size: .8rem;
+    text-align: center; font-weight: 500; font-size: .87rem;
     line-height: 1.35; padding: 0 .28rem;
   }}
   .liste-dense .jeux b.encours {{
-    background: var(--vif); color: #07211b; font-weight: 700;
+    background: var(--vif); color: var(--sur-accent, #07211b); font-weight: 700;
   }}
   .liste-dense .pts {{
-    grid-area: pts; font-size: .8rem; justify-items: end;
+    grid-area: pts; font-size: .87rem; justify-items: end;
   }}
   /* MEME boite pour un point ordinaire et pour une balle de break : le
      badge portait un rembourrage que le texte nu n'avait pas, si bien que
      les chiffres ne tombaient pas au meme endroit d'une ligne a l'autre --
      le « 40 » orange decale par rapport au « 30 » du dessus. */
   .liste-dense .pts span {{
-    opacity: .7; line-height: 1.35; padding: .04rem .3rem;
+    line-height: 1.35; padding: .04rem .3rem;
     border-radius: 5px; text-align: right;
   }}
   /* Le seul aplat vif de la ligne, et il ne s'allume qu'a un moment precis :
      le receveur est a un point de rompre le service. */
   .liste-dense .pts span.bp {{
-    opacity: 1; background: var(--break); color: #14100c; font-weight: 700;
+    background: var(--break); color: #14100c; font-weight: 700;
   }}
   .liste-dense .prix {{ grid-area: prix; }}
   .liste-dense .prix span {{ display: flex; gap: 2px; align-items: center; }}
   .liste-dense .prix i {{
-    font-style: normal; font-size: .78rem; line-height: 1.35; padding: 0 .4rem;
+    font-style: normal; font-size: .9rem; line-height: 1.35; padding: 0 .35rem;
     border-radius: 5px; min-width: 3.3em; text-align: right; font-weight: 500;
   }}
   /* La LETTRE double la couleur. Back et lay ne doivent pas se distinguer
      par la seule teinte : un daltonien lirait le carnet a l'envers. */
   .liste-dense .prix i.b::before,
   .liste-dense .prix i.l::before {{
-    content: attr(data-c); font-size: .62rem; opacity: .55; margin-right: .28em;
+    content: attr(data-c); font-size: .8rem; font-weight: 400; margin-right: .28em;
   }}
-  .liste-dense .prix i.b {{ color: var(--back); }}
-  .liste-dense .prix i.l {{ color: var(--lay); }}
+  .liste-dense .prix i.b {{ color: var(--back, #6FA8F5); }}
+  .liste-dense .prix i.l {{ color: var(--lay, #EC86AE); }}
   .liste-dense .prix i.b::before {{ content: "b"; }}
   .liste-dense .prix i.l::before {{ content: "l"; }}
   /* Un prix qui a bouge se detache du fond : le reste de la ligne reste
@@ -387,20 +389,20 @@ CSS = f"""
   .liste-dense .prix i.l.hausse, .liste-dense .prix i.l.baisse {{
     background: var(--lay-fond);
   }}
-  .liste-dense .prix i.hausse::after {{ content: "▲"; font-size: .5rem; margin-left: .3em; }}
-  .liste-dense .prix i.baisse::after {{ content: "▼"; font-size: .5rem; margin-left: .3em; }}
-  .liste-dense .prix i.vide {{ opacity: .35; }}
+  .liste-dense .prix i.hausse::after {{ content: "▲"; font-size: .6rem; margin-left: .3em; }}
+  .liste-dense .prix i.baisse::after {{ content: "▼"; font-size: .6rem; margin-left: .3em; }}
+  .liste-dense .prix i.vide {{ color: var(--encre3, #8799A0); }}
   .liste-dense .ecart {{
     grid-area: ecart;
     /* Assez large pour « 111 / 100 » : replie sur deux lignes, l'ecart
        cassait la hauteur de la ligne et le rythme de la liste. */
-    font-size: .7rem; opacity: .68; text-align: right; letter-spacing: .02em;
+    font-size: .87rem; color: var(--second); text-align: right;
     white-space: nowrap;
   }}
   .liste-dense .flux {{ grid-area: flux; display: flex; gap: 3px; align-items: center; }}
   .liste-dense .flux em {{
-    font-style: normal; font-size: .62rem; color: var(--perime);
-    margin-left: .35em; letter-spacing: .02em;
+    font-style: normal; font-size: .87rem; color: var(--mort);
+    margin-left: .35em;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }}
   .liste-dense .flux u {{
@@ -413,7 +415,7 @@ CSS = f"""
      pastilles sont restees incolores, seule raison d'etre de cette page.
      `test_toute_classe_AFFICHEE_est_bien_stylee` empeche la rechute. */
   .liste-dense .flux u.frais {{ background: var(--frais); }}
-  .liste-dense .flux u.perime {{ background: var(--perime); }}
+  .liste-dense .flux u.perime {{ background: var(--mort); }}
   /* MOBILE. La grille a sept colonnes fixes ne rentre pas sous ~760 px :
      elle debordait, et comme la ligne rogne ce qui depasse (il le faut, le
      bouton de clic ne couvre que la boite), le contenu DISPARAISSAIT
@@ -438,11 +440,15 @@ CSS = f"""
     /* L'entete nomme les colonnes de la mise en page LARGE : sur deux
        lignes elle designerait le vide. */
     .liste-dense .match.entete {{ display: none; }}
-    .liste-dense .flux {{ justify-content: flex-start; }}
+    /* Le mot SOUS les pastilles : a cote, « stats » devenait « s.. ». */
+    .liste-dense .flux {{ justify-content: flex-start; flex-wrap: wrap; row-gap: .1rem; }}
+    .liste-dense .flux u {{ flex: none; }}
+    .liste-dense .flux em {{ margin-left: 0; flex-basis: 100%; overflow: visible; }}
     /* Les prix suivent immediatement les pastilles : cales a droite, ils
        laissaient un vide de deux centimetres au milieu de la ligne. */
     .liste-dense .prix {{ justify-self: start; }}
-    .liste-dense .prix span {{ gap: .35rem; }}
+    .liste-dense .prix span {{ gap: .1rem; }}
+    .liste-dense .prix i {{ min-width: 0; padding: 0 .25rem; }}
     .liste-dense .ecart {{ align-self: center; }}
     .liste-dense .noms {{ font-size: .95rem; }}
   }}

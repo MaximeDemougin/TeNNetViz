@@ -1089,18 +1089,23 @@ def test_les_etats_OPPOSES_ne_partagent_pas_une_couleur():
     rendraient la colonne de fraicheur -- la raison d'etre de cette page --
     exactement aussi muette que son absence."""
     import re
+    from apparence.jetons import CLAIR, SOMBRE
     from liste_dense import CSS
 
-    def teinte(nom):
-        # Hexadecimal OU rgba() : un etat NORMAL n'a pas a etre allume, et
-        # se dit par une teinte translucide plutot que par un aplat vif.
-        trouve = re.search(rf"--{nom}:\s*(#[0-9A-Fa-f]{{3,8}}|rgba?\([^)]*\))", CSS)
-        assert trouve, f"couleur « {nom} » absente de la feuille de style"
-        return trouve.group(1).lower().replace(" ", "")
-
-    for gauche, droite in (("frais", "perime"), ("back", "lay")):
-        assert teinte(gauche) != teinte(droite), \
-            f"« {gauche} » et « {droite} » portent la meme couleur"
+    # Les teintes viennent des jetons du site ; la feuille doit les prendre LA,
+    # sinon elles ne suivraient plus le theme.
+    for regle, jeton in ((r"i\.b", "back"), (r"i\.l", "lay")):
+        assert re.search(rf"{regle} \{{ color: var\(--{jeton},", CSS), jeton
+    assert re.search(r"--mort: var\(--perime,", CSS)
+    assert re.search(r"u\.perime \{ background: var\(--mort\)", CSS)
+    # Un etat NORMAL n'a pas a etre allume : une teinte translucide, grise.
+    frais = re.search(r"--frais:\s*rgba\((\d+),(\d+),(\d+),", CSS)
+    assert frais, "couleur « frais » absente de la feuille de style"
+    assert max(map(int, frais.groups())) - min(map(int, frais.groups())) <= 25, "frais est gris"
+    for j in (SOMBRE, CLAIR):
+        r, v, b = (int(j["perime"][i:i + 2], 16) for i in (1, 3, 5))
+        assert r > v + 60 and r > b + 60, "un flux mort est rouge"
+        assert j["back"] != j["lay"], "back et lay portent la meme couleur"
 
 
 def _tournois_entrelaces(maintenant):
