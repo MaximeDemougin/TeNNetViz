@@ -35,6 +35,14 @@ SOMBRE = {
     "saison2": "#D9822B",
     "saison3": "#8D86EA",
     "voile": "rgba(255,255,255,0.04)",
+    # L'eclat : un court en session de nuit. Deux projecteurs, des panneaux qui
+    # accrochent la lumiere par le haut, le degrade du logo sur ce qui gagne.
+    "eclat1": "#8AF7D3", "eclat2": "#17C796",
+    "braise1": "#FFB9AE", "braise2": "#F0594B",
+    "carte_haut": "#1E2A2F",
+    "lisere": "rgba(255,255,255,0.07)", "lisere_vif": "rgba(120,240,205,0.42)",
+    "lueur": "rgba(43,227,168,0.42)", "ombre": "rgba(0,0,0,0.62)",
+    "projecteur1": "rgba(32,206,168,0.24)", "projecteur2": "rgba(72,136,255,0.20)",
 }
 
 CLAIR = {
@@ -62,6 +70,12 @@ CLAIR = {
     "saison2": "#C77A12",
     "saison3": "#6A5FD6",
     "voile": "rgba(10,30,28,0.04)",
+    "eclat1": "#10B78A", "eclat2": "#07664C",
+    "braise1": "#E2594D", "braise2": "#A62A21",
+    "carte_haut": "#FFFFFF",
+    "lisere": "rgba(12,60,50,0.10)", "lisere_vif": "rgba(16,183,138,0.50)",
+    "lueur": "rgba(16,183,138,0.20)", "ombre": "rgba(20,60,52,0.20)",
+    "projecteur1": "rgba(24,200,158,0.26)", "projecteur2": "rgba(72,136,255,0.17)",
 }
 
 #: Nom affiche d'une surface -> son jeton. Tout ce qui n'y est pas (moquette,

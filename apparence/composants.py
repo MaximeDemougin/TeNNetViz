@@ -54,11 +54,31 @@ def vide(titre: str, quoi_faire: str = "") -> None:
     poser(f"<div class='tn-vide'><b>{e(titre)}</b>{e(quoi_faire)}</div>")
 
 
+def rouleau(texte: str) -> str:
+    """Un montant dont les chiffres roulent jusqu'a leur valeur.
+
+    Le montant est aussi ecrit d'un bloc, hors de la vue : un lecteur d'ecran,
+    une impression ou une recherche lisent « +876 € », pas dix chiffres.
+    """
+    bande = "".join(f"<em>{c}</em>" for c in range(10))
+    morceaux, n = [], 0
+    for c in texte:
+        if c.isdigit():
+            morceaux.append(f"<span class='case'><b>{c}</b><span class='bande' "
+                            f"style='--d:{c};--n:{n}'>{bande}</span></span>")
+            n += 1
+        else:
+            morceaux.append(f"<span class='fixe'>{e(c)}</span>")
+    return (f"<span class='tn-lu'>{e(texte)}</span>"
+            f"<span class='tn-rouleau' aria-hidden='true'>{''.join(morceaux)}</span>")
+
+
 def mesure(libelle: str, valeur: str, detail: str = "", classe: str = "",
            heros: bool = False, aide: str = "") -> str:
     infobulle = f" title='{e(aide)}'" if aide else ""
     return (f"<div class='tn-mesure{' tn-heros' if heros else ''}'{infobulle}>"
-            f"<span>{e(libelle)}</span><strong class='{classe}'>{e(valeur)}</strong>"
+            f"<span>{e(libelle)}</span><strong class='{classe}'>"
+            f"{rouleau(valeur) if heros else e(valeur)}</strong>"
             f"<small>{detail}</small></div>")
 
 

@@ -5,7 +5,9 @@ from functools import lru_cache
 from pathlib import Path
 
 import streamlit as st
+import streamlit.components.v1 as components
 
+from apparence import court
 from apparence.composants import poser
 from login_ui.utils import check_usr_pass
 
@@ -17,14 +19,12 @@ def _logo() -> str:
 
 
 def afficher() -> None:
-    _, milieu, _ = st.columns([1, 1.1, 1])
-    with milieu:
-        st.space("large")
-        st.space("large")
-        poser("<div style='display:flex;align-items:center;gap:.9rem;margin-bottom:.4rem'>"
-              f"<img src='data:image/png;base64,{_logo()}' alt='' width='64' height='64'>"
-              "<div style='font-size:2.1rem;font-weight:720;letter-spacing:-.03em;"
-              "font-variation-settings:\"wdth\" 112'>TeNNet</div></div>")
+    with st.container(key="scene"):
+        components.html(court.scene(), height=600)
+    _, milieu, _ = st.columns([1, 1.05, 1])
+    with milieu, st.container(key="connexion"):
+        poser(f"<div class='tn-enseigne'><img src='data:image/png;base64,{_logo()}' alt=''>"
+              "<span>TeNNet</span></div>")
         with st.form("connexion", border=False):
             nom = st.text_input("Identifiant", autocomplete="username")
             passe = st.text_input("Mot de passe", type="password",

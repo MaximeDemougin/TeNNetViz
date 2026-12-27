@@ -21,14 +21,19 @@ from regles import OK, points, quand
 from session import (
     exiger_connexion, maintenant, nom_de_la_saison, paris_en_cours, paris_prets, paris_regles,
 )
-from vues import a_venir
+from vues import a_venir, film
 from vues.en_cours import liste
 
 exiger_connexion()
 
 m, u = maintenant(), en_unites()
-tete(date_longue(m).capitalize())
 d = paris_prets()
+with st.container(key="tete_accueil", horizontal=True, vertical_alignment="center"):
+    tete(date_longue(m).capitalize())
+    if len(d) and d["quand"].dt.normalize().nunique() >= film.JOURS_MIN:
+        if st.button("Revivre la saison", type="primary", icon=":material/play_arrow:"):
+            st.session_state["pref_vue_performance"] = "film"
+            st.switch_page("ecrans/performance.py", query_params={"vue": "film"})
 
 
 def _periode(libelle: str, p: pd.DataFrame) -> str:
@@ -73,7 +78,9 @@ def _en_jeu() -> None:
         vide("Rien en jeu", "Aucun pari en attente de résultat.")
         return
     engage = float(len(p)) if u else p["Mise"].sum()
-    poser(f"<div class='tn-titre'><b>En jeu</b><span>{pluriel(len(p), 'pari')}, "
+    # Le point qui bat ne s'allume que si un match a VRAIMENT commence.
+    vivant = "<i class='tn-vivant'></i>" if (p["Date"] <= maintenant()).any() else ""
+    poser(f"<div class='tn-titre'><b>{vivant}En jeu</b><span>{pluriel(len(p), 'pari')}, "
           f"{argent(engage)} engagés</span></div>")
     with st.container(height=392, border=False):
         poser(liste(p, maintenant(), u))

@@ -12,7 +12,7 @@ VUES = [
     ("ecrans/aujourdhui.py", None),
     *[("ecrans/paris.py", v) for v in ("en-cours", "a-venir", "historique")],
     *[("ecrans/performance.py", v) for v in
-      ("courbe", "calendrier", "segments", "joueurs", "risque", "modele")],
+      ("courbe", "calendrier", "segments", "joueurs", "risque", "modele", "film")],
     ("ecrans/live.py", None),
     ("ecrans/match.py", None),
     *[("ecrans/systeme.py", v) for v in ("sante", "cotes", "couverture")],

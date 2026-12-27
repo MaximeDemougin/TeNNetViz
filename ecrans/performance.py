@@ -2,12 +2,12 @@
 
 from apparence.composants import tete, vide
 from session import choisir_vue, exiger_connexion, nom_de_la_saison, paris_prets
-from vues import calendrier, courbe, fiche, filtres, joueurs, modele, risque, segments
+from vues import calendrier, courbe, fiche, film, filtres, joueurs, modele, risque, segments
 
 exiger_connexion()
 
 VUES = {"courbe": "Courbe", "calendrier": "Calendrier", "segments": "Découpages",
-        "joueurs": "Joueurs", "risque": "Risque", "modele": "Modèle"}
+        "joueurs": "Joueurs", "risque": "Risque", "modele": "Modèle", "film": "Film"}
 
 tete("Performance")
 vue = choisir_vue(VUES, "performance")
@@ -24,7 +24,7 @@ else:
              "Élargis la période ou efface les filtres.")
     else:
         {"courbe": courbe, "calendrier": calendrier, "segments": segments, "joueurs": joueurs,
-         "risque": risque, "modele": modele}[vue].afficher(retenus)
+         "risque": risque, "modele": modele, "film": film}[vue].afficher(retenus)
         if vue == "calendrier":
             calendrier.comparer_les_saisons()
 fiche.ouvrir_si_demandee()

@@ -7,6 +7,8 @@ import pandas as pd
 import pytest
 
 from affichage import argent, nombre, pourcent
+from apparence import court
+from apparence.composants import rouleau
 from calculs import (
     MATCHS_MIN, bande_du_hasard, creux, etiquette, fiabilite, jour_de_saison, joueurs,
     lecture_du_hasard, notes_du_modele, par_jour, par_mois, par_semaine, pour_le_modele,
@@ -257,3 +259,30 @@ def test_les_joueurs_du_plus_joue_au_moins_joue():
     j = joueurs(preparer(t))
     assert list(j["joueur"]) == ["Souvent", "Une fois"]
     assert list(j["roi"]) == [100.0, -100.0]
+
+
+# ── Le film de la saison ──────────────────────────────────────────────
+
+
+def test_le_film_raconte_la_MEME_saison_que_la_courbe():
+    t = pd.DataFrame([pari(1, 10.0, "2026-04-01 10:00"), pari(2, -4.0, "2026-04-01 18:00"),
+                      pari(3, 5.0, "2026-06-10", Surface="Gazon")])
+    f = court.donnees_du_film(preparer(t), "Saison 2026", unites=False)
+    assert [(j["d"], j["c"], j["n"], j["s"]) for j in f["jours"]] == [
+        ("1 avr.", 6.0, 2, "Dur"), ("10 juin", 11.0, 3, "Gazon")]
+    assert f["jours"][-1]["r"] == pytest.approx(11 / 30 * 100, abs=0.01)
+    assert f["suffixe"] == "\u00a0€" and "+11" in f["resume"]
+    u = court.donnees_du_film(preparer(t, unites=True), "Saison 2026", unites=True)
+    assert "€" not in court.page(u), "le film suit l'unite, donc le mode presentation"
+
+
+def test_une_donnee_ne_peut_pas_sortir_du_script():
+    """Un nom de surface vient de la base : « </script> » y fermerait la page."""
+    vu = court.page({"mode": "film", "jours": [{"s": "</script><img src=x>"}]})
+    assert "</script><img" not in vu and vu.count("</script>") == 1
+
+
+def test_le_chiffre_qui_roule_se_lit_d_un_bloc():
+    vu = rouleau("+1\u00a0234,5\u00a0u")
+    assert "<span class='tn-lu'>+1\u00a0234,5\u00a0u</span>" in vu
+    assert "aria-hidden='true'" in vu and vu.count("class='case'") == 5

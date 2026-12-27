@@ -114,6 +114,28 @@ def test_chaque_entree_du_menu_REPOND_au_clic(site):
         _titre(site, titre)
 
 
+def test_le_film_va_jusqu_au_bout_et_finit_sur_le_VRAI_total(site):
+    """Le compteur du film s'anime : son dernier chiffre doit etre celui de la
+    saison, au centime pres de ce qu'affiche l'accueil."""
+    _ouvrir(site, "")
+    _attendre(site, "!!document.querySelector('.tn-heros .tn-lu')", "le chiffre de tête")
+    total = site.js("document.querySelector('.tn-heros .tn-lu').textContent")
+    bouton = """(() => { const b = [...document.querySelectorAll('button')]
+        .find(x => x.innerText.includes('Revivre la saison')); if (b) b.click(); return !!b; })()"""
+    _attendre(site, bouton, "le bouton « Revivre la saison »")
+    dans = "document.querySelector('.st-key-film iframe').contentWindow"
+    _attendre(site, "!!document.querySelector('.st-key-film iframe')?.contentDocument"
+                    "?.getElementById('total')?.textContent", "le film")
+    debut = site.js(f"{dans}.document.getElementById('piste').value")
+    time.sleep(1.5)
+    assert float(site.js(f"{dans}.document.getElementById('piste').value")) > float(debut), \
+        "le film doit partir tout seul"
+    # On l'avance pres de la fin et on le laisse FINIR.
+    site.js(f"{dans}.eval('p = 0.97')")
+    _attendre(site, f"{dans}.document.getElementById('lire').textContent === 'Revoir'", "la fin")
+    assert site.js(f"{dans}.document.getElementById('total').textContent") == total
+
+
 def test_les_couleurs_suivent_le_theme_SANS_relancer_la_page(site):
     _ouvrir(site, "")
     _attendre(site, "!!document.querySelector('.st-key-carte_saison')", "un panneau")
@@ -189,6 +211,8 @@ def test_rien_ne_deborde_sur_un_telephone(site, chemin):
                   "le contenu")
         time.sleep(0.5)
         assert site.js("document.documentElement.scrollWidth") <= 390
+        # L'etiquette « Données fictives » reste en bas, jamais sur le menu.
+        assert site.js("document.querySelector('.tn-etat').getBoundingClientRect().top") > 700
         barre = site.js("document.querySelector('.st-key-barre').getBoundingClientRect().height")
         assert barre <= 96, f"la barre doit tenir en deux rangees, pas trois ({barre} px)"
     finally:

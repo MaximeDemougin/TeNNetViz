@@ -9,7 +9,7 @@ modèle et des collectes. Il **lit** la base et n'y écrit jamais.
 |---|---|---|
 | Aujourd'hui | Où j'en suis, qu'est-ce qui est en jeu ? | une seule page |
 | Paris | Lesquels, combien, pourquoi ? | En cours, Matchs à venir, Historique |
-| Performance | Est-ce que ça marche, et avec quel risque ? | Courbe, Calendrier, Découpages, Joueurs, Risque, Modèle |
+| Performance | Est-ce que ça marche, et avec quel risque ? | Courbe, Calendrier, Découpages, Joueurs, Risque, Modèle, Film |
 | Direct | Que se passe-t-il sur le court ? | En cours, Matchs joués |
 | Système | Est-ce que la machine tourne ? | Santé, Cotes OrbitX, Couverture OrbitX, Exploration libre |
 
@@ -40,7 +40,8 @@ bankroll, ni page technique.
 - `calculs.py`, `regles.py` : les calculs et les alertes, sans affichage.
 - `affichage.py` : l'écriture des nombres. **Un montant passe toujours par
   `argent()`** ; un « € » écrit à la main échapperait au mode présentation.
-- `apparence/` : couleurs (`jetons`), feuille de style, composants, graphiques.
+- `apparence/` : couleurs (`jetons`), feuille de style, ce qui brille (`eclat`), composants,
+  graphiques, et le court de nuit (`court.html` : connexion et film de la saison).
 - `data.py`, `live_data.py`, `paris_live.py` : la lecture de la base.
 - `demo/` : la base fictive.
 

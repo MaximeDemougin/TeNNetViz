@@ -9,6 +9,7 @@ Tout ce que le site dessine lui-meme porte le prefixe `tn-`.
 
 from __future__ import annotations
 
+from apparence.eclat import ECLAT
 from apparence.jetons import CLAIR, SOMBRE, transparent
 
 
@@ -298,4 +299,5 @@ div[class*="st-key-carte-"] {{ background:var(--carte); border-color:transparent
   .st-key-barre_reglages, [data-testid="stHeader"], [data-testid="stButton"] {{ display:none !important; }}
   [class*="st-key-carte_"], .tn-mesures {{ border:1px solid var(--trait); break-inside:avoid; }}
 }}
+{ECLAT}
 </style>"""

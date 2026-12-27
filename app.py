@@ -15,6 +15,7 @@ la meme page, avec les memes filtres ; les anciennes adresses y menent.
 import os
 import re
 import sys
+import time
 
 import streamlit as st
 
@@ -43,6 +44,12 @@ from vues import connexion
 st.set_page_config(page_title="TeNNet", page_icon="static/marque.png", layout="wide",
                    initial_sidebar_state="collapsed")
 st.html(feuille(jetons()["nom"]))
+if not st.session_state.get("feuille_posee"):
+    # Le navigateur charge le lecteur de feuille a la demande : a l'ouverture,
+    # la page s'affichait nue 60 a 100 ms. On retient la suite, UNE fois par
+    # session, le temps qu'il arrive. (`st.markdown` a ete essaye : 200 ms.)
+    st.session_state["feuille_posee"] = True
+    time.sleep(0.15)
 
 st.session_state.setdefault("logged_in", False)
 st.session_state.setdefault("ID_USER", None)

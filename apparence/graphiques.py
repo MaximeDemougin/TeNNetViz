@@ -139,11 +139,20 @@ def courbe(d: pd.DataFrame, axe: str = "date", attendu: bool = True, hasard: boo
     fig.add_trace(go.Scatter(
         x=x, y=cumul, mode="lines+markers" if len(x) < 3 else "lines", name="Gains",
         line=dict(color=j["gain"], width=2.2), marker=dict(size=8, color=j["gain"]),
+        # Une nappe de lumiere sous la courbe, eteinte quand la zone du hasard
+        # est affichee : deux aplats superposes ne se lisent plus.
+        fill=None if hasard else "tozeroy",
+        fillgradient=None if hasard else dict(type="vertical", colorscale=[
+            [0, transparent(j["gain"], 0.0)], [1, transparent(j["gain"], 0.30)]]),
         customdata=titres, selected=dict(marker=dict(size=10)),
         hovertemplate=f"<b>%{{y:{_format()}}}{_suffixe()}</b><br>%{{customdata}}<extra></extra>"))
     # Des points invisibles mais cliquables : c'est eux que `on_select` rend.
     fig.data[-1].update(mode="lines+markers",
                         marker=dict(size=7, color=j["gain"], opacity=0 if len(x) > 12 else 1))
+    # Le bout de la courbe. Muet, comme l'attendu : il ne doit pas voler le clic.
+    fig.add_trace(go.Scatter(x=[x.iloc[-1]], y=[float(cumul.values[-1])], mode="markers",
+                             marker=dict(size=9, color=j["gain"]), hoverinfo="skip",
+                             showlegend=False, cliponaxis=False))
     if reperes and len(cumul) > 2:
         for i, mot in ((int(cumul.values.argmax()), "plus haut"),
                        (int(cumul.values.argmin()), "plus bas")):
@@ -160,7 +169,7 @@ def courbe(d: pd.DataFrame, axe: str = "date", attendu: bool = True, hasard: boo
     elif len(cumul) > 2:
         fig.add_annotation(x=x.iloc[-1], y=float(cumul.values[-1]), xanchor="right",
                            text=argent(cumul.values[-1], signe=True), showarrow=False,
-                           yshift=16, font=dict(color=j["encre"], size=13.5))
+                           yshift=20, font=dict(color=j["encre"], size=14))
     habiller(fig, hauteur, j, t=30, r=14)
     fig.update_layout(hovermode="closest" if len(x) < 3 else "x")
     fig.update_yaxes(tickformat=_AXE, ticksuffix=_suffixe(), nticks=7)
