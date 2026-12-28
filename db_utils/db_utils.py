@@ -9,7 +9,7 @@ import locale
 
 
 import os
-import streamlit as st
+import memoire as st
 
 
 def _resolve_project_path() -> str:

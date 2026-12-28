@@ -1,4 +1,4 @@
-import streamlit as st
+import memoire as st
 
 from demo import active as demo_active
 

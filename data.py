@@ -1,5 +1,5 @@
 # ruff: noqa: E402
-import streamlit as st
+import memoire as st
 import pandas as pd
 import numpy as np
 import datetime as _dt

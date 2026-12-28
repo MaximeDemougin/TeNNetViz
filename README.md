@@ -45,6 +45,27 @@ bankroll, ni page technique.
 - `data.py`, `live_data.py`, `paris_live.py` : la lecture de la base.
 - `demo/` : la base fictive.
 
+## Le nouveau site, sans Streamlit (`web/`)
+
+En construction : la connexion et l'accueil, **sur la base fictive seulement**.
+Le serveur refuse de démarrer sur la vraie base tant que la connexion aux vrais
+comptes n'est pas écrite. Le site Streamlit reste celui en service.
+
+```bash
+pip install -r web/requirements.txt
+(cd web/client && npm install && npm run build)
+TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / « demo »
+```
+
+- `web/serveur/` : FastAPI. Il réutilise `data.py`, `calculs.py`, `regles.py` et
+  `occasions.py` sans charger Streamlit (`memoire.py` en prend le relais). En mode
+  « sans euros », les montants partent déjà divisés par leur mise : aucun euro ne
+  quitte le serveur.
+- `web/client/` : Svelte, des composants à nous. Les formes viennent du logo : la
+  **demi-balle** pour ce qui se choisit, les **nœuds et circuits** pour ce qui se
+  relie. Les couleurs aussi (`src/style.css`).
+- `python -m pytest web/tests -q`, dans un environnement **sans** Streamlit.
+
 ## Tests
 
 ```bash

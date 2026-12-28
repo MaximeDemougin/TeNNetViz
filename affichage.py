@@ -16,7 +16,7 @@ chaque vue et refuse d'y trouver un seul euro.
 from __future__ import annotations
 
 import pandas as pd
-import streamlit as st
+import memoire as st
 
 CLE_UNITE = "pref_unite"
 CLE_PRESENTATION = "pref_presentation"
