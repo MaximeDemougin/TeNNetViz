@@ -11,7 +11,6 @@ import subprocess
 import sys
 import time
 import urllib.request
-from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -24,7 +23,9 @@ from test_navigateur import CHROME, _Navigateur, _port_libre  # noqa: E402
 CLIENT = RACINE / "web" / "client"
 pytestmark = pytest.mark.skipif(CHROME is None or not (CLIENT / "dist" / "index.html").exists(),
                                 reason="navigateur absent, ou client pas construit")
-GEANT = "document.querySelector('.geant .cache')?.textContent"
+PAGES = ["dashboard", "paris-en-cours", "matchs-a-venir", "en-direct", "historique", "calendrier",
+         "joueurs", "modele", "risque", "sante"]
+CARTES = "[...document.querySelectorAll('.quatre .k .g')].map(e => e.textContent)"
 
 
 @pytest.fixture(scope="module")
@@ -45,6 +46,13 @@ def site():
         # L'actualisation d'une minute, ramenee a une seconde et demie.
         nav.cdp("Page.addScriptToEvaluateOnNewDocument", source=(
             "const s = setInterval; window.setInterval = (f, d, ...a) => s(f, d === 60000 ? 1500 : d, ...a);"))
+        # Sans fenetre au premier plan, Chrome finit par ne plus livrer la souris ni
+        # le clavier d'un test a l'autre.
+        nav.cdp("Emulation.setFocusEmulationEnabled", enabled=True)
+        # Une erreur du navigateur ne se voit pas a l'ecran : on les garde toutes.
+        nav.cdp("Page.addScriptToEvaluateOnNewDocument", source=(
+            "window.__erreurs = []; addEventListener('error', e => __erreurs.push(e.message));"
+            "addEventListener('unhandledrejection', e => __erreurs.push(String(e.reason)));"))
         ecran(nav, 1440, 900)
         yield nav
     finally:
@@ -74,156 +82,291 @@ def remplir(nav, champ, valeur):
 
 
 def dehors(nav):
-    nav.cdp("Page.navigate", url=nav.adresse)
-    attendre(nav, "!!document.querySelector('form, .geant')", "le site")
+    nav.cdp("Page.navigate", url=nav.adresse + "/?" + str(time.time()))
+    attendre(nav, "!!document.querySelector('form, main h1')", "le site")
     nav.js("fetch('/api/deconnexion', {method: 'POST'}).then(() => localStorage.clear())")
-    nav.cdp("Page.navigate", url=nav.adresse)
-    time.sleep(0.3)
+    nav.cdp("Page.navigate", url=nav.adresse + "/?" + str(time.time()))
     attendre(nav, "!!document.querySelector('form')", "la connexion")
 
 
-def dedans(nav):
-    nav.cdp("Page.navigate", url=nav.adresse)
-    attendre(nav, "!!document.querySelector('form, .geant')", "le site")
+def dedans(nav, page="dashboard"):
+    """Une page neuve, sans filtre, en euros. Rend ce que dit le serveur."""
+    nav.cdp("Page.navigate", url=nav.adresse + f"/?{time.time()}#{page}")
+    attendre(nav, "!!document.querySelector('form, main h1')", "le site")
     if nav.js("!!document.querySelector('form')"):
         remplir(nav, "#identifiant", "demo")
         remplir(nav, "#passe", "demo")
         nav.js("document.querySelector('form').requestSubmit()")
-    attendre(nav, f"!!{GEANT}", "l'accueil")
-    nav.js("localStorage.getItem('unites') === '1' && document.querySelector('[role=switch]').click()")
-    attendre(nav, f"{GEANT}?.includes('€') && document.querySelector('.courbe').clientWidth > 0", "les euros")
-    return nav.js("fetch('/api/accueil').then(r => r.json())")
+        attendre(nav, "!!document.querySelector('main h1')", "le tableau de bord")
+    if nav.js("localStorage.getItem('unites') === '1'"):
+        nav.js("localStorage.clear()")
+        return dedans(nav, page)
+    return lire(nav, "suivi"), en_objets(lire(nav, "paris"))
 
 
-def ecrit(v):
-    n = f"{abs(v):,.0f}".replace(",", "\u00a0")
-    return ("−" if v < 0 else "+") + n + "\u00a0€"
+def lire(nav, quoi):
+    return nav.js(f"fetch('/api/{quoi}').then(r => r.json())")
 
 
-def par_jour(r, circuit=None):
-    """Le gain de chaque jour, tous circuits ou un seul."""
-    jours = {}
-    for x in r["journees"]:
-        if circuit in (None, x["k"]):
-            jours[x["j"]] = jours.get(x["j"], 0) + x["g"]
-    return [jours[j] for j in sorted(jours)]
+def en_objets(p):
+    return [dict(zip(p["colonnes"], ligne)) for ligne in p["lignes"]]
+
+
+def aller(nav, page):
+    nav.js(f"location.hash = '{page}'")
+    attendre(nav, f"document.querySelector('aside a[aria-current]').hash === '#{page}' && !!document.querySelector('main h1')", page)
+
+
+def propre(t):
+    return re.sub(r"[\u00a0\u202f\s]+", " ", t).strip()
+
+
+def ecrit(v, d=0, signe=True):
+    n = f"{abs(v):,.{d}f}".replace(",", " ").replace(".", ",")
+    return ("−" if v < 0 else "+" if signe and float(n.replace(" ", "").replace(",", ".")) else "") + n + " €"
+
+
+def cartes(nav):
+    return [propre(t) for t in nav.js(CARTES)]
+
+
+def gain(l):
+    return sum(o["gain"] for o in l)
+
+
+def puce(nav, texte):
+    nav.js(f"[...document.querySelectorAll('aside .puces button')].find(b => b.textContent === '{texte}').click()")
+
+
+# ── Entrer ───────────────────────────────────────────────────────────
 
 
 def test_un_refus_se_dit_au_bon_endroit(site):
     dehors(site)
     remplir(site, "#identifiant", "demo")
-    remplir(site, "#passe", "faux")
+    remplir(site, "#passe", "non")
     site.js("document.querySelector('form').requestSubmit()")
-    attendre(site, "document.querySelector('[role=alert]').textContent.includes('incorrect')", "le refus")
+    attendre(site, "document.querySelector('#erreur').textContent.includes('incorrect')", "le refus")
     assert site.js("document.activeElement.id") == "passe"
-    assert site.js("document.querySelector('#passe').getAttribute('aria-invalid')") == "true"
+    remplir(site, "#passe", "demo")
+    assert site.js("document.querySelector('#erreur').textContent.trim()") == ""
 
 
-def test_le_total_affiche_est_celui_du_serveur(site):
-    r = dedans(site)
-    assert site.js(GEANT) == ecrit(r["bilan"]["gain"])
+# ── Les chiffres ─────────────────────────────────────────────────────
 
 
-def test_parcourir_la_courbe_puis_en_sortir(site):
-    r = dedans(site)
-    boite = site.js("(() => { const b = document.querySelector('.courbe').getBoundingClientRect(); return [b.x, b.y, b.width]; })()")
-    site.cdp("Input.dispatchMouseEvent", type="mouseMoved", x=boite[0] + boite[2] * .5, y=boite[1] + 120)
-    attendre(site, "document.querySelector('.saison dt').textContent === 'Ce jour-là'", "le jour survolé")
-    k = int(site.js("document.querySelector('[role=slider]').getAttribute('aria-valuenow')"))
-    assert site.js(GEANT) == ecrit(sum(par_jour(r)[:k])), "le cumul de CE jour"
-    site.cdp("Input.dispatchMouseEvent", type="mouseMoved", x=5, y=5)
-    attendre(site, f"{GEANT} === {json.dumps(ecrit(r['bilan']['gain']))}", "le total revenu")
+def test_les_cartes_disent_les_chiffres_du_serveur(site):
+    _, p = dedans(site)
+    assert cartes(site) == [f"{len(p):,}".replace(",", " "), ecrit(sum(o["mise"] for o in p), signe=False),
+                            ecrit(gain(p)), ecrit(sum(o["attendu"] for o in p))]
 
 
-def test_la_courbe_se_parcourt_au_clavier(site):
-    r = dedans(site)
-    site.js("document.querySelector('[role=slider]').focus()")
-    site.cdp("Input.dispatchKeyEvent", type="keyDown", key="ArrowLeft", code="ArrowLeft", windowsVirtualKeyCode=37)
-    attendre(site, f"{GEANT} === {json.dumps(ecrit(sum(par_jour(r)[:-1])))}", "la veille")
-    site.cdp("Input.dispatchKeyEvent", type="keyDown", key="Escape", code="Escape", windowsVirtualKeyCode=27)
-    attendre(site, f"{GEANT} === {json.dumps(ecrit(r['bilan']['gain']))}", "le total")
+def test_un_filtre_vaut_pour_TOUTES_les_pages_d_analyse(site):
+    _, p = dedans(site)
+    puce(site, "WTA")
+    puce(site, "Terre")
+    l = [o for o in p if o["circuit"] == "WTA" and o["surface"] == "Terre battue"]
+    attendre(site, f"{CARTES}[0] === '{len(l)}'", f"{len(l)} paris")
+    assert cartes(site)[2] == ecrit(gain(l))
+    aller(site, "historique")
+    assert propre(site.js("document.querySelector('.barre p').textContent")).startswith(f"{len(l)} paris")
+    aller(site, "joueurs")
+    assert propre(site.js("document.querySelector('.barre p').textContent")).startswith(
+        f"{len({o['joueur'] for o in l})} joueurs")
+    aller(site, "dashboard")
+    assert cartes(site)[0] == str(len(l)), "le filtre a survecu au changement de page"
+    site.js("[...document.querySelectorAll('aside .bt')].at(-1).click()")
+    attendre(site, f"{CARTES}[0].replace(/\\D/g, '') === '{len(p)}'", "tout remis")
 
 
-@pytest.mark.parametrize("nom,jours", [("90 jours", 90), ("30 jours", 30), ("7 jours", 7)])
-def test_une_periode_compte_ses_jours_et_eux_seuls(site, nom, jours):
-    r = dedans(site)
-    debut = (date.fromisoformat(r["maintenant"][:10]) - timedelta(days=jours - 1)).isoformat()
-    attendu = sum(x["g"] for x in r["journees"] if x["j"] >= debut)
-    site.js(f"[...document.querySelectorAll('[role=radio]')].find(b => b.textContent === '{nom}').click()")
-    attendre(site, f"{GEANT} === {json.dumps(ecrit(attendu))}", f"{nom} : {ecrit(attendu)}")
-
-
-def test_une_surface_choisie_SURVIT_a_l_actualisation(site):
-    r = dedans(site)
-    terre = next(s for s in r["surfaces"] if s["s"] == "Terre battue")
-    site.js("[...document.querySelectorAll('.ruban button')].find(b => b.textContent === 'terre battue').click()")
-    attendre(site, "document.querySelector('.titre').textContent.includes('terre battue')", "la terre battue")
-    vu = site.js(GEANT)
-    k = r["surfaces"].index(terre)
-    fin = r["surfaces"][k + 1]["debut"]
-    assert vu == ecrit(sum(x["g"] for x in r["journees"] if terre["debut"] <= x["j"] < fin)), \
-        "le premier jour de la surface suivante compte deja pour elle"
-    avant = site.js("performance.getEntriesByType('resource').filter(e => e.name.includes('/api/accueil')).length")
-    attendre(site, "performance.getEntriesByType('resource').filter(e => e.name.includes('/api/accueil')).length"
-                   f" > {avant}", "une actualisation")
-    time.sleep(0.4)
-    assert site.js(GEANT) == vu, "l'actualisation a perdu le choix"
-
-
-def test_sans_euros_il_n_en_reste_AUCUN_et_le_choix_dure(site):
+@pytest.mark.parametrize("dimension", ["Compétition", "Surface", "Cote", "Tour", "Mois", "Semaine"])
+def test_une_ligne_du_tableau_filtre_la_page_et_se_defait(site, dimension):
     dedans(site)
-    site.js("document.querySelector('[role=switch]').click()")
-    attendre(site, f"{GEANT}?.endsWith('u')", "les unités")
-    reste = "document.body.innerText.replace('Sans euros', '').replace('Sans €', '')"
-    assert "€" not in site.js(reste)
-    assert "€" not in site.js("[...document.querySelectorAll('[aria-label],[title],[aria-valuetext]')].map("
-                              "e => [e.ariaLabel, e.title, e.getAttribute('aria-valuetext')]).join(' ')")
+    site.js(f"[...document.querySelectorAll('[role=radio]')].find(b => b.textContent === '{dimension}').click()")
+    attendre(site, f"document.querySelector('thead th').textContent.trim().startsWith('{dimension}')", dimension)
+    avant = cartes(site)
+    paris, gains = site.js("(() => { const c = document.querySelectorAll('tbody tr')[1].cells; return [c[1].textContent, c[6].textContent]; })()")
+    site.js("document.querySelectorAll('tbody tr')[1].click()")
+    attendre(site, f"{CARTES}[0] === {json.dumps(paris)}", f"{paris} paris")
+    assert cartes(site)[2] == propre(gains)
+    site.js("[...document.querySelectorAll('aside .bt')].at(-1).click()")
+    attendre(site, f"{CARTES}[0] !== {json.dumps(paris)}", "tout remis")
+    assert cartes(site) == avant
+
+
+def test_changer_de_saison_change_tout_et_oublie_les_filtres(site):
+    s, _ = dedans(site)
+    puce(site, "ATP")
+    avant = s["saisons"][1]
+    p = en_objets(lire(site, f"paris?saison={avant}"))
+    site.js(f"(() => {{ const s = document.querySelector('aside select'); s.value = '{avant}'; s.dispatchEvent(new Event('change', {{bubbles: true}})); }})()")
+    attendre(site, f"document.querySelector('h1').textContent.includes('{avant}')", f"la saison {avant}")
+    assert cartes(site)[0] == str(len(p)) and cartes(site)[2] == ecrit(gain(p))
+    assert not site.js("!!document.querySelector('.fil')"), "« aujourd'hui » n'a pas de sens dans une saison finie"
+
+
+# ── La courbe ────────────────────────────────────────────────────────
+
+
+def _boite(nav):
+    return nav.js("(() => { const b = document.querySelector('canvas').getBoundingClientRect(); return [b.x, b.y, b.width]; })()")
+
+
+def _souris(nav, type_, x, y):
+    nav.cdp("Input.dispatchMouseEvent", type=type_, x=x, y=y, button="left", buttons=0 if type_ == "mouseReleased" else 1, clickCount=1)
+
+
+def test_survoler_lit_un_pari_et_glisser_choisit_une_periode(site):
+    _, p = dedans(site)
+    x, y, w = _boite(site)
+    site.cdp("Input.dispatchMouseEvent", type="mouseMoved", x=x + w * .5, y=y + 150)
+    attendre(site, "document.querySelector('.sept .discret').textContent === 'sous le curseur'", "le pari survole")
+    match, cumul = site.js("[document.querySelector('article h3').textContent, document.querySelector('.pied b').textContent]")
+    c, vus = 0, {}
+    for o in p:
+        c += o["gain"]
+        vus.setdefault(o["match"], []).append(ecrit(c))
+    assert propre(cumul) in vus[match], "le cumul est celui de CE pari"
+    _souris(site, "mousePressed", x + w * .4, y + 150)
+    for k in range(1, 6):
+        site.cdp("Input.dispatchMouseEvent", type="mouseMoved", x=x + w * (.4 + .05 * k), y=y + 150, button="left", buttons=1)
+    _souris(site, "mouseReleased", x + w * .65, y + 150)
+    attendre(site, "!!document.querySelector('.entete .bt')", "la periode")
+    n = int(cartes(site)[0])
+    assert 0.15 * len(p) < n < 0.35 * len(p)
+    jours = propre(site.js("document.querySelector('aside h3 span').textContent"))
+    assert " au " in jours
+
+
+def test_les_fleches_passent_d_un_pari_a_l_autre(site):
+    _, p = dedans(site)
+    site.js("document.querySelector('canvas').focus()")
+    for _ in range(3):
+        site.cdp("Input.dispatchKeyEvent", type="keyDown", key="ArrowLeft", code="ArrowLeft", windowsVirtualKeyCode=37)
+    attendre(site, f"document.querySelector('article h3').textContent === {json.dumps(p[-3]['match'])}", p[-3]["match"])
+
+
+# ── Les autres pages ─────────────────────────────────────────────────
+
+
+def test_les_paris_en_cours_a_l_heure_et_au_centime(site):
+    s, _ = dedans(site, "paris-en-cours")
+    e = s["en_cours"]
+    assert cartes(site) == [str(len(e)), ecrit(sum(o["mise"] for o in e), 2, False),
+                            ecrit(sum(o["possible"] for o in e), 2), ecrit(sum(o["attendu"] for o in e), 2)]
+    noms = site.js("[...document.querySelectorAll('.cartes .qui b')].map(b => b.textContent)")
+    assert noms == [o["joueur"] for o in e if o["commence"]] + [o["joueur"] for o in e if not o["commence"]]
+
+
+def test_les_opportunites_sont_celles_du_ROBOT(site):
+    s, _ = dedans(site, "matchs-a-venir")
+    bons = [m for m in s["a_venir"] if m["a"]["ok"] or m["b"]["ok"]]
+    assert site.js("document.querySelectorAll('.cartes button').length") == len(bons)
+    assert site.js("document.querySelectorAll('.cartes em').length") == sum(m["parie"] for m in bons)
+    site.js("document.querySelector('main [role=switch]').click()")
+    attendre(site, "document.querySelectorAll('.cartes button').length > " + str(len(bons)), "tous les matchs")
+
+
+def test_le_direct_montre_chaque_match_et_l_ouvre(site):
+    dedans(site, "en-direct")
+    attendre(site, "!!document.querySelector('.tournoi button')", "les matchs")
+    d = lire(site, "direct")
+    assert site.js("document.querySelectorAll('.tournoi button').length") == len(d["en_cours"]) + len(d["finis"])
+    site.js("document.querySelector('.mien, .tournoi button').click()")
+    attendre(site, "!!document.querySelector('dialog[open] svg path.s')", "la courbe des cotes")
+    site.js("document.querySelector('dialog .x').click()")
+    attendre(site, "!document.querySelector('dialog')", "la fermeture")
+
+
+def test_l_historique_cherche_sans_accent_et_ouvre_la_fiche(site):
+    _, p = dedans(site, "historique")
+    nom = p[-1]["joueur"]
+    site.js(f"(() => {{ const c = document.querySelector('main .champ'); c.value = {json.dumps(nom.upper())}; c.dispatchEvent(new Event('input', {{bubbles: true}})); }})()")
+    n = sum(nom in o["match"] for o in p)
+    attendre(site, f"parseInt(document.querySelector('.barre p').textContent) === {n}", f"{n} paris")
+    site.js("document.querySelector('tbody tr').click()")
+    attendre(site, "document.querySelectorAll('dialog[open] .m').length > 3", "les mesures du modele")
+    assert propre(site.js("document.querySelector('dialog dd').textContent")) == ecrit(p[-1]["mise"], 2, False)
+    site.cdp("Input.dispatchKeyEvent", type="keyDown", key="Escape", code="Escape", windowsVirtualKeyCode=27)
+    attendre(site, "!document.querySelector('dialog')", "la fermeture au clavier")
+
+
+def test_un_jour_du_calendrier_devient_LE_filtre(site):
+    _, p = dedans(site, "calendrier")
+    jour = p[len(p) // 2]["quand"][:10]
+    l = [o for o in p if o["quand"].startswith(jour)]
+    rang = sorted({o["quand"][:10] for o in p}).index(jour)
+    site.js(f"document.querySelectorAll('.cal button')[{rang}].click()")
+    aller(site, "dashboard")
+    assert cartes(site)[0] == str(len(l)) and cartes(site)[2] == ecrit(gain(l))
+
+
+def test_toutes_les_pages_tiennent_quand_un_filtre_ne_laisse_RIEN(site):
+    dedans(site)
+    for t in ("ATP", "Gazon"):
+        puce(site, t)
+    site.js("[...document.querySelectorAll('aside .puces button')].find(b => b.textContent === '7 j').click()")
+    attendre(site, f"{CARTES}[0] === '0'", "plus aucun pari")
+    for page in ("historique", "calendrier", "joueurs", "modele", "risque", "dashboard"):
+        aller(site, page)
+        assert site.js("document.querySelector('main').innerText.length") > 20, page
+        assert not re.search("NaN|undefined|Infinity", site.js("document.querySelector('main').innerText")), page
+    assert site.js("__erreurs") == []
+
+
+# ── Montrer le site a quelqu'un ──────────────────────────────────────
+
+
+def test_les_euros_masques_le_sont_PARTOUT_et_le_choix_dure(site):
+    dedans(site)
+    site.js("[...document.querySelectorAll('aside [role=switch]')].at(-1).click()")
+    attendre(site, f"{CARTES}[2].endsWith('u')", "les unites")
+    for page in PAGES:
+        aller(site, page)
+        time.sleep(0.5)
+        if page == "en-direct":
+            attendre(site, "!!document.querySelector('.tournoi')", "les matchs")
+        vu = site.js("document.body.innerText + [...document.querySelectorAll('[title],[aria-label]')].map(e => e.title + e.ariaLabel).join(' ')")
+        assert "€" not in vu, (page, [l for l in vu.split("\n") if "€" in l][:3])
     site.cdp("Page.reload")
     time.sleep(0.4)
-    attendre(site, f"{GEANT}?.endsWith('u')", "les unités, encore")
+    aller(site, "dashboard")
+    attendre(site, f"{CARTES}[2]?.endsWith('u')", "les unites, encore")
     site.js("localStorage.clear()")
 
 
-def afficher(nav, nom):
-    nav.js(f"[...document.querySelectorAll('[role=radio]')].find(b => b.textContent === '{nom}').click()")
-    attendre(nav, f"!!document.querySelector('main.epure') === {'true' if nom == 'Épuré' else 'false'}", f"l'affichage {nom}")
+# ── Partout ──────────────────────────────────────────────────────────
 
 
-def test_l_affichage_epure_dit_les_MEMES_chiffres_et_se_retient(site):
-    r = dedans(site)
-    try:
-        afficher(site, "Épuré")
-        assert site.js(GEANT) == ecrit(r["bilan"]["gain"])
-        assert site.js("document.querySelectorAll('.ruban, .ligne, .forme, rect').length") == 0, "rien de l'autre"
-        listes = site.js("""[...document.querySelectorAll('.liste')].map(s => [...s.querySelectorAll('li')]
-            .map(l => [l.dataset.circuit, l.querySelector('.valeur').textContent]))""")
-        assert listes[0] == [[x["circuit"], ecrit(x["possible"])] for x in r["en_jeu"][:6]]
-        assert listes[1] == [[x["circuit"], ecrit(x["gain"])] for x in r["resultats"][:6]]
-        site.cdp("Page.reload")
-        time.sleep(0.4)
-        attendre(site, "!!document.querySelector('main.epure')", "l'affichage epure, encore")
-    finally:
-        afficher(site, "Complet")
-        site.js("localStorage.clear()")
-
-
-@pytest.mark.parametrize("affichage", ["Complet", "Épuré"])
 @pytest.mark.parametrize("largeur", [360, 390, 768, 1024, 1440, 1920])
-def test_rien_ne_deborde_et_tout_se_touche(site, largeur, affichage):
+def test_rien_ne_deborde_et_tout_se_touche(site, largeur):
     try:
         ecran(site, largeur, 860)
         dedans(site)
-        afficher(site, affichage)
-        time.sleep(0.5)
-        assert site.js("document.documentElement.scrollWidth") <= largeur
-        if largeur < 600:
-            petits = site.js("""[...document.querySelectorAll('button, select, nav a')].filter(b => !b.closest('.ruban'))
-                .map(b => [b.innerText.slice(0, 20), b.getBoundingClientRect().height]).filter(x => x[1] && x[1] < 36)""")
-            assert petits == []
+        for page in PAGES:
+            aller(site, page)
+            time.sleep(0.35)
+            assert site.js("document.documentElement.scrollWidth") <= largeur, page
+            if largeur < 600:
+                petits = site.js("""[...document.querySelectorAll('main button, main select, main input:not([type=range])')].filter(b => !b.closest('.cal, .temps, .barre'))
+                    .map(b => [b.innerText.slice(0, 20), b.getBoundingClientRect().height]).filter(x => x[1] && x[1] < 38)""")
+                assert petits == [], page
+        assert site.js("__erreurs") == []
     finally:
-        afficher(site, "Complet")
-        site.js("localStorage.clear()")
         ecran(site, 1440, 900)
+
+
+def test_l_actualisation_garde_le_filtre_et_la_page(site):
+    dedans(site)
+    puce(site, "Doubles")
+    vu = cartes(site)
+    lus = "performance.getEntriesByType('resource').filter(e => e.name.includes('/api/suivi')).length"
+    avant = site.js(lus)
+    attendre(site, f"{lus} > {avant + 1}", "deux actualisations")
+    assert cartes(site) == vu
+
+
+# ── Se lire ──────────────────────────────────────────────────────────
 
 
 def _luminance(h):
@@ -232,82 +375,11 @@ def _luminance(h):
     return .2126 * r + .7152 * v + .0722 * b
 
 
-def _contraste(a, b):
-    x, y = sorted((_luminance(a), _luminance(b)), reverse=True)
-    return (x + .05) / (y + .05)
-
-
-def test_tout_texte_se_lit_le_jour_et_la_nuit():
+def test_chaque_couleur_de_texte_se_lit_sur_chaque_fond():
     css = (CLIENT / "src" / "style.css").read_text(encoding="utf-8")
-    nuit = dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6})", css.split("@media (prefers-color-scheme")[0]))
-    jours = [dict(re.findall(r"--([\w-]+): (#[0-9a-f]{3,6})", b.split("}")[0])) for b in css.split("color-scheme: light;")[1:]]
-    assert len(jours) == 2 and jours[0] == jours[1], \
-        "le theme clair est ecrit deux fois : les deux doivent etre identiques"
-    for nom, j in (("nuit", nuit), ("jour", {**nuit, **jours[1]})):
-        j = {k: v if len(v) == 7 else "#" + "".join(c * 2 for c in v[1:]) for k, v in j.items()}
-        for texte in ("encre", "encre2", "encre3", "vert", "perte", "atp", "wta", "doubles"):
-            for fond in ("fond", "plan"):
-                assert _contraste(j[texte], j[fond]) >= 4.5, (nom, texte, fond)
-        assert _contraste(j["sur-bouton"], j["bouton"]) >= 4.5
-        # Le fond est NEUTRE : du vert sur du vert, et plus rien ne ressort.
-        for fond in ("fond", "plan", "creux", "trait"):
-            canaux = [int(j[fond][k:k + 2], 16) for k in (1, 3, 5)]
-            assert max(canaux) - min(canaux) <= 14, (nom, fond, "a une couleur")
-
-
-@pytest.mark.parametrize("rang,circuit", [(0, "ATP"), (1, "WTA"), (2, "Doubles")])
-def test_choisir_un_circuit_filtre_TOUTE_la_page_et_se_defait(site, rang, circuit):
-    r = dedans(site)
-    tuile = f"document.querySelectorAll('.tuiles button')[{rang}]"
-    assert ecrit(sum(par_jour(r, circuit))) in site.js(f"{tuile}.textContent"), "la tuile dit SON gain"
-    site.js(f"{tuile}.click()")
-    attendre(site, f"{GEANT} === {json.dumps(ecrit(sum(par_jour(r, circuit))))}", f"le total {circuit}")
-    site.js("document.querySelector('.suite')?.click()")
-    time.sleep(0.2)
-    vus = site.js("[...document.querySelectorAll('.ligne, .occasions li[data-circuit], li[data-circuit]')].map(e => e.dataset.circuit)")
-    assert vus and set(vus) == {circuit}
-    attendus = sum(x["circuit"] == circuit for x in r["en_jeu"])
-    assert site.js("document.querySelectorAll('.ligne').length") == attendus
-    site.js(f"{tuile}.click()")
-    attendre(site, f"{GEANT} === {json.dumps(ecrit(r['bilan']['gain']))}", "tous les circuits, de nouveau")
-
-
-def test_le_logo_n_apparait_qu_UNE_fois_par_page(site):
-    dedans(site)
-    assert site.js("document.querySelectorAll('[data-logo]').length") == 1
-    dehors(site)
-    assert site.js("document.querySelectorAll('[data-logo]').length") == 1
-
-
-def test_rien_n_est_epais():
-    """Graisse 500 au plus, trait de 2 px au plus : quand tout est gras, rien ne ressort."""
-    for f in [*(CLIENT / "src").rglob("*.svelte"), CLIENT / "src" / "style.css"]:
-        if f.name == "Marque.svelte":
-            continue  # le logo a ses propres traits, a sa propre echelle
-        css = re.sub(r"@font-face \{.*?\}", "", f.read_text(encoding="utf-8"), flags=re.S)
-        graisses = [int(g) for g in re.findall(r"(?:font-weight: |font: )(\d{3})\b", css)]
-        traits = [float(t) for t in re.findall(r"stroke-width[:=]\"? ?([\d.]+)", css)]
-        bords = [float(t) for t in re.findall(r"border(?:-(?:top|right|bottom|left|width))?: ([\d.]+)px", css)]
-        assert max(graisses, default=0) <= 500 and max(traits + bords, default=0) <= 2, f.name
-
-
-def test_le_vert_ne_sert_qu_a_l_argent_gagne():
-    """Une couleur qui sert a tout ne dit plus rien."""
-    permis = ("gain", "bout", ".courbe", ".haut i", ".ecart", ".possible")
-    for f in (CLIENT / "src").rglob("*.svelte"):
-        for selecteur in re.findall(r"([^{}\n;]*)\{[^{}]*var\(--vert\)[^{}]*\}", f.read_text(encoding="utf-8")):
-            assert any(p in selecteur for p in permis), f"{f.name} : {selecteur.strip()}"
-
-
-def test_les_paris_en_cours_disent_risque_et_gain_a_la_meme_echelle(site):
-    r = dedans(site)
-    large = site.js("""[...document.querySelectorAll('.ligne')].map(l => [l.querySelector('.risque'), l.querySelector('.piste .gain')]
-        .map(e => e.getBoundingClientRect().width))""")
-    p = r["en_jeu"][:len(large)]
-    unite = large[0][0] / p[0]["mise"]
-    for (risque, gain), x in zip(large, p):
-        assert risque == pytest.approx(x["mise"] * unite, abs=1) and gain == pytest.approx(x["possible"] * unite, abs=1)
-    avant = len(large)
-    site.js("document.querySelector('.suite').click()")
-    attendre(site, f"document.querySelectorAll('.ligne').length === {len(r['en_jeu'])}", f"les {len(r['en_jeu'])} paris")
-    assert len(r["en_jeu"]) > avant
+    j = dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6})", css))
+    # Les fonds reels : la page, le menu, le haut et le bas d'une carte.
+    for fond in (j["fond"], j["menu"], "#1e2128", "#1c1e25"):
+        for texte in ("encre", "e2", "e3", "vert", "rouge", "ambre", "bleu", "violet", "atp", "wta", "dbl"):
+            a, b = sorted((_luminance(j[texte]), _luminance(fond)), reverse=True)
+            assert (a + .05) / (b + .05) >= 4.5, (texte, fond, round((a + .05) / (b + .05), 2))

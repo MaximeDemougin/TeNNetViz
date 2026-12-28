@@ -3,7 +3,6 @@
     python -m pytest web/tests -q
 """
 
-import json
 import os
 import subprocess
 import sys
@@ -15,7 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from web.serveur import acces
-from web.serveur.accueil import decouper
+from web.serveur import donnees
 from web.serveur.app import app
 
 import data
@@ -34,8 +33,12 @@ def connecte(client):
     return client
 
 
+ADRESSES = ["suivi", "paris", "fiche?id=x", "direct", "direct/match?ids=1", "sante", "couverture?debut=2026-01-01"]
+
+
 def test_streamlit_n_est_JAMAIS_charge(connecte):
-    connecte.get("/api/accueil")
+    for a in ADRESSES:
+        connecte.get(f"/api/{a}")
     assert "streamlit" not in sys.modules
 
 
@@ -48,11 +51,17 @@ def test_la_vraie_base_est_refusee():
     assert r.returncode != 0 and "base fictive" in r.stderr
 
 
-def test_sans_session_on_n_a_RIEN(client):
-    r = client.get("/api/accueil")
-    assert r.status_code == 401 and "journees" not in r.text
+@pytest.mark.parametrize("adresse", ADRESSES)
+def test_sans_session_on_n_a_RIEN(client, adresse):
+    r = client.get(f"/api/{adresse}")
+    assert r.status_code == 401 and set(r.json()) == {"detail"}
     client.cookies.set(acces.COOKIE, "faux.jeton.signe")
-    assert client.get("/api/accueil").status_code == 401
+    assert client.get(f"/api/{adresse}").status_code == 401
+
+
+def test_aucune_adresse_n_est_oubliee_par_ces_tests():
+    vues = {r.path.removeprefix("/api/") for r in app.routes if getattr(r, "path", "").startswith("/api/")}
+    assert vues - {a.split("?")[0] for a in ADRESSES} == {"session", "connexion", "deconnexion", "{reste:path}"}
 
 
 def test_un_mauvais_mot_de_passe_puis_trop_d_essais(client):
@@ -66,78 +75,105 @@ def test_un_mauvais_mot_de_passe_puis_trop_d_essais(client):
 def test_la_session_se_ferme(connecte):
     assert connecte.get("/api/session").json()["connecte"]
     connecte.post("/api/deconnexion")
-    assert connecte.get("/api/accueil").status_code == 401
+    assert connecte.get("/api/suivi").status_code == 401
 
 
-@pytest.mark.parametrize("unites", [False, True])
-def test_les_chiffres_sont_CEUX_du_site_actuel(connecte, unites):
+def en_objets(r):
+    return [dict(zip(r["colonnes"], ligne)) for ligne in r["lignes"]]
+
+
+@pytest.mark.parametrize("saison", ["2026", "2025", "Toutes"])
+def test_les_chiffres_sont_CEUX_du_site_actuel(connecte, saison):
     """Le but de tout le chantier : les deux sites, au centime."""
-    r = connecte.get("/api/accueil", params={"unites": unites}).json()
-    attendu = synthese(preparer(data._prepare_bets_data_cached(1, True, r["saison"]), unites))
-    j = r["journees"]
-    assert sum(x["g"] for x in j) == pytest.approx(attendu["gain"], abs=0.02)
-    assert sum(x["a"] for x in j) == pytest.approx(attendu["attendu"], abs=0.02)
-    assert sum(x["m"] for x in j) == pytest.approx(attendu["mise"], abs=0.02)
-    assert sum(x["n"] for x in j) == attendu["paris"] == r["bilan"]["paris"]
-    assert sum(x["v"] for x in j) == attendu["gagnes"]
-    assert r["bilan"]["roi"] == pytest.approx(attendu["roi"], abs=1e-3)
-    assert [x["j"] for x in j] == sorted(x["j"] for x in j)
-
-
-def test_chaque_circuit_a_SON_compte_et_SES_derniers(connecte):
-    r = connecte.get("/api/accueil").json()
-    d = preparer(data._prepare_bets_data_cached(1, True, r["saison"]))
-    assert {x["k"] for x in r["journees"]} == {"ATP", "WTA", "Doubles"}
-    for base, k in (("Atp", "ATP"), ("Wta", "WTA"), ("Doubles", "Doubles")):
-        lui = d[d["Compétition"] == base]
-        assert sum(x["g"] for x in r["journees"] if x["k"] == k) == pytest.approx(lui["gain"].sum(), abs=0.02)
-        vus = [x for x in r["resultats"] if x["circuit"] == k]
-        assert len(vus) == 6 and [x["camps"][0] for x in vus] == \
-            [m.split(" - ")[0] for m in lui["Match"].iloc[::-1].head(6)]
-        assert len([x for x in r["forme"] if x["circuit"] == k]) == min(40, len(lui))
-    quand = [x["quand"] for x in r["resultats"]]
-    assert quand == sorted(quand, reverse=True), "du plus recent au plus ancien, tous circuits meles"
-    assert [x["quand"] for x in r["forme"]] == sorted(x["quand"] for x in r["forme"])
-
-
-def test_en_unites_aucun_euro_ne_quitte_le_serveur(connecte):
-    """Cacher un montant dans la page ne suffit pas : il ne doit pas y ETRE."""
-    euros = connecte.get("/api/accueil").json()
-    r = connecte.get("/api/accueil", params={"unites": True}).json()
-    assert {p["mise"] for p in r["en_jeu"]} == {1.0} and r["alertes"] == []
-    mises = {str(p["mise"]) for p in euros["en_jeu"]}
-    brut = json.dumps(r)
-    assert not any(f": {m}," in brut for m in mises if m != "1.0")
-    assert "€" not in brut
+    r = connecte.get("/api/paris", params={"saison": saison}).json()
+    d, p = preparer(data._prepare_bets_data_cached(1, True, saison)), en_objets(r)
+    s = synthese(d)
+    assert r["saison"] == saison and len(p) == s["paris"]
+    for ici, la in (("gain", "gain"), ("mise", "mise"), ("attendu", "attendu")):
+        assert sum(x[ici] for x in p) == pytest.approx(s[la], abs=0.02), ici
+    assert [x["quand"] for x in p] == sorted(x["quand"] for x in p)
+    assert [x["joueur"] for x in p] == d["player_bet"].tolist()
+    assert {x["circuit"] for x in p} <= {"ATP", "WTA", "Doubles"}
 
 
 def test_une_saison_inconnue_ouvre_la_plus_recente(connecte):
-    assert connecte.get("/api/accueil", params={"saison": "1999"}).json()["saison"] == \
-        connecte.get("/api/accueil").json()["saison"]
+    recente = connecte.get("/api/suivi").json()["saisons"][0]
+    assert connecte.get("/api/paris", params={"saison": "1999"}).json()["saison"] == recente
 
 
-def test_base_injoignable_se_DIT(connecte, monkeypatch):
+def test_les_paris_en_cours_gardent_leurs_montants(connecte):
+    e = connecte.get("/api/suivi").json()["en_cours"]
+    d = data._prepare_bets_data_cached(1, False, None)
+    assert len(e) == len(d) and sum(x["mise"] for x in e) == pytest.approx(d["Mise"].sum(), abs=0.01)
+    assert sum(x["possible"] for x in e) == pytest.approx((d["Mise"] * (d["Cote"] - 1)).sum(), abs=0.02)
+    assert [x["quand"] for x in e] == sorted(x["quand"] for x in e)
+
+
+def test_les_opportunites_deduisent_la_commission(connecte):
+    from occasions import occasions, preparer as preparer_les_matchs
+    a = connecte.get("/api/suivi").json()["a_venir"]
+    py = occasions(preparer_les_matchs(data.load_future_matchs()), 1000)
+    assert sum(x["a"]["ok"] + x["b"]["ok"] for x in a) == len(py)
+    ex = next(c for x in a for c in (x["a"], x["b"]) if c["exchange"] and c["prix"] and c["juste"])
+    assert ex["marge"] < (ex["prix"] / ex["juste"] - 1) * 100
+
+
+def test_la_fiche_met_les_deux_joueurs_face_a_face(connecte):
+    p = en_objets(connecte.get("/api/paris").json())
+    for o in (p[-1], next(x for x in reversed(p) if x["circuit"] == "Doubles")):
+        f = connecte.get("/api/fiche", params={k: o[k] for k in ("id", "tennet", "circuit")}).json()
+        assert len(f["mesures"]) > 3 and all(m["a"] is not None for m in f["mesures"]), o["circuit"]
+    assert connecte.get("/api/fiche", params={"id": "inconnu"}).json() == {"modele": [], "marche": [], "mesures": []}
+
+
+def test_le_direct_et_le_detail_d_un_match(connecte):
+    d = connecte.get("/api/direct").json()
+    assert d["en_cours"] and all(len(m["joueurs"]) == 2 for m in d["en_cours"] + d["finis"])
+    m = connecte.get("/api/direct/match", params={"ids": d["en_cours"][0]["event_ids"]}).json()
+    assert m["serie"] and m["jeux"] and 0 < m["chance_a"] < 1
+    assert connecte.get("/api/direct/match", params={"ids": "0"}).status_code == 404
+
+
+def test_la_position_du_direct_est_celle_de_la_liste(connecte):
+    d = connecte.get("/api/direct").json()
+    engage = [m for m in d["en_cours"] if any(j["engage"] for j in m["joueurs"])]
+    assert engage, "la base fictive porte au moins un pari en direct"
+    for m in engage:
+        p = connecte.get("/api/direct/match", params={"ids": m["event_ids"]}).json()["positions"]
+        for cote, j in zip("ab", m["joueurs"]):
+            assert (p[cote]["mise"] if cote in p else None) == j["engage"]
+
+
+@pytest.mark.parametrize("adresse,cible", [("paris", "_prepare_bets_data_cached"), ("suivi", "_prepare_bets_data_cached"),
+                                           ("couverture?debut=2026-01-01", "load_players_betfair_coverage")])
+def test_base_injoignable_se_DIT(connecte, monkeypatch, adresse, cible):
     def panne(*a, **k):
         raise ConnectionError("base")
-    monkeypatch.setattr(data, "_prepare_bets_data_cached", panne)
-    r = connecte.get("/api/accueil")
+    monkeypatch.setattr(data, cible, panne)
+    r = connecte.get(f"/api/{adresse}")
     assert r.status_code == 503 and "injoignable" in r.json()["detail"]
 
 
-def test_l_accueil_d_un_premier_jour_vide(connecte, monkeypatch):
+def test_une_panne_des_matchs_a_venir_n_emporte_pas_le_reste(connecte, monkeypatch):
+    def panne(*a, **k):
+        raise ConnectionError("cotes")
+    monkeypatch.setattr(data, "load_future_matchs", panne)
+    r = connecte.get("/api/suivi").json()
+    assert r["a_venir"] is None and r["en_cours"], "illisible n'est pas « aucun match »"
+
+
+def test_un_premier_jour_vide(connecte, monkeypatch):
     monkeypatch.setattr(data, "_prepare_bets_data_cached", lambda *a, **k: pd.DataFrame())
     monkeypatch.setattr(data, "load_future_matchs", lambda: pd.DataFrame())
-    r = connecte.get("/api/accueil")
-    assert r.status_code == 200
-    vu = r.json()
-    assert vu["bilan"] is None and vu["journees"] == vu["en_jeu"] == vu["occasions"] == []
+    assert connecte.get("/api/paris").json()["lignes"] == []
+    r = connecte.get("/api/suivi").json()
+    assert r["en_cours"] == r["a_venir"] == []
 
 
-@pytest.mark.parametrize("score,attendu", [
-    ("6-4 4-6 7-6(5)", [[6, 4], [4, 6], [7, 6]]), ("6-4 2-1 ab.", []), ("w.o.", []), (None, []),
-    (float("nan"), [])])
-def test_un_score_se_decoupe_ou_reste_entier(score, attendu):
-    assert decouper(score) == attendu
+def test_rien_d_illisible_ne_part_au_navigateur():
+    from math import inf, nan
+    assert donnees.propre({"a": nan, "b": [inf, pd.NaT, None], "c": pd.Timestamp("2026-01-02 03:04")}) == \
+        {"a": None, "b": [None, None, None], "c": "2026-01-02T03:04"}
 
 
 def test_la_memoire_rend_une_COPIE_et_expire(monkeypatch):

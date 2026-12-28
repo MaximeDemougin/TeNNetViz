@@ -1,5 +1,6 @@
 // Le serveur, ou la demonstration embarquee (un fichier seul, sans serveur).
 const embarquee = globalThis.__TENNET_DEMO__;
+export const sansServeur = Boolean(embarquee);
 
 export class Refus extends Error {
   constructor(message, statut) { super(message); this.statut = statut; }
@@ -17,6 +18,13 @@ async function appeler(chemin, options = {}) {
 }
 const poster = (chemin, corps) =>
   appeler(chemin, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps ?? {}) });
+async function lire(chemin, params = {}) {
+  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== '')).toString();
+  if (!embarquee) return appeler(`/api/${chemin}${q ? `?${q}` : ''}`);
+  const cle = [chemin, params.saison ?? params.ids ?? params.id].filter(Boolean).join('|'), v = embarquee[cle] ?? embarquee[chemin];
+  if (!v) throw new Refus('Ce détail n’est pas dans la démonstration.', 404);
+  return v;
+}
 
 export const session = () => (embarquee ? Promise.resolve({ connecte: false, demo: true }) : appeler('/api/session'));
 export const deconnecter = () => (embarquee ? Promise.resolve({}) : poster('/api/deconnexion'));
@@ -25,9 +33,10 @@ export async function connecter(identifiant, passe) {
   if (identifiant.trim().toLowerCase() !== 'demo' || passe !== 'demo') throw new Refus('Identifiant ou mot de passe incorrect.', 401);
   return { connecte: true, nom: 'demo', demo: true };
 }
-export function accueil({ saison, unites }) {
-  if (embarquee) return Promise.resolve(embarquee[`${saison ?? embarquee.saison}|${unites ? 1 : 0}`]);
-  const q = new URLSearchParams({ unites: String(unites) });
-  if (saison) q.set('saison', saison);
-  return appeler(`/api/accueil?${q}`);
-}
+export const suivi = () => lire('suivi');
+export const paris = (saison) => lire('paris', { saison });
+export const fiche = ({ id, tennet, circuit }) => lire('fiche', { id, tennet, circuit });
+export const direct = () => lire('direct');
+export const directMatch = (ids) => lire('direct/match', { ids });
+export const sante = () => lire('sante');
+export const couverture = (debut) => lire('couverture', { debut });

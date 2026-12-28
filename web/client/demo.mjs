@@ -11,11 +11,10 @@ const css = lire(`assets/${fichiers.find((f) => f.endsWith('.css'))}`).toString(
   .replace(/url\(\/polices\/([\w-]+\.woff2)\)/g, (_, f) => `url(data:font/woff2;base64,${lire(`polices/${f}`).toString('base64')})`);
 const brut = readFileSync(donnees, 'utf8').replaceAll('</', '<\\/');
 writeFileSync(sortie, `<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TeNNet, démonstration</title>
-<meta name="claude:search" content="Démonstration d'un tableau de bord de suivi de paris de tennis, sur des joueurs et des montants inventés. On y parcourt la courbe d'une saison du doigt, on choisit une période ou une surface, on suit les paris en cours avec ce qu'ils risquent et peuvent rapporter, les scores set par set et les occasions à venir. Fond neutre, sombre ou clair ; bleu ATP, rose WTA, jaune doubles.">
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TeNNet, tableau de bord</title>
+<meta name="claude:search" content="Tableau de bord de suivi de paris de tennis, sur des joueurs, des cotes et des montants inventés. Dix pages : résultats de la saison avec courbe et fiche du match, paris en cours, matchs à venir et leurs opportunités, matchs en direct, historique, calendrier, joueurs, justesse du modèle, risque et santé des machines. Menu et filtres à gauche, cartes colorées, fond noir.">
 <style>${css}</style></head><body><div id="app"></div>
 <script>
   globalThis.__TENNET_DEMO__ = ${brut};
-  { const r = document.documentElement, t = { dark: 'nuit', light: 'jour' }[r.dataset.theme]; if (t) r.dataset.theme = t; }
 </script>
 <script type="module">${js}</script></body></html>`);

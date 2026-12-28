@@ -47,9 +47,10 @@ bankroll, ni page technique.
 
 ## Le nouveau site, sans Streamlit (`web/`)
 
-En construction : la connexion et l'accueil, **sur la base fictive seulement**.
-Le serveur refuse de démarrer sur la vraie base tant que la connexion aux vrais
-comptes n'est pas écrite. Le site Streamlit reste celui en service.
+Le site d'origine, refait sans Streamlit : même menu à gauche, mêmes blocs, mêmes
+couleurs. Dix pages, **sur la base fictive seulement** : le serveur refuse de
+démarrer sur la vraie base tant que la connexion aux vrais comptes n'est pas
+écrite. Le site Streamlit reste celui en service.
 
 ```bash
 pip install -r web/requirements.txt
@@ -57,18 +58,20 @@ pip install -r web/requirements.txt
 TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / « demo »
 ```
 
-- `web/serveur/` : FastAPI. Il réutilise `data.py`, `calculs.py`, `regles.py` et
-  `occasions.py` sans charger Streamlit (`memoire.py` en prend le relais). En mode
-  « sans euros », les montants partent déjà divisés par leur mise : aucun euro ne
-  quitte le serveur.
-- `web/client/` : Svelte, des composants à nous. Deux règles, que les tests
-  vérifient : **le fond est neutre et chaque couleur dit une chose** — bleu ATP, rose
-  WTA, jaune doubles, vert gagné, rouge perdu (plus le bouton principal, vert) ; **le logo apparaît une fois par page** ; **rien n'est
-  épais** (graisse 500 au plus, traits de 2 px au plus). Les couleurs
-  sont dans `src/style.css`. `EssaiPolices.svelte` est provisoire : il part, avec
-  deux des trois polices, dès que l'une est choisie.
-- Deux affichages, au choix et retenus par le navigateur : **Complet**, et **Épuré**
-  (un total, une courbe, trois listes, rien d'encadré).
+- `web/serveur/` : FastAPI. `donnees.py` range ce que donnent `data.py`,
+  `calculs.py`, `regles.py`, `occasions.py`, `live_data.py` et `paris_live.py`, sans
+  charger Streamlit (`memoire.py` en prend le relais).
+- `web/client/` : Svelte. Les paris d'une saison arrivent en une fois ; les filtres,
+  les regroupements et les fourchettes se calculent dans le navigateur
+  (`src/lib/calculs.js`). `tests/test_calculs.py` compare chaque chiffre à `calculs.py`.
+- Couleurs, dans `src/style.css` : vert gagné, rouge perdu, ambre mise, bleu attendu ;
+  vert, rose, violet pour ATP, WTA, doubles.
+- « Masquer les euros » les retire de l'**écran**, pas de la réponse du serveur :
+  c'est fait pour montrer son site, pas pour donner un accès à quelqu'un.
+- Pas encore repris du site d'origine : le carnet d'ordres OrbitX (« Monitoring
+  WS_odds »), l'exploration libre et le bilan de collecte.
+- Démonstration en un fichier : `python -m web.demo d.json`, puis
+  `node web/client/demo.mjs d.json demo.html`.
 - `python -m pytest web/tests -q`, dans un environnement **sans** Streamlit.
 
 ## Tests

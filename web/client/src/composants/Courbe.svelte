@@ -1,153 +1,86 @@
 <script>
-  import { Tween } from 'svelte/motion';
-  import { cubicOut } from 'svelte/easing';
-  import { argent, jour, mois, nombre, teinte } from '../lib/format.js';
-  import { adoucir, graduations } from '../lib/serie.js';
+  // Les gains, contre l'attendu. On la survole pour lire un pari, on la touche
+  // pour le garder, on glisse pour choisir une periode.
+  import { argent } from '../lib/etat.svelte.js';
+  import { bande, creux } from '../lib/calculs.js';
+  import { JOUR, borner, date, nombre } from '../lib/format.js';
+  let { paris, mode = 'match', peaks = true, drawdown = false, hasard = false, survol = $bindable(null), choisi = null, choisir, periode } = $props();
+  let cv, W = $state(0), H = $state(0), geste = $state.raw(null);
+  const HAUT = 56, BAS = 30, DROITE = 16;
 
-  // `autres` : les circuits, en traits fins derriere le total. `epure` : la
-  // courbe et ses mois, sans les barres de chaque jour ni les surfaces.
-  let { points, autres = [], circuit = null, surfaces, unites, survol = $bindable(null), choisirSurface, epure = false } = $props();
-  let w = $state(1000), h = $state(440);
-  const G = 4, HAUT = 22, N = 420;
-  const BARRES = $derived(epure ? 0 : 44), PIED = $derived(epure ? 26 : 62);
+  const points = $derived.by(() => {
+    let c = 0, a = 0;
+    const b = hasard ? bande(paris) : null, z = drawdown ? creux(paris)?.serie : null;
+    const p = paris.map((o, i) => ({ o, c: (c += o.gain), a: (a += o.attendu), h: b?.[i] ?? 0, d: z?.[i] ?? 0, x: mode === 'match' ? i + 1 : mode === 'horaire' ? o.t / JOUR : o.jour }));
+    return mode === 'jour' ? [...new Map(p.map((q) => [q.x, q])).values()] : p;
+  });
+  const plan = $derived.by(() => {
+    if (!points.length || !W) return null;
+    const v = points.flatMap((p) => [p.c, p.a + p.h, p.a - p.h, p.d]), hi = Math.max(0, ...v), lo = Math.min(0, ...v), x0 = mode === 'match' ? 0 : points[0].x, x1 = points.at(-1).x;
+    const gauche = 14 + 8 * Math.max(...[hi, lo].map((n) => nombre(n).length)), X = (x) => gauche + ((x - x0) / (x1 - x0 || 1)) * (W - gauche - DROITE), Y = (y) => HAUT + ((hi - y) / (hi - lo || 1)) * (H - HAUT - BAS);
+    return { hi, lo, x0, x1, X, Y, gauche };
+  });
+  const pres = (x) => { const { X } = plan; let a = 0, b = points.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (X(points[m].x) < x) a = m; else b = m; } return x - X(points[a].x) < X(points[b].x) - x ? points[a] : points[b]; };
 
-  // A droite, la place d'ecrire le nom des circuits au bout de leur trait.
-  const D = $derived(autres.length && w > 700 ? 86 : epure ? 12 : 30);
-  const t0 = $derived(points[0].t), t1 = $derived(points.at(-1).t);
-  const x = $derived((t) => (t1 > t0 ? G + ((t - t0) / (t1 - t0)) * (w - G - D) : (w - D) / 2));
-  const tousLes = $derived([...points.flatMap((p) => [p.c, p.ca]), ...autres.flatMap((o) => o.points.map((p) => p.c))]);
-  const bas = $derived(Math.min(0, ...tousLes));
-  const haut = $derived.by(() => { const m = Math.max(0, ...tousLes); return m - bas < 1e-9 ? bas + 1 : m; });
-  const sol = $derived(h - PIED - BARRES - 12);
-  const part = $derived((v) => (haut - v) / (haut - bas));
-  const y = $derived((v) => HAUT + part(v) * (sol - HAUT));
-
-  // Changer de periode deforme la courbe au lieu de la remplacer : les deux ont
-  // le meme nombre de points, en parts de la hauteur.
-  function echantillon(cle) {
-    const out = new Array(N); let k = 0;
-    for (let i = 0; i < N; i++) {
-      const t = t0 + (i / (N - 1)) * (t1 - t0);
-      while (k < points.length - 2 && points[k + 1].t < t) k++;
-      const a = points[k], b = points[Math.min(k + 1, points.length - 1)];
-      out[i] = part(b.t > a.t ? a[cle] + ((b[cle] - a[cle]) * (t - a.t)) / (b.t - a.t) : a[cle]);
+  $effect(() => {
+    if (!cv || !W || !H) return;
+    const r = Math.min(devicePixelRatio || 1, 2), c = cv.getContext('2d');
+    if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
+    c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, W, H); c.font = '400 14px "Source Sans 3"';
+    if (!plan) { c.fillStyle = '#a6acb8'; c.fillText('Aucun pari avec ces filtres.', 20, 34); return; }
+    const { hi, lo, x0, x1, X, Y, gauche } = plan, pas = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((p) => (hi - lo) / p < 8) ?? 10000;
+    c.lineWidth = 1; c.textAlign = 'right';
+    for (let k = Math.ceil(lo / pas); k * pas <= hi; k++) { const y = Y(k * pas) + 0.5; c.strokeStyle = k ? 'rgb(255 255 255 / 0.08)' : 'rgb(255 255 255 / 0.24)'; c.beginPath(); c.moveTo(gauche, y); c.lineTo(W - DROITE, y); c.stroke(); c.fillStyle = '#a6acb8'; c.fillText(nombre(k * pas, pas < 1 ? 1 : 0), gauche - 8, y + 4); }
+    c.textAlign = 'center';
+    if (mode === 'match') { const p = [5, 10, 20, 50, 100, 200, 500, 1000].find((q) => x1 / q < (W < 500 ? 5 : 8)) ?? 2000; for (let v = 0; v <= x1; v += p) c.fillText(nombre(v), X(v), H - 9); }
+    else { const p = Math.max(1, Math.ceil((x1 - x0) / (W < 500 ? 4 : 8))); for (let v = Math.ceil(x0); v <= x1; v += p) c.fillText(date(v), borner(X(v), gauche + 16, W - 26), H - 9); }
+    if (geste?.b !== undefined) { const [a, b] = [geste.a, geste.b].sort((m, n) => m - n); c.fillStyle = 'rgb(50 178 150 / 0.18)'; c.fillRect(a, HAUT - 6, b - a, H - HAUT - BAS + 6); }
+    const suivre = (f, neuf = true) => { if (neuf) c.beginPath(); if (mode === 'match') c.moveTo(X(0), Y(0)); points.forEach((p, i) => (i || mode === 'match' ? c.lineTo(X(p.x), Y(f(p))) : c.moveTo(X(p.x), Y(f(p))))); };
+    if (hasard) { suivre((p) => p.a + p.h); for (let i = points.length - 1; i >= 0; i--) c.lineTo(X(points[i].x), Y(points[i].a - points[i].h)); c.closePath(); c.fillStyle = 'rgb(96 165 250 / 0.12)'; c.fill(); }
+    if (drawdown) { suivre((p) => p.d); c.lineTo(X(x1), Y(0)); c.lineTo(X(x0), Y(0)); c.fillStyle = 'rgb(240 96 95 / 0.15)'; c.fill(); suivre((p) => p.d); c.strokeStyle = '#f0605f'; c.lineWidth = 1.2; c.stroke(); }
+    suivre((p) => p.a); c.strokeStyle = '#e6e8ec'; c.lineWidth = 1.2; c.setLineDash([7, 6]); c.stroke(); c.setLineDash([]);
+    suivre((p) => p.c); c.strokeStyle = '#32b296'; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke();
+    if (peaks && points.length > 2) {
+      const h = points.reduce((a, b) => (b.c > a.c ? b : a)), b = points.reduce((a, q) => (q.c < a.c ? q : a));
+      c.textAlign = 'left'; c.lineWidth = 1;
+      for (const [p, nom, teinte, s] of [[h, 'Plus haut', '#46c9ac', -1], [b, 'Plus bas', '#f47a79', 1]]) {
+        if (s > 0 && p.c >= 0) continue;
+        const t = `${nom} ${argent(p.c)}`, l = c.measureText(t).width + 14, px = X(p.x), py = Y(p.c), x = borner(px - l / 2, gauche + 2, W - DROITE - l), y = borner(py + s * 34, HAUT - 12, H - BAS - 14);
+        c.strokeStyle = teinte; c.beginPath(); c.moveTo(px, py + s * 4); c.lineTo(px, y); c.stroke(); c.fillStyle = '#14161b'; c.beginPath(); c.roundRect(x, y - 12, l, 23, 4); c.fill(); c.stroke(); c.fillStyle = teinte; c.fillText(t, x + 7, y + 4);
+      }
     }
-    return out;
-  }
-  const entre = (a, b) => (u) => b.map((v, i) => a[i] + (v - a[i]) * u);
-  const glisse = { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 620, easing: cubicOut, interpolate: entre };
-  const cible = $derived({ c: echantillon('c'), ca: echantillon('ca') });
-  const c = Tween.of(() => cible.c, glisse), ca = Tween.of(() => cible.ca, glisse);
-  const chemin = (v) => v.map((p, i) => `${i ? 'L' : 'M'}${(G + (i / (N - 1)) * (w - G - D)).toFixed(1)} ${(HAUT + p * (sol - HAUT)).toFixed(1)}`).join('');
-  // Au repos, le vrai trace : il passe par chaque jour, coins adoucis.
-  const exact = (cle, pts = points) => adoucir(pts.map((p) => x(p.t)), pts.map((p) => y(p[cle])));
-  const pose = $derived(c.current === cible.c);
-
-  // Les noms au bout des traits, ecartes s'ils se touchent.
-  const noms = $derived.by(() => {
-    const l = autres.filter((o) => o.points.length > 1).map((o) => ({ nom: o.nom, y: y(o.points.at(-1).c) + 5 })).sort((a, b) => a.y - b.y);
-    for (let k = 1; k < l.length; k++) l[k].y = Math.max(l[k].y, l[k - 1].y + 18);
-    return l;
+    const q = survol ?? points.find((p) => p.o === choisi);
+    if (q) { const px = X(q.x); c.strokeStyle = 'rgb(255 255 255 / 0.42)'; c.lineWidth = 1; c.beginPath(); c.moveTo(px, HAUT - 6); c.lineTo(px, H - BAS); c.stroke(); c.fillStyle = '#32b296'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(px, Y(q.c), 5, 0, 7); c.fill(); c.stroke(); }
   });
 
-  const i = $derived(survol ?? points.length - 1);
-  const p = $derived(points[Math.min(i, points.length - 1)]);
-  const reperes = $derived(epure ? [0] : graduations(bas, haut, h < 380 ? 3 : 4));
-
-  const borne = $derived.by(() => { const g = points.map((q) => Math.abs(q.g)).sort((a, b) => a - b); return g[Math.floor(g.length * 0.95)] || g.at(-1) || 1; });
-  const largeur = $derived(Math.max(1, Math.min(4, ((w - G - D) / Math.max(points.length, 1)) * 0.4)));
-  const barre = $derived((q) => (q.veille ? 0 : Math.max(1, Math.min(1, Math.abs(q.g) / borne) * (BARRES / 2))));
-  const milieu = $derived(h - PIED - BARRES / 2);
-
-  const blocs = $derived(surfaces.map((s, k) => {
-    // Une surface s'arrete la VEILLE de la suivante : ce jour-la compte deja pour l'autre.
-    const suite = surfaces[k + 1] && Date.parse(surfaces[k + 1].debut);
-    return { ...s, a: Date.parse(s.debut), b: suite ?? t1, dernier: suite ? new Date(suite - 864e5).toISOString().slice(0, 10) : null };
-  })
-    .filter((s) => s.b > t0 && s.a <= t1).map((s) => ({ ...s, x0: x(Math.max(s.a, t0)), x1: x(Math.min(s.b, t1)) })));
-
-  const dates = $derived.by(() => {
-    const jours = (t1 - t0) / 864e5, out = [];
-    if (jours > 50) {
-      const pas = w < 560 ? 3 : 1, d = new Date(points[1]?.t ?? t0);
-      for (let m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); m.getTime() <= t1; m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + pas, 1)))
-        out.push({ x: Math.max(x(m.getTime()), G), nom: mois(m) });
-    } else {
-      const pas = Math.max(1, Math.ceil(jours / (w < 560 ? 3 : 7)));
-      for (let t = points[1]?.t ?? t0; t <= t1; t += pas * 864e5) out.push({ x: x(t), nom: jour(new Date(t)) });
-    }
-    return out.filter((d, k) => d.x < w - 40 && (k === 0 || d.x - out[k - 1].x > 34));
-  });
-
-  function viser(e) {
-    const r = e.currentTarget.getBoundingClientRect(), t = t0 + ((e.clientX - r.left - G) / (w - G - D)) * (t1 - t0);
-    let a = 1, b = points.length - 1;
-    while (b - a > 1) { const m = (a + b) >> 1; if (points[m].t < t) a = m; else b = m; }
-    survol = t - points[a].t < points[b].t - t ? a : b;
+  // Un pari survole AVANT un filtre n'existe plus apres.
+  $effect(() => { points; survol = null; });
+  const x = (e) => e.clientX - cv.getBoundingClientRect().left;
+  function poser(e) { if (plan) { cv.setPointerCapture(e.pointerId); geste = { a: borner(x(e), plan.gauche, W - DROITE) }; survol = pres(x(e)); } }
+  function bouger(e) { if (!plan) return; const v = x(e); if (geste && (geste.b !== undefined || Math.abs(v - geste.a) > 6)) geste = { ...geste, b: borner(v, plan.gauche, W - DROITE) }; survol = pres(v); }
+  function lever() {
+    if (!geste) return;
+    const g = geste; geste = null;
+    if (g.b !== undefined) { const [a, b] = [pres(g.a), pres(g.b)].sort((m, n) => m.x - n.x); periode([a.o.jour, b.o.jour]); } else if (survol) choisir(survol.o);
   }
+  const quitter = () => { survol = null; geste = null; };
   function clavier(e) {
-    const pas = { ArrowLeft: -1, ArrowRight: 1, PageUp: 7, PageDown: -7 }[e.key];
-    if (e.key === 'Escape') { survol = null; return; }
-    if (e.key === 'Home') survol = 1; else if (e.key === 'End') survol = points.length - 1;
-    else if (pas) survol = Math.max(1, Math.min(points.length - 1, i + pas)); else return;
+    const s = { ArrowLeft: -1, ArrowRight: 1, PageDown: -20, PageUp: 20 }[e.key];
+    if (e.key === 'Escape') return choisir(null);
+    if (!s || !points.length) return;
     e.preventDefault();
+    const i = points.findIndex((p) => p.o === choisi);
+    choisir(points[borner((i < 0 ? points.length - (s < 0 ? 0 : 1) : i) + s, 0, points.length - 1)].o, true);
   }
 </script>
 
-<div class="courbe" data-circuit={circuit} bind:clientWidth={w} bind:clientHeight={h}>
-  <svg width={w} height={h} role="slider" tabindex="0" aria-label="Parcourir les gains jour par jour" aria-valuemin="1" aria-valuemax={points.length - 1} aria-valuenow={i}
-    aria-valuetext="{jour(new Date(p.t))} : {argent(p.c, unites, true)}, attendu {argent(p.ca, unites, true)}"
-    onpointermove={viser} onpointerdown={viser} onpointerleave={() => (survol = null)} onkeydown={clavier} onblur={() => (survol = null)}>
-    {#each reperes as r (r)}
-      <line class={['repere', { zero: r === 0 }]} x1="0" x2={w} y1={y(r)} y2={y(r)} />
-      <text class="echelle" x={r === 0 ? w : 2} y={y(r) + (r === 0 ? 17 : -6)} text-anchor={r === 0 ? 'end' : 'start'}>{nombre(r)}{'\u00a0'}{unites ? 'u' : '€'}</text>
-    {/each}
-    <g class="traces">
-      {#each autres as o (o.nom)}<path class="autre" data-circuit={o.nom} d={exact('c', o.points)} />{/each}
-      <path class="attendu" d={pose ? exact('ca') : chemin(ca.current)} />
-      <path class="gains" d={pose ? exact('c') : chemin(c.current)} />
-      {#if !epure}{#each points as q, k (q.j)}
-        <rect rx={Math.min(largeur / 2, 3)} class={[q.g >= 0 ? 'plus' : 'moins', { vise: k === survol }]} x={x(q.t) - largeur / 2} width={largeur} y={q.g >= 0 ? milieu - barre(q) : milieu} height={barre(q)} />
-      {/each}{/if}
-    </g>
-    {#if !epure}<line class="axe" x1="0" x2={w - D} y1={milieu} y2={milieu} />{/if}
-    {#if points.length > 6}<text class="nom" x={w - D - 2} y={y(points.at(-1).ca) + (points.at(-1).ca >= points.at(-1).c ? -13 : 24)} text-anchor="end">attendu</text>{/if}
-    {#if survol !== null}<line class="viseur" x1={x(p.t)} x2={x(p.t)} y1={HAUT - 14} y2={h - PIED} /><circle class="noeud" cx={x(p.t)} cy={y(p.ca)} r="3.5" />{/if}
-    <circle class="bout" r="5" cx={survol === null ? w - D : x(p.t)} cy={survol === null ? HAUT + c.current[N - 1] * (sol - HAUT) : y(p.c)} />
-    {#if D > 60}{#each noms as o (o.nom)}<text class="bout-nom" data-circuit={o.nom} x={w - D + 12} y={o.y}>{o.nom}</text>{/each}{/if}
-    {#each dates as d (d.nom + d.x)}<text class="date" x={d.x} y={h - 4}>{d.nom}</text>{/each}
-  </svg>
-  {#if !epure}<div class="ruban">
-    {#each blocs as b, k (b.debut)}
-      <button type="button" style:left="{b.x0}px" style:width="{b.x1 - b.x0 - (k < blocs.length - 1 ? 3 : 0)}px" style:--surface={teinte(b.s)}
-        aria-label="Voir seulement : {b.s.toLowerCase()}, du {jour(new Date(b.a))} au {jour(new Date(b.b))}" onclick={() => choisirSurface(b)}>{#if b.x1 - b.x0 > b.s.length * 8 + 20}{b.s.toLowerCase()}{/if}</button>
-    {/each}
-  </div>{/if}
+<div class="cadre" bind:clientWidth={W} bind:clientHeight={H}>
+  <canvas bind:this={cv} tabindex="0" aria-label="Courbe des gains. Flèches gauche et droite pour passer d'un pari à l'autre." onpointerdown={poser} onpointermove={bouger} onpointerup={lever} onpointercancel={quitter} onpointerleave={quitter} onkeydown={clavier}></canvas>
+  <p class="legende"><span class="g">Gains</span><span class="t">Attendu</span>{#if hasard}<span class="h">Part du hasard</span>{/if}{#if drawdown}<span class="d">Drawdown</span>{/if}</p>
 </div>
 
 <style>
-  .courbe { position: relative; height: 100%; min-height: 300px; }
-  svg { display: block; position: absolute; inset: 0; touch-action: pan-y; cursor: crosshair; outline-offset: 6px; border-radius: 4px; }
-  .repere { stroke: var(--trait); stroke-width: 1; opacity: 0.55; }
-  .zero { opacity: 1; stroke: var(--neutre); }
-  text { font: 400 14px/1 var(--texte); fill: var(--encre2); }
-  .echelle { fill: var(--encre3); }
-  .nom { fill: var(--encre2); }
-  .courbe { --trait-courbe: var(--vert); } .courbe[data-circuit='ATP'], .courbe[data-circuit='WTA'], .courbe[data-circuit='Doubles'] { --trait-courbe: var(--teinte); }
-  .gains { fill: none; stroke: var(--trait-courbe); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-  .attendu { fill: none; stroke: var(--encre2); stroke-width: 1.25; stroke-dasharray: 1 5; stroke-linecap: round; }
-  .plus { fill: var(--encre2); } .moins { fill: var(--perte); }
-  rect { opacity: 0.72; } .vise { opacity: 1; stroke: var(--encre); stroke-width: 1; paint-order: stroke; }
-  .axe { stroke: var(--neutre); }
-  .viseur { stroke: var(--encre); stroke-width: 1; }
-  .noeud { fill: var(--plan); stroke: var(--encre2); stroke-width: 1.5; }
-  .autre { fill: none; stroke: var(--teinte); stroke-width: 1.25; stroke-linecap: round; } .bout-nom { fill: var(--teinte); font-weight: 500; }
-  .bout { fill: var(--trait-courbe); stroke: var(--plan); stroke-width: 2; }
-  @media (max-width: 720px) { .gains { stroke-width: 1.5; } .autre { stroke-width: 1; } }
-  .traces { animation: tracer 1.3s cubic-bezier(0.4, 0, 0.1, 1) backwards; }
-  @keyframes tracer { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-  .ruban { position: absolute; left: 0; right: 0; bottom: 28px; height: 26px; }
-  /* Un filet de couleur, son nom dessous ; toute la hauteur repond au doigt. */
-  .ruban button { position: absolute; top: 0; height: 26px; min-width: 4px; padding: 7px 0 0; border: 0; background: linear-gradient(var(--surface), var(--surface)) top / 100% 2px no-repeat; color: var(--encre2); font-size: 14px; text-align: left; line-height: 18px; overflow: hidden; white-space: nowrap; transition: color 0.2s; }
-  .ruban button:hover { color: var(--encre); background-size: 100% 3px; }
+  .cadre { border: 1px solid var(--trait2); border-radius: 12px; position: relative; height: 420px; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: crosshair; }
+  .legende { position: absolute; top: 9px; right: 16px; display: flex; gap: 16px; font-size: 15px; pointer-events: none; } .legende span { display: flex; align-items: center; gap: 7px; } .legende span::before { content: ''; width: 20px; border-top: 2px solid var(--vert); } .legende .t::before { border-top: 1.5px dashed var(--encre); } .legende .d::before { border-color: var(--rouge); } .legende .h::before { border: 0; height: 11px; background: rgb(96 165 250 / 0.3); border-radius: 2px; }
+  @media (max-width: 900px) { .cadre { height: 330px; } .legende { gap: 11px; font-size: 14px; } }
 </style>

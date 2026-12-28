@@ -5,10 +5,12 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import logging
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -18,12 +20,14 @@ from web.serveur import acces
 # AVANT les donnees : sur la vraie base, on s'arrete sans avoir rien ouvert.
 acces.verifier_le_mode()
 
-from web.serveur.accueil import accueil  # noqa: E402
+from web.serveur import donnees  # noqa: E402
 
 logger = logging.getLogger(__name__)
 CLIENT = Path(__file__).resolve().parent.parent / "client" / "dist"
 
 app = FastAPI(title="TeNNet", docs_url=None, redoc_url=None, openapi_url=None)
+# Une saison de paris pese 200 Ko : quatre fois moins, compressee.
+app.add_middleware(GZipMiddleware, minimum_size=2000)
 
 
 @app.middleware("http")
@@ -74,15 +78,52 @@ def deconnexion(reponse: Response) -> dict:
     return {"connecte": False}
 
 
-@app.get("/api/accueil")
-def page_d_accueil(saison: str | None = None, unites: bool = False,
-                   s: dict = Depends(session)) -> dict:
+def lire(quoi: str, f, *args):
     try:
-        return accueil(s["compte"], saison, unites)
+        return f(*args)
     except Exception:
         # « Aucun pari » et « base injoignable » ne doivent pas se ressembler.
-        logger.exception("accueil illisible")
+        logger.exception("%s illisible", quoi)
         raise HTTPException(503, "Base de données injoignable. Réessaie dans un instant.") from None
+
+
+@app.get("/api/suivi")
+def suivi(s: dict = Depends(session)) -> dict:
+    return lire("suivi", donnees.suivi, s["compte"])
+
+
+@app.get("/api/paris")
+def paris(saison: str | None = Query(None, max_length=10), s: dict = Depends(session)) -> dict:
+    return lire("paris", donnees.paris, s["compte"], saison)
+
+
+@app.get("/api/fiche")
+def fiche(id: str = Query(max_length=64), tennet: str = Query("", max_length=32),
+          circuit: str = Query("", max_length=16), s: dict = Depends(session)) -> dict:
+    return lire("fiche", donnees.fiche, id, tennet, circuit)
+
+
+@app.get("/api/direct")
+def direct(s: dict = Depends(session)) -> dict:
+    return lire("direct", donnees.direct, s["compte"])
+
+
+@app.get("/api/direct/match")
+def direct_match(ids: str = Query(max_length=400), s: dict = Depends(session)) -> dict:
+    m = lire("match en direct", donnees.direct_match, s["compte"], ids)
+    if m is None:
+        raise HTTPException(404, "Ce match n'est plus publié.")
+    return m
+
+
+@app.get("/api/sante")
+def sante(s: dict = Depends(session)) -> dict:
+    return lire("sante", donnees.sante, s["compte"])
+
+
+@app.get("/api/couverture")
+def couverture(debut: dt.date, s: dict = Depends(session)) -> dict:
+    return lire("couverture", donnees.couverture, debut)
 
 
 @app.get("/api/{reste:path}")

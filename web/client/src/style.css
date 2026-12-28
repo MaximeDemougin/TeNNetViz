@@ -1,57 +1,48 @@
-@font-face { font-family: 'Outfit'; src: url('/polices/outfit-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: 'Outfit'; src: url('/polices/outfit-latin-ext.woff2') format('woff2'); font-weight: 100 900; font-display: swap;
-  unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
-@font-face { font-family: 'Urbanist'; src: url('/polices/urbanist-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: 'Urbanist'; src: url('/polices/urbanist-latin-ext.woff2') format('woff2'); font-weight: 100 900; font-display: swap;
-  unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
-@font-face { font-family: 'Nunito'; src: url('/polices/nunito-latin.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
-@font-face { font-family: 'Nunito'; src: url('/polices/nunito-latin-ext.woff2') format('woff2'); font-weight: 200 1000; font-display: swap;
+@font-face { font-family: 'Source Sans 3'; src: url('/polices/source-sans-3-latin.woff2') format('woff2'); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: 'Source Sans 3'; src: url('/polices/source-sans-3-latin-ext.woff2') format('woff2'); font-weight: 200 900; font-display: swap;
   unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
 
-/* Un fond neutre, et des couleurs qui DISENT quelque chose :
-   - bleu, rose, jaune : ATP, WTA, doubles, partout ou il y a un match ;
-   - vert et rouge : gagne et perdu, toujours avec leur signe.
-   Pour certains daltoniens, le bleu et le rose de nuit restent proches : le nom
-   du circuit est donc ecrit a cote, ou donne au survol dans l'affichage epure.
-   Les surfaces, elles, restent sourdes.
-   Et tout est FIN : rien au-dessus de 500 en graisse, ni de 2 px en trait. */
+/* Le langage du site d'origine : vert gagne, rouge perdu, ambre mise, bleu
+   attendu, violet grosse marge. Et vert, rose, violet pour ATP, WTA, doubles. */
 :root {
-  --police: 'Outfit';
-  --texte: var(--police), system-ui, sans-serif;
   color-scheme: dark;
-  --fond: #15161b; --plan: #1f2127; --creux: #2d3038; --trait: #3b3f49;
-  --encre: #f7f7f9; --encre2: #bfc3cc; --encre3: #9a9fab; --neutre: #757b88;
-  --vert: #2bdc9f; --perte: #ff6b5e;
-  --atp: #5b95ff; --wta: #ec6fd2; --doubles: #f5cb3a; --doubles-plein: #f5cb3a;
-  --dur: #7690bd; --terre: #c07c5f; --gazon: #86a35e;
-  --bouton: #2bdc9f; --sur-bouton: #06231c;
+  --vert: #32b296; --ambre: #fbbf24; --bleu: #60a5fa; --rouge: #f0605f; --violet: #c084fc;
+  --atp: #10b981; --wta: #f472b6; --dbl: #a78bfa; --dur: #3f7bdc; --terre: #c2621d; --gazon: #22a34f;
+  --fond: #0f1014; --menu: #15161c; --encre: #e6e8ec; --e2: #a6acb8; --e3: #868d9b; --trait: rgb(255 255 255 / 0.09); --trait2: rgb(255 255 255 / 0.17);
+  --carte: linear-gradient(180deg, rgb(30 33 40 / 0.9), rgb(20 22 28 / 0.9)); --leve: rgb(255 255 255 / 0.05);
 }
-:root[data-police='urbanist'] { --police: 'Urbanist'; } :root[data-police='nunito'] { --police: 'Nunito'; }
-@media (prefers-color-scheme: light) { :root:not([data-theme='nuit']) { color-scheme: light;
-  --fond: #f2f3f6; --plan: #ffffff; --creux: #e5e7ed; --trait: #d2d6de; --encre: #16171c; --encre2: #4b505c; --encre3: #5f6470;
-  --vert: #007a5c; --perte: #c4301f; --neutre: #8c929d; --atp: #1c62d0; --wta: #b0329f; --doubles: #856400; --doubles-plein: #f2c230; } }
-:root[data-theme='jour'] { color-scheme: light;
-  --fond: #f2f3f6; --plan: #ffffff; --creux: #e5e7ed; --trait: #d2d6de; --encre: #16171c; --encre2: #4b505c; --encre3: #5f6470;
-  --vert: #007a5c; --perte: #c4301f; --neutre: #8c929d; --atp: #1c62d0; --wta: #b0329f; --doubles: #856400; --doubles-plein: #f2c230; }
-/* La couleur d'un circuit se pose une fois sur l'element ; ses enfants s'en servent. */
-[data-circuit] { --teinte: var(--neutre); --plein: var(--neutre); }
-[data-circuit='ATP'] { --teinte: var(--atp); --plein: var(--atp); }
-[data-circuit='WTA'] { --teinte: var(--wta); --plein: var(--wta); }
-[data-circuit='Doubles'] { --teinte: var(--doubles); --plein: var(--doubles-plein); }
+.ATP { --c: var(--atp); } .WTA { --c: var(--wta); } .Doubles { --c: var(--dbl); }
+.v { color: var(--vert); } .r { color: var(--rouge); } .a { color: var(--ambre); } .b { color: var(--bleu); } .c { color: var(--c, var(--encre)); font-weight: 600; } .discret { color: var(--e2); }
 
-*, *::before, *::after { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--fond); color: var(--encre); font: 400 16px/1.4 var(--texte); -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: linear-gradient(180deg, #0e0f13, #131217) fixed var(--fond); color: var(--encre); font: 400 16px/1.4 'Source Sans 3', system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
 button, input, select { font: inherit; color: inherit; }
-button { cursor: pointer; }
-h1, h2, p, dl, dd, ul, ol { margin: 0; padding: 0; }
-ul, ol { list-style: none; }
-a { color: inherit; }
-:focus-visible { outline: 2px solid var(--encre); outline-offset: 3px; }
-h2 { font: 400 1.5rem/1.15 var(--texte); letter-spacing: -0.01em; }
-b { font-weight: 500; }
-.chiffre { font-weight: 400; line-height: 1.05; letter-spacing: -0.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.gain { color: var(--vert); }
-.perte { color: var(--perte); }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; } ul, ol { list-style: none; } a { color: inherit; }
+h1 { font-size: 34px; font-weight: 700; text-align: center; letter-spacing: -0.01em; line-height: 1.15; text-wrap: balance; }
+h2 { font-size: 23px; font-weight: 600; color: #d8dbe1; line-height: 1.25; } h3 { font-size: 17px; font-weight: 600; }
+b { font-weight: 600; } small { font-size: 0.94em; color: var(--e2); }
+:focus-visible { outline: 2px solid var(--vert); outline-offset: 2px; border-radius: 4px; }
 .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; } .page > * { min-width: 0; }
+.entete { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; margin-bottom: 14px; }
+.ligne { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; }
+.boite { border: 1px solid var(--trait); border-radius: 12px; background: var(--carte); padding: 16px 18px; }
+.deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } .quatre { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.phrase { color: var(--e2); max-width: 78ch; } .phrase b { color: var(--encre); }
+.vide { color: var(--e2); padding: 14px 0; }
+.bt { min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--trait2); display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: rgb(255 255 255 / 0.03); white-space: nowrap; text-decoration: none; }
+.bt:hover { border-color: var(--vert); color: #8be3cf; }
+.puces { display: flex; flex-wrap: wrap; gap: 5px; }
+.puces button { min-height: 30px; padding: 0 11px; border-radius: 7px; font-size: 15px; color: var(--e2); border: 1px solid var(--trait); white-space: nowrap; }
+.puces button:hover { border-color: var(--vert); color: var(--encre); }
+.puces button[aria-pressed='true'], .puces button[aria-checked='true'] { background: rgb(50 178 150 / 0.18); color: #8be3cf; border-color: rgb(50 178 150 / 0.45); }
+select, .champ { height: 36px; border-radius: 8px; border: 1px solid var(--trait2); background: #22252d; padding: 0 10px; } .champ::placeholder { color: var(--e3); } input[type='range'] { accent-color: var(--vert); }
+@media (max-width: 1240px) { .quatre { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+  h1 { font-size: 26px; } h2 { font-size: 21px; } .page { gap: 28px; } .quatre { gap: 10px; } .deux { grid-template-columns: minmax(0, 1fr); }
+  .bt, select, .champ { min-height: 42px; height: 42px; } .puces button { min-height: 40px; padding: 0 14px; } .boite { padding: 14px; }
+  /* 16 px au moins : en dessous, iOS zoome sur le champ qu'on touche. */
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
