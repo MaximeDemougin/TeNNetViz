@@ -7,7 +7,7 @@
   import { survol } from '../lib/bulle.svelte.js';
   import { creux, glissant, suites } from '../lib/calculs.js';
   import { argent, etat } from '../lib/etat.svelte.js';
-  import { MOIS, date, jourDe, nombre, pourcent } from '../lib/format.js';
+  import { MOIS, date, jourDe, nombre, pluriel, pourcent } from '../lib/format.js';
   let fenetre = $state(50);
   const d = $derived(etat.retenus), c = $derived(creux(d)), S = $derived(suites(d)), J = (t) => date(jourDe(t));
   const longue = (g) => S.filter((s) => s.gagnee === g).reduce((a, s) => (!a || s.longueur > a.longueur ? s : a), null), perdue = $derived(longue(false)), gagnee = $derived(longue(true));
@@ -22,7 +22,7 @@
   <Tete titre="Bankroll et risque" />
   {#if !d.length}<div class="ct vide2">Aucun pari avec ces filtres.</div>
   {:else}
-  <Faits faits={[{ avant: 'pire baisse', v: c.fond ? argent(c.pire) : 'aucune', ton: c.fond ? 'r' : '', dit: c.fond ? { titre: `Du ${J(c.debut)} au ${J(c.fond)}`, sous: c.retour ? `effacée le ${J(c.retour)}` : 'pas encore effacée' } : null }, c.actuel < 0 ? { v: argent(c.actuel), t: `sous le sommet${!etat.unites && etat.suivi.bankroll ? `, ${nombre((-c.actuel / etat.suivi.bankroll) * 100, 1)} % de la bankroll` : ''}`, ton: 'a' } : { v: 'Au plus haut', t: 'en ce moment', ton: 'v' }, perdue && { avant: 'au pire', v: nombre(perdue.longueur), t: `${perdue.longueur > 1 ? 'perdus' : 'perdu'} d’affilée`, dit: { titre: `Jusqu’au ${J(perdue.fin)}` } }, gagnee && { avant: 'au mieux', v: nombre(gagnee.longueur), t: `${gagnee.longueur > 1 ? 'gagnés' : 'gagné'} d’affilée`, dit: { titre: `Jusqu’au ${J(gagnee.fin)}` } }]} />
+  <Faits faits={[{ nom: 'Pire baisse', v: c.fond ? argent(c.pire) : 'aucune', ton: c.fond ? 'r' : '', dit: c.fond ? { titre: `Du ${J(c.debut)} au ${J(c.fond)}` } : null }, c.actuel < 0 && { nom: 'Sous le sommet', v: argent(c.actuel), ton: 'r', dit: !etat.unites && etat.suivi.bankroll ? { titre: `${nombre((-c.actuel / etat.suivi.bankroll) * 100, 1)} % de la bankroll` } : null }, perdue && { nom: 'Pire série', v: pluriel(perdue.longueur, 'perdu'), dit: { titre: `Jusqu’au ${J(perdue.fin)}`, lignes: gagnee ? [['Meilleure', pluriel(gagnee.longueur, 'gagné')]] : [] } }]} />
   <div class="ct"><header><h2>Distance au dernier sommet</h2>{#if c.fond}<p class="discret">{c.retour ? `pire baisse effacée le ${J(c.retour)}` : 'pire baisse pas encore effacée'}</p>{/if}</header><div class="gr"><Graphe nom="Baisse depuis le dernier sommet" hauteur={240} ecrireY={(v) => argent(v, false, 0)} y1={0} series={[{ nom: 'Baisse', points: forme, couleur: '#f36968', large: 2, aire: true }]} reperesX={mois} lire={(x) => { let i = d.findIndex((o) => o.jour >= x); if (i < 0) i = d.length - 1; return { x: d[i].jour, texte: `${date(d[i].jour)} : ${argent(c.serie[i])}` }; }} /></div></div>
   <div class="duo2">
     <div class="ct"><header><h2>Longueur des séries</h2><p class="lg"><i class="v1"></i>gagnées<i class="r1"></i>perdues</p></header><div class="dans tab">{#each longueurs as l (l.n)}<p class="se" {@attach survol(() => ({ titre: `${l.n} de suite`, lignes: [['Gagnés', `${l.g} fois`, 'v'], ['Perdus', `${l.p} fois`, 'r']] }), null, null, 'dessus')}><b>{l.n}</b><span><i style:width="{(l.g / plus) * 100}%"></i></span><span><i class="p1" style:width="{(l.p / plus) * 100}%"></i></span></p>{/each}</div></div>

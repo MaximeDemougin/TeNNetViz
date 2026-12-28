@@ -1,17 +1,15 @@
 <script>
-  // Ce que la page a a dire, en une ligne : quelques chiffres, chacun avec son mot.
-  // faits : { v, t, avant?, ton?, clic?, dit? } ; `clic` montre de quoi l'on parle.
+  // Trois chiffres au plus, sur une ligne : le nom, puis la valeur, toujours dans
+  // cet ordre. Le reste se dit au survol, ou n'a pas sa place ici.
+  // faits : { nom, v, ton?, clic?, dit? } ; `clic` montre de quoi l'on parle.
   import { survol } from '../lib/bulle.svelte.js';
-  let { faits, petit = false } = $props();
-  const L = $derived(faits.filter(Boolean));
+  let { faits } = $props();
+  const L = $derived(faits.filter(Boolean).slice(0, 3));
 </script>
 
-{#snippet un(f)}{#if f.avant}<span>{f.avant[0].toUpperCase() + f.avant.slice(1)}</span>{/if}<b class={f.ton}>{f.v}</b>{#if f.t}<span>{f.t}</span>{/if}{/snippet}
-
-<div class={['faits', 'tab', { petit }]}>{#each L as f, i (i)}{#if f.clic}<button type="button" onclick={f.clic} {@attach survol(() => f.dit ?? null, null, null, 'dessus')}>{@render un(f)}</button>{:else}<p {@attach survol(() => f.dit ?? null, null, null, 'dessus')}>{@render un(f)}</p>{/if}{/each}</div>
+{#if L.length}<div class="faits tab">{#each L as f (f.nom)}<svelte:element this={f.clic ? 'button' : 'p'} type={f.clic ? 'button' : undefined} role={f.clic ? 'button' : undefined} onclick={f.clic} {@attach survol(() => f.dit ?? null, null, null, 'dessus')}><span>{f.nom}</span><b class={f.ton}>{f.v}</b></svelte:element>{/each}</div>{/if}
 
 <style>
-  .faits { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 34px; margin: -8px 0 6px; color: var(--e2); } p, button { display: inline-flex; align-items: baseline; gap: 7px; white-space: nowrap; min-height: 32px; align-content: center; transition: color 0.2s; } b { font-size: 20px; letter-spacing: -0.015em; }
-  button { background: rgb(255 255 255 / 0.05); border-radius: 99px; padding: 0 15px; margin: -2px -16px -2px 0; min-height: 36px; align-items: center; transition: background 0.2s, color 0.2s; } button:hover { color: var(--encre); background: var(--leve2); } .petit { margin: 0; gap: 4px 24px; } .petit b { font-size: 17px; }
-  @media (max-width: 900px) { .faits { gap: 0 20px; margin: 0; } p, button { white-space: normal; flex-wrap: wrap; column-gap: 7px; } p { min-height: 29px; } b { font-size: 18px; } button { min-height: 44px; margin: 4px -10px 4px 0; } .petit { gap: 0 16px; } .petit b { font-size: 16px; } }
+  .faits { display: flex; gap: 32px; margin: -10px 0 4px; } p, button { display: flex; align-items: baseline; gap: 9px; min-height: 34px; align-items: center; white-space: nowrap; } span { color: var(--e2); transition: color 0.2s; } b { font-size: 18px; letter-spacing: -0.01em; } button:hover span { color: var(--encre); text-decoration: underline; text-underline-offset: 5px; }
+  @media (max-width: 900px) { .faits { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 0 0 4px; } p, button { display: grid; justify-items: start; gap: 0; min-height: 48px; align-content: center; } span { font-size: 15px; } }
 </style>

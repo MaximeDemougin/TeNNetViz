@@ -92,11 +92,6 @@ export function regrouper(d, dimension) {
 }
 /** Les groupes d'un pari pas encore regle : de quoi lui appliquer les memes filtres. */
 export const groupes = (o) => ({ Compétition: o.circuit, 'Type de tournoi': o.niveau, Surface: o.surface, Tour: o.tour, Cote: tranche(o.cote, TRANCHES_COTE), Marge: tranche(o.marge, TRANCHES_MARGE), Joueur: o.joueur });
-/** Des barres regulieres : par mois, sinon par semaine, sinon par jour. */
-export function tranches(d, max = 14) {
-  const n = (k) => new Set(d.map((o) => o.g[k])).size, dimension = n('Mois') > 3 && n('Mois') <= max * 2 ? 'Mois' : n('Semaine') > 3 ? 'Semaine' : 'Jour';
-  return regrouper(d, dimension).reverse();
-}
 /** Ce qui sort du hasard, toutes categories confondues -- et combien le hasard
     seul en ferait sortir : une liste de trouvailles sans ce chiffre ment. */
 export function trouvailles(d) {

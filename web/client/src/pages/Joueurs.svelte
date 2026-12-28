@@ -29,10 +29,10 @@
   <Tete titre="Joueurs" />
   {#if !J.length}<div class="ct vide2">Aucun pari avec ces filtres.</div>
   {:else}
-  <Faits faits={[{ v: nombre(J.length), t: J.length > 1 ? 'joueurs' : 'joueur', dit: { titre: `${nombre(J.filter((x) => x.paris === 1).length)} avec un seul pari` } }, { v: nombre(positifs), t: 'dans le vert' }, haut.gain > 0 && { avant: 'le meilleur', v: argent(haut.gain), t: haut.nom, ton: 'v', clic: () => (voulu = haut.nom) }, bas.gain < 0 && { avant: 'le pire', v: argent(bas.gain), t: bas.nom, ton: 'r', clic: () => (voulu = bas.nom) }]} />
+  <Faits faits={[{ nom: 'Dans le vert', v: `${nombre((positifs / J.length) * 100)} %`, dit: { titre: `${nombre(positifs)} sur ${nombre(J.length)} joueurs` } }, haut.gain > 0 && { nom: 'Meilleur', v: argent(haut.gain), ton: 'v', clic: () => (voulu = haut.nom), dit: { titre: haut.nom } }, bas.gain < 0 && { nom: 'Pire', v: argent(bas.gain), ton: 'r', clic: () => (voulu = bas.nom), dit: { titre: bas.nom } }]} />
   <div class="avec"><div>
       <div class="ct"><header><h2>ROI selon le nombre de paris</h2><p class="discret">entre les tirets, le hasard suffit</p></header><Bulles joueurs={J} paris={etat.retenus} choisi={j?.nom} choisir={(x) => (voulu = x.nom)} /></div>
-      <div class="ct"><header><h2>Tous les joueurs</h2><input class="champ" type="search" placeholder="Chercher" aria-label="Chercher un joueur" bind:value={q} /></header>
+      <div class="ct"><header><h2>Tous les joueurs<small>{nombre(J.length)}</small></h2><input class="champ" type="search" placeholder="Chercher" aria-label="Chercher un joueur" bind:value={q} /></header>
         <Table {colonnes} lignes={V} cle={(x) => x.nom} {dessin} bind:tri nom="joueurs" titre="Joueurs" clic={(x) => (voulu = x.nom)} choisi={(x) => large.current && x === j} teinter={(x) => x.circuit} pas={20} vide="Aucun joueur de ce nom." /></div>
     </div>{#if large.current && j}<aside class="ct panneau" aria-label="Le joueur choisi">{@render fiche()}</aside>{/if}</div>
   {/if}

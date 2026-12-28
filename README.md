@@ -75,8 +75,8 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
   « + » de l'en-tête l'ouvre. Rien sous 15 px, et un nombre de textes plafonné par page :
   `test_une_page_reste_LISIBLE` le vérifie.
 - « Paris en cours » et « Matchs à venir » sont en cartes (`Billet.svelte`), à l'ossature du
-  site d'origine. Les quatre cartes de chiffres ne sont que sur le Dashboard ; les autres
-  pages ont une ligne sous le titre (`Faits.svelte`). Police : Figtree (OFL).
+  site d'origine. Les quatre cartes de chiffres ne sont que sur le Dashboard ; ailleurs,
+  trois chiffres au plus, sur une ligne (`Faits.svelte`). Police : Figtree (OFL).
 - « Masquer les euros » les retire de l'**écran**, pas de la réponse du serveur :
   c'est fait pour montrer son site, pas pour donner un accès à quelqu'un.
 - Non repris : la page « Exploration » (PyGWalker), remplacée par le tableau croisé et
