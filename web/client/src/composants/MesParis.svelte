@@ -7,22 +7,15 @@
   import { etat, precis, ramener } from '../lib/etat.svelte.js';
   import { cote, date, heure, instant, jourDe, pourcent, ton, uniques } from '../lib/format.js';
   import { ouvrir } from '../lib/mouvement.js';
+  import { TERRAIN, enDirect, sets } from '../lib/paris.js';
   let { vise = $bindable(null) } = $props();
-  const TERRAIN = { Dur: '#4a78e8', 'Terre battue': '#e0813c', Gazon: '#4fae5b' };
   // Au telephone la liste n'a pas son propre ascenseur : elle s'arrete a la veille,
   // sinon on n'atteindrait jamais ce qui vient dessous.
   const etroit = matchMedia('(max-width: 900px)').matches, PAS = etroit ? 1 : 6;
   let voulu = $state(null), vue = $state(''), touche = $state.raw(null), combien = $state(PAS), cadre = $state();
 
   const auj = $derived(jourDe(etat.maintenant)), finis = $derived(etat.retenus);
-  const P = $derived(etat.enCours ? uniques(etat.suivi.en_cours, (p) => `e${p.id}${p.joueur}`).filter((p) => { const g = situer(p); return Object.entries(etat.f.filtres).every(([k, l]) => l.includes(g[k])); }).map((p) => ({ ...p, t: instant(p.quand), jour: jourDe(instant(p.quand)), score: p.commence ? enDirect(p) : null })) : []);
-  /** Le match en cours qui porte ce pari, s'il est suivi en direct. */
-  function enDirect(p) {
-    const m = etat.direct?.en_cours.find((d) => d.joueurs.some((j) => j.nom === p.joueur) && d.joueurs.some((j) => j.nom === p.adverse));
-    if (!m) return null;
-    const l = m.joueurs.filter((j) => j.cash_out !== null && j.cash_out !== undefined);
-    return { set: Math.max(1, m.joueurs[0].jeux.length), joueurs: [...m.joueurs].sort((a, b) => (b.nom === p.joueur) - (a.nom === p.joueur)), sortie: l.length ? l.reduce((a, j) => a + j.cash_out, 0) : null };
-  }
+  const P = $derived(etat.enCours ? uniques(etat.suivi.en_cours, (p) => `e${p.id}${p.joueur}`).filter((p) => { const g = situer(p); return Object.entries(etat.f.filtres).every(([k, l]) => l.includes(g[k])); }).map((p) => ({ ...p, t: instant(p.quand), jour: jourDe(instant(p.quand)), score: p.commence ? enDirect(etat.direct, p) : null })) : []);
   const directs = $derived(P.filter((p) => p.commence)), avenir = $derived(P.filter((p) => !p.commence)), parJour = $derived.by(() => { const M = new Map(); for (const o of finis) { const l = M.get(o.jour); if (l) l.unshift(o); else M.set(o.jour, [o]); } return M; });
   const jours = $derived([...new Set([...parJour.keys(), ...avenir.map((p) => p.jour).filter((j) => !Number.isNaN(j)), ...(etat.enCours ? [auj] : [])])].sort((a, b) => a - b)), jour = $derived(jours.includes(voulu) ? voulu : etat.enCours ? auj : jours.at(-1)), rang = $derived(jours.indexOf(jour));
   const nomJour = (j) => (etat.enCours && j - auj === 0 ? 'Aujourd’hui' : etat.enCours && auj - j === 1 ? 'Hier' : etat.enCours && j - auj === 1 ? 'Demain' : date(j, etat.saison === 'Toutes'));
@@ -37,13 +30,6 @@
   function aller(n) { voulu = jours[rang + n]; vue = ''; combien = PAS; cadre.scrollTop = 0; }
   $effect(() => { if (!vise) return; voulu = vise.jour; vue = ''; combien = PAS; touche = `r${vise.rang}`; vise = null; requestAnimationFrame(() => { const r = cadre.querySelector('[aria-expanded=true]'); r?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); r?.focus({ preventScroll: true }); }); });
   $effect(() => { etat.saison; voulu = null; touche = null; vue = ''; });
-
-  /** Les sets, le vainqueur en tete. Un score abandonne reste ecrit tel quel. */
-  function sets(o) {
-    const S = (o.score ?? '').split(/\s+/).map((x) => /^(\d+)-(\d+)/.exec(x)?.slice(1).map(Number));
-    if (!S.length || S.some((x) => !x)) return null;
-    return S.filter(([a, b]) => a > b).length * 2 >= S.length ? S : S.map(([a, b]) => [b, a]);
-  }
 </script>
 
 {#snippet tournoi(l)}<div class="tour {l[0].circuit}"><span class="tr"><Icone nom="coupe" taille={18} trait={1.5} /></span><div><b>{l[0].tournoi}</b><small style:--s={TERRAIN[l[0].surface] ?? 'var(--e3)'}>{[l[0].circuit, l[0].surface].filter(Boolean).join(', ')}</small></div></div>{#each l as p (p.cle)}{@render attente(p)}{/each}{/snippet}

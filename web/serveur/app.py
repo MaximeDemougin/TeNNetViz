@@ -126,6 +126,21 @@ def couverture(debut: dt.date, s: dict = Depends(session)) -> dict:
     return lire("couverture", donnees.couverture, debut)
 
 
+@app.get("/api/cotes")
+def cotes(s: dict = Depends(session)) -> dict:
+    return lire("cotes", donnees.cotes)
+
+
+@app.get("/api/collecte")
+def collecte(s: dict = Depends(session)) -> dict:
+    return lire("collecte", donnees.collecte)
+
+
+@app.get("/api/collecte/match")
+def match_collecte(ids: str = Query(max_length=400), s: dict = Depends(session)) -> dict:
+    return lire("match collecte", donnees.match_collecte, ids)
+
+
 @app.get("/api/{reste:path}")
 def inconnue(reste: str) -> JSONResponse:
     return JSONResponse({"detail": "Adresse inconnue."}, status_code=404)

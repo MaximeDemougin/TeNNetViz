@@ -24,6 +24,7 @@ import data
 import live_data
 import paris_live
 from calculs import preparer, ruban_des_surfaces
+from carnet import AVANTAGE_MIN as LAY_MIN, NIVEAUX, preparer as preparer_le_carnet
 from demo import active as demo_active
 from liste_dense import lignes, mouvements_de_prix
 from occasions import AVANTAGE_MIN, preparer as preparer_les_matchs
@@ -364,3 +365,78 @@ def couverture(debut: dt.date) -> dict:
         "joueurs": [] if df is None or df.empty else [
             {"joueur": texte(r["player"]), "circuit": circuit(r["compet"]), "matchs": int(r["total_matches"]),
              "trouves": int(r["found_matches"])} for r in df.to_dict("records")]}
+
+
+# ── Le carnet OrbitX ──────────────────────────────────────────────────
+
+ORBITX = "https://www.orbitxch.com/customer/sport/2/market/{}"
+
+
+def cotes() -> dict:
+    """Les trois meilleurs prix de chaque cote, et ce que vaut un lay."""
+    m = pd.Timestamp(now_paris())
+    brut = data.load_ws_odds_monitor()
+    t = pd.DataFrame() if brut is None or brut.empty else preparer_le_carnet(brut, m).sort_values(
+        "tourney_date", kind="stable", na_position="last")
+
+    def camp(r, c, nom, juste):
+        def prix(sens):
+            return [[nombre(r.get(f"{c}_{sens}{n}")), nombre(r.get(f"{c}_{sens}{n}_size"), 0)] for n in NIVEAUX]
+        return {"nom": texte(r[nom]), "juste": nombre(r[juste]), "back": prix("back"), "lay": prix("lay"),
+                "avantage": nombre(r[f"{c}_av"]), "ok": bool(r[f"{c}_occasion"])}
+
+    return {"minimum": LAY_MIN, "maintenant": m.strftime("%Y-%m-%dT%H:%M:%S"), "marches": [{
+        "id": texte(r["ID_MATCH"]), "marche": texte(r.get("ID_MARKET")),
+        "lien": None if demo_active() or not texte(r.get("ID_MARKET")) else ORBITX.format(
+            quote(texte(r["ID_MARKET"]), safe="")),
+        "quand": instant(r["tourney_date"]), "commence": bool(r["commence"]), "circuit": circuit(r["compet"]),
+        "tournoi": texte(r["tourney_name"]), "maj": None if pd.isna(r["updated_at"]) else
+        r["updated_at"].strftime("%Y-%m-%dT%H:%M:%S"), "releves": int(nombre(r.get("n_updates"), 0) or 0),
+        "a": camp(r, "home", "winner_name", "pred_w_used"),
+        "b": camp(r, "away", "loser_name", "pred_l_used")} for r in t.to_dict("records")]}
+
+
+# ── La collecte du direct ─────────────────────────────────────────────
+
+
+def collecte() -> dict:
+    """Le bilan de chaque nuit, juge par SES seuils, et les matchs collectes.
+
+    Aucun indicateur n'est recalcule ici : deux calculs finiraient par differer.
+    Une journee sans mesure reste « sans mesure », jamais 0 %."""
+    bilan = live_data.charger_bilan_qa()
+    juge = pd.DataFrame() if bilan is None or bilan.empty else live_data.bilan_juge(bilan)
+    if len(juge):
+        juge = juge.sort_values("day", ascending=False, kind="stable", na_position="last")
+    passes = live_data.charger_matchs_passes()
+    par_match: dict[str, dict] = {}
+    for r in ([] if passes is None or passes.empty else passes.sort_values(
+            ["day", "start_ts"], ascending=False, kind="stable", na_position="last").to_dict("records")):
+        # Une rencontre a une ligne par journee, et parfois deux identifiants.
+        cle = texte(r.get("match_id")) or texte(r["event_id"])
+        m = par_match.setdefault(cle, {
+            "ids": [], "jour": texte(r.get("day"))[:10], "quand": _heure(r.get("start_ts")),
+            "a": texte(r.get("participant1")), "b": texte(r.get("participant2")),
+            "circuit": circuit(r.get("tour_type")), "tournoi": texte(r.get("league")), "apparie": False})
+        if texte(r["event_id"]) not in m["ids"]:
+            m["ids"].append(texte(r["event_id"]))
+        m["apparie"] |= bool((nombre(r.get("matched")) or 0) == 1)
+    return propre({
+        "indicateurs": [{"cle": k, "nom": i.libelle, "sur": i.denominateur, "seuil": i.seuil, "sens": i.sens}
+                        for k, i in live_data.INDICATEURS_QA.items()],
+        "jours": [{"jour": texte(r.get("day"))[:10], "marches": r.get("n_markets"), "appels": r.get("api_calls"),
+                   "inversions": r.get("n_inversions"),
+                   **{k: {"valeur": r.get(k), "verdict": r[f"verdict_{k}"]} for k in live_data.INDICATEURS_QA}}
+                  for r in juge.to_dict("records")],
+        "matchs": [{**m, "ids": ",".join(m["ids"])} for m in par_match.values()]})
+
+
+def match_collecte(idents: str) -> dict:
+    """Un match passe : son dernier score, et ses cotes si la base les a gardees."""
+    points_, serie = live_data.charger_points(idents), live_data.charger_serie(idents)
+    n = 0 if points_ is None else len(points_)
+    dernier = points_.iloc[-1] if n else None
+    vues = [] if serie is None or serie.empty else serie.to_dict("records")
+    garde = ("score", "points", "back_odds_a", "lay_odds_a", "back_odds_b", "lay_odds_b")
+    return propre({"releves": n, "score": None if dernier is None else dernier.get("score"),
+                   "serie": [{"t": _heure(r["ts"]), **{c: r.get(c) for c in garde}} for r in vues]})

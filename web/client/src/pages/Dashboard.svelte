@@ -31,7 +31,7 @@
 </div>
 
 <style>
-  .tout { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); } .k4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } .bas { display: grid; grid-template-columns: minmax(0, 1fr) 388px; gap: 14px; } .gauche { display: grid; gap: 14px; align-content: start; grid-template-columns: minmax(0, 1fr); } .duo { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
-  @media (max-width: 1240px) { .bas { grid-template-columns: minmax(0, 1fr) 350px; } } @media (max-width: 1100px) { .k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bas { grid-template-columns: minmax(0, 1fr); } .gauche { display: contents; } .bas > :global(.liste) { order: 1; } .gauche > :global(.ct:nth-child(2)), .duo { order: 2; } }
-  @media (max-width: 900px) { .tout, .k4, .bas, .duo { gap: 10px; } } @media (max-width: 600px) { .duo { grid-template-columns: minmax(0, 1fr); } }
+  .bas { display: grid; grid-template-columns: minmax(0, 1fr) 388px; gap: 14px; } .gauche { display: grid; gap: 14px; align-content: start; grid-template-columns: minmax(0, 1fr); } .duo { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
+  @media (max-width: 1240px) { .bas { grid-template-columns: minmax(0, 1fr) 350px; } } @media (max-width: 1100px) { .bas { grid-template-columns: minmax(0, 1fr); } .gauche { display: contents; } .bas > :global(.liste) { order: 1; } .gauche > :global(.ct:nth-child(2)), .duo { order: 2; } }
+  @media (max-width: 900px) { .bas, .duo { gap: 10px; } } @media (max-width: 600px) { .duo { grid-template-columns: minmax(0, 1fr); } }
 </style>

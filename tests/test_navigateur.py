@@ -143,6 +143,10 @@ class _Navigateur:
             [CHROME, "--headless=new", "--disable-gpu", "--no-sandbox",
              f"--remote-debugging-port={port}", "--window-size=1400,900",
              f"--user-data-dir=/tmp/chrome-test-{port}",
+             # Par moments, plus aucun geste n'arrivait a la page. Cause probable, pas
+             # prouvee : la boite « mot de passe compromis » que Chrome ouvre pour
+             # « demo » quand Google repond. On coupe la question.
+             "--enable-automation", "--disable-features=PasswordLeakDetection",
              "--remote-allow-origins=*", "about:blank"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         cibles = None

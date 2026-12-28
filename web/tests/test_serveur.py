@@ -33,7 +33,8 @@ def connecte(client):
     return client
 
 
-ADRESSES = ["suivi", "paris", "fiche?id=x", "direct", "direct/match?ids=1", "sante", "couverture?debut=2026-01-01"]
+ADRESSES = ["suivi", "paris", "fiche?id=x", "direct", "direct/match?ids=1", "sante", "couverture?debut=2026-01-01",
+            "cotes", "collecte", "collecte/match?ids=1"]
 
 
 def test_streamlit_n_est_JAMAIS_charge(connecte):
@@ -144,8 +145,48 @@ def test_la_position_du_direct_est_celle_de_la_liste(connecte):
             assert (p[cote]["mise"] if cote in p else None) == j["engage"]
 
 
+def test_le_carnet_juge_un_lay_comme_le_ROBOT(connecte):
+    from carnet import avantage_du_lay, preparer as preparer_le_carnet
+    r = connecte.get("/api/cotes").json()
+    t = preparer_le_carnet(data.load_ws_odds_monitor(), pd.Timestamp(r["maintenant"]))
+    assert len(r["marches"]) == len(t) > 0
+    assert sum(m["a"]["ok"] + m["b"]["ok"] for m in r["marches"]) == int(t["home_occasion"].sum() + t["away_occasion"].sum())
+    for m in r["marches"]:
+        for moi, lui in ((m["a"], m["b"]), (m["b"], m["a"])):
+            assert len(moi["back"]) == len(moi["lay"]) == 3
+            # Layer un joueur, c'est parier sur l'AUTRE : sa cote juste compte, pas celle du joueur.
+            prix = min(p for p, _ in moi["lay"] if p)
+            assert moi["avantage"] == pytest.approx(avantage_du_lay(prix, lui["juste"]), abs=1e-3)
+
+
+def test_la_collecte_garde_ses_seuils_et_ses_trous(connecte, monkeypatch):
+    import live_data
+    r = connecte.get("/api/collecte").json()
+    assert [i["cle"] for i in r["indicateurs"]] == list(live_data.INDICATEURS_QA)
+    assert [j["jour"] for j in r["jours"]] == sorted((j["jour"] for j in r["jours"]), reverse=True)
+    vrai = live_data.charger_bilan_qa()
+    vrai.loc[vrai.index[-1], "match_rate"] = float("nan")
+    monkeypatch.setattr(live_data, "charger_bilan_qa", lambda: vrai)
+    j = connecte.get("/api/collecte").json()["jours"][0]
+    assert j["match_rate"] == {"valeur": None, "verdict": "sans_mesure"}, "pas de mesure n'est pas 0 %"
+
+
+def test_une_rencontre_a_deux_identifiants_n_en_fait_qu_une(connecte, monkeypatch):
+    import live_data
+    p = live_data.charger_matchs_passes()
+    double = p.iloc[[0]].assign(event_id="42", matched=0)
+    monkeypatch.setattr(live_data, "charger_matchs_passes", lambda: pd.concat([p, double], ignore_index=True))
+    m = connecte.get("/api/collecte").json()["matchs"]
+    assert len(m) == p["match_id"].nunique()
+    vu = next(x for x in m if "42" in x["ids"].split(","))
+    assert str(p.iloc[0]["event_id"]) in vu["ids"] and vu["apparie"] == bool(int(p.iloc[0]["matched"]))
+    d = connecte.get("/api/collecte/match", params={"ids": vu["ids"]}).json()
+    assert set(d) == {"releves", "score", "serie"}
+
+
 @pytest.mark.parametrize("adresse,cible", [("paris", "_prepare_bets_data_cached"), ("suivi", "_prepare_bets_data_cached"),
-                                           ("couverture?debut=2026-01-01", "load_players_betfair_coverage")])
+                                           ("couverture?debut=2026-01-01", "load_players_betfair_coverage"),
+                                           ("cotes", "load_ws_odds_monitor")])
 def test_base_injoignable_se_DIT(connecte, monkeypatch, adresse, cible):
     def panne(*a, **k):
         raise ConnectionError("base")

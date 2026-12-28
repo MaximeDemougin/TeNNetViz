@@ -47,7 +47,7 @@
   <Connexion />
 {:else if etat.acces !== 'attente'}
   {#if etat.acces === 'dedans'}<Menu />{/if}
-  <main class={{ large: etat.page === 'dashboard', seule: etat.acces === 'panne' }}><div>
+  <main class={{ large: true, seule: etat.acces === 'panne' }}><div>
     {#if etat.panne}<p class="panne" role="alert">{etat.panne}<button type="button" class="bt" onclick={reessayer}>Réessayer</button></p>{/if}
     {#if etat.acces === 'dedans'}<Page />{#if etat.demo}<p class="demo">Joueurs, cotes et montants inventés</p>{/if}{/if}
   </div></main>

@@ -157,8 +157,26 @@ export function notes(t) {
   const ecarts = t.map((x) => (x.k - x.y) ** 2 - (x.p - x.y) ** 2), m = ecarts.reduce((a, b) => a + b, 0) / n;
   const disp = n > 1 ? Math.sqrt(ecarts.reduce((a, e) => a + (e - m) ** 2, 0) / (n - 1)) / Math.sqrt(n) : 0, z = disp > 0 ? m / disp : 0;
   const za = (observe - annonce) / Math.max(Math.sqrt(moy((x) => x.p * (1 - x.p)) / n), 1e-9);
-  return { paris: n, annonce: annonce * 100, observe: observe * 100, brier: moy((x) => (x.p - x.y) ** 2), brierMarche: moy((x) => (x.k - x.y) ** 2),
+  // En dessous de zero ou au-dessus d'un, un logarithme s'envole : on borne, comme Python.
+  const b = (p) => Math.min(1 - 1e-9, Math.max(1e-9, p)), perte = (k) => -moy((x) => (x.y ? Math.log(b(x[k])) : Math.log(1 - b(x[k]))));
+  // Huit tranches de MEME largeur, comme `notes_du_modele` : pas celles du graphique.
+  const bacs = Array.from({ length: 8 }, () => [0, 0, 0]); for (const x of t) { const k = bacs[Math.min(7, Math.max(0, Math.floor(x.p * 8)))]; k[0]++; k[1] += x.p; k[2] += x.y; }
+  const ece = bacs.reduce((a, [m, p, y]) => (m ? a + (m / n) * Math.abs(y / m - p / m) : a), 0);
+  return { paris: n, logloss: perte('p'), loglossMarche: perte('k'), ece: ece * 100, annonce: annonce * 100, observe: observe * 100, brier: moy((x) => (x.p - x.y) ** 2), brierMarche: moy((x) => (x.k - x.y) ** 2),
     marche: z > Z90 ? 'mieux' : z < -Z90 ? 'moins bien' : 'egal', juste: Math.abs(za) < Z90 };
+}
+
+// ── Croiser, glisser ──────────────────────────────────────────────────
+/** Deux decoupages a la fois : une case par couple, avec ses paris. */
+export function croiser(d, lignes, colonnes) {
+  const L = regrouper(d, lignes), C = regrouper(d, colonnes).map(({ liste, ...c }) => c);
+  return { colonnes: C, lignes: L.map(({ liste, ...l }) => { const G = new Map(regrouper(liste, colonnes).map((g) => [g.nom, g])); return { ...l, cases: C.map((c) => { const g = G.get(c.nom); return g ? (({ liste: _, ...x }) => x)(g) : null; }) }; }) };
+}
+/** Le rendement des `n` derniers paris, pari apres pari. */
+export function glissant(d, n = 50) {
+  let g = 0, m = 0; const out = [];
+  d.forEach((o, i) => { g += o.gain; m += o.mise; if (i >= n) { g -= d[i - n].gain; m -= d[i - n].mise; } if (i >= n - 1) out.push([i, m ? (g / m) * 100 : 0]); });
+  return out;
 }
 
 // ── Les joueurs ───────────────────────────────────────────────────────

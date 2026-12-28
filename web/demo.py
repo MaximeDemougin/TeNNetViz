@@ -28,6 +28,9 @@ def principal(sortie: str) -> None:
     for s in [*d["suivi"]["saisons"], "Toutes"]:
         d[f"paris|{s}"] = lire("paris", saison=s)
     p = d["paris"] = d[f"paris|{d['suivi']['saisons'][0]}"]
+    d["cotes"], d["collecte"] = lire("cotes"), lire("collecte")
+    for m in d["collecte"]["matchs"][:40]:
+        d[f"collecte/match|{m['ids']}"] = lire("collecte/match", ids=m["ids"])
     d["couverture"] = lire("couverture", debut=f"{p['saison']}-01-01")
     for m in d["direct"]["en_cours"] + d["direct"]["finis"]:
         d[f"direct/match|{m['event_ids']}"] = lire("direct/match", ids=m["event_ids"])

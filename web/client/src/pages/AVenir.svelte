@@ -1,35 +1,51 @@
 <script>
-  import Avis from '../composants/Avis.svelte';
-  import Nombre from '../composants/Nombre.svelte';
+  // Les matchs a venir : pour chaque joueur, la prediction, la cote et la marge.
+  import Carte from '../composants/Carte.svelte';
+  import Deroulant from '../composants/Deroulant.svelte';
+  import FicheCorps from '../composants/FicheCorps.svelte';
+  import Note from '../composants/Note.svelte';
   import Segments from '../composants/Segments.svelte';
+  import Table from '../composants/Table.svelte';
+  import Tournoi from '../composants/Tournoi.svelte';
   import { sansAccents } from '../lib/calculs.js';
+  import { large } from '../lib/ecran.svelte.js';
   import { etat } from '../lib/etat.svelte.js';
-  import { cote, heure, instant, jourDe, date, nombre, pourcent, ton, uniques } from '../lib/format.js';
-  import { ouvrir } from '../lib/mouvement.js';
-  let vue = $state('prendre'), ouvert = $state(null), q = $state('');
-  // Le cote qui compte d'abord : celui que le modele prefere au prix du marche.
-  const M = $derived(uniques(etat.suivi.a_venir ?? [], (m) => m.id).map((m) => { const [x, y] = (m.a.marge ?? -99) >= (m.b.marge ?? -99) ? [m.a, m.b] : [m.b, m.a]; return { ...m, x, y, t: instant(m.quand), ok: m.a.ok || m.b.ok, texte: sansAccents(`${m.a.nom} ${m.b.nom} ${m.tournoi}`) }; }));
-  const L = $derived({ prendre: M.filter((m) => m.ok && !m.parie), faits: M.filter((m) => m.ok && m.parie), tous: M }), V = $derived(vue === 'tous' ? M.filter((m) => m.texte.includes(sansAccents(q.trim()))) : L[vue]);
-  const groupes = $derived.by(() => { const G = new Map(), a = jourDe(etat.maintenant); for (const m of V) { const j = jourDe(m.t), k = j <= a ? 'Aujourd’hui' : j === a + 1 ? 'Demain' : date(j); if (!G.has(k)) G.set(k, []); G.get(k).push(m); } return [...G]; });
+  import { cote, heure, instant, nombre, pluriel, pourcent, quand, uniques } from '../lib/format.js';
+  let garde = $state.raw([]), vue = $state('ok'), ordre = $state('tournoi'), mini = $state(-99), q = $state(''), voulu = $state(null);
+  const M = $derived(uniques(etat.suivi.a_venir ?? [], (m) => m.id).map((m) => ({ ...m, t: instant(m.quand), marge: Math.max(m.a.marge ?? -99, m.b.marge ?? -99), ok: m.a.ok || m.b.ok, texte: sansAccents(`${m.a.nom} ${m.b.nom} ${m.tournoi}`) })));
+  const base = $derived(M.filter((m) => (!garde.length || garde.includes(m.circuit)) && m.texte.includes(sansAccents(q.trim())) && m.marge >= mini)), O = $derived(base.filter((m) => m.ok)), libres = $derived(O.filter((m) => !m.parie)), V = $derived({ prendre: libres, ok: O, tous: base }[vue]);
+  const tournoi = (m) => m.tournoi + m.circuit, rang = $derived(new Map([...V].reverse().map((m) => [tournoi(m), m.t || 9e15])));
+  const L = $derived(ordre === 'marge' ? [...V].sort((a, b) => b.marge - a.marge) : ordre === 'heure' ? V : [...V].sort((a, b) => rang.get(tournoi(a)) - rang.get(tournoi(b)) || tournoi(a).localeCompare(tournoi(b)) || a.t - b.t));
+  const choisi = $derived(L.find((m) => m.cle === voulu) ?? L[0]), ouvrir = (m) => (large.current ? (voulu = m.cle) : (etat.fiche = m)), haut = $derived(O.reduce((a, m) => (!a || m.marge > a.marge ? m : a), null));
+  const colonnes = $derived([{ cle: 'h', nom: 'Heure', val: (m) => m.t, ecrire: (m) => quand(m.t, etat.maintenant), gauche: true, ton: () => 'discret' }, { cle: 'match', nom: 'Match', val: (m) => m.a.nom, dessin: true, gauche: true }, ...(ordre === 'tournoi' ? [] : [{ cle: 'ou', nom: 'Tournoi', val: (m) => m.tournoi, dessin: true, gauche: true, classe: 'large' }]), { cle: 'tour', nom: 'Tour', val: (m) => m.tour, ecrire: (m) => m.tour, gauche: true, classe: 'moyen', ton: () => 'discret' },
+    { cle: 'juste', nom: 'Prédiction', dessin: true, classe: 'large' }, { cle: 'prix', nom: 'Cote', dessin: true, classe: 'large' }, { cle: 'marge', nom: 'Marge', val: (m) => m.marge, dessin: true }]);
 </script>
 
-<div class="page">
-  <section><h1>Matchs à venir</h1>
-    {#if etat.suivi.a_venir === null}<p class="phrase dessous">Les matchs à venir sont illisibles pour l’instant. Le reste du site n’est pas touché.</p>
-    {:else}<p class="geant"><Nombre valeur={nombre(L.prendre.length)} /></p><p class="phrase">{L.prendre.length > 1 ? 'opportunités encore à prendre' : 'opportunité encore à prendre'}, cotes lues à {heure(instant(etat.suivi.cotes_maj))}.</p>{/if}</section>
-  {#if M.length}<section>
-    <div class="choix"><Segments nom="Matchs" options={[['prendre', 'À prendre', L.prendre.length], ['faits', 'Déjà pariées', L.faits.length], ['tous', 'Tous', M.length]]} valeur={vue} changer={(v) => { vue = v; ouvert = null; }} />{#if vue === 'tous'}<div class="cherche" transition:ouvrir><input class="champ" type="search" placeholder="Joueur ou tournoi" aria-label="Chercher un joueur ou un tournoi" bind:value={q} /></div>{/if}</div>
-    {#each groupes as [nom, liste] (nom)}<h2>{nom}</h2><ul>{#each liste as m (m.cle)}<li class={m.circuit}>
-      <button type="button" class={['rang', { faible: !m.ok }]} aria-expanded={ouvert === m.cle} onclick={() => (ouvert = ouvert === m.cle ? null : m.cle)}><i class="point"></i><span class="q">{m.x.nom}<small>contre {m.y.nom}</small></span><span class="h">{heure(m.t)}</span><span class="k">{cote(m.x.prix)}</span><span class="g {m.ok ? 'v' : 'discret'}">{pourcent(m.x.marge)}</span></button>
-      {#if ouvert === m.cle}<div transition:ouvrir><div class="detail"><Avis juste={m.x.juste} cote={m.x.prix} />
-        <dl class="faits">{#each [m.x, m.y] as p, i (i)}<div><dt>{p.nom}</dt><dd>{cote(p.prix)} <small class={ton(p.marge)}>{pourcent(p.marge)}</small></dd></div>{/each}</dl>
-        <p class="ou"><span class="discret">{[m.circuit, m.tournoi, m.tour, m.surface].filter(Boolean).join(', ')}{m.parie ? ', déjà parié' : ''}</span><button type="button" class="bt" onclick={() => (etat.fiche = m)}>Tout sur ce match</button></p></div></div>{/if}</li>{/each}</ul>
-    {:else}<p class="vide">{vue === 'prendre' ? 'Tout ce qui valait le coup est déjà parié.' : 'Aucun match ici.'}</p>{/each}
-  </section>{/if}
+{#snippet dessin(k, m)}
+  {#if k === 'match'}<span class="duo"><span class="deuxl">{#each [m.a, m.b] as p, i (i)}<span class={{ gagne: p.ok }}><b>{p.nom}</b></span>{/each}</span>{#if m.parie}<em>parié</em>{/if}</span>
+  {:else if k === 'ou'}<span class="deuxl"><span class="gagne pl"><b>{m.tournoi}</b></span><span class="c"><b>{m.circuit}</b></span></span>
+  {:else}<span class="pile">{#each [m.a, m.b] as p, i (i)}{#if k === 'marge'}<Note v={p.marge} vert={etat.suivi.marge_min} />{:else}<b class={{ discret: !p.ok }}>{cote(p[k])}</b>{/if}{/each}</span>{/if}
+{/snippet}
+{#snippet entete(m)}<Tournoi nom={m.tournoi} circuit={m.circuit} surface={m.surface} suite={m.niveau}><span class="discret nb">{pluriel(L.filter((x) => tournoi(x) === tournoi(m)).length, 'match')}</span></Tournoi>{/snippet}
+
+<div class="tout">
+  <div class="nav2"><h1>Matchs à venir</h1><div class="rangee">{#each ['ATP', 'WTA', 'Doubles'] as k (k)}<button type="button" class="p {k}" aria-pressed={garde.includes(k)} onclick={() => (garde = garde.includes(k) ? garde.filter((x) => x !== k) : [...garde, k])}><i></i>{k}<small>{M.filter((m) => m.circuit === k).length}</small></button>{/each}
+    <Deroulant nom="Marge minimum" classe={mini > -99 ? 'p on' : 'p'} fleche={14} valeur={mini} options={[[-99, 'Toutes les marges'], [0, 'Marge positive'], [2, '2 % et plus'], [5, '5 % et plus'], [10, '10 % et plus']]} changer={(v) => (mini = v)}>{mini > -99 ? (mini ? `Marge ${mini} % et plus` : 'Marge positive') : 'Marge'}</Deroulant></div></div>
+  {#if etat.suivi.a_venir === null}<div class="ct rien"><p>Les matchs à venir sont illisibles pour l’instant. Le reste du site n’est pas touché.</p></div>
+  {:else}
+  <div class="k4">
+    <Carte teinte="bleu" icone="calendrier" titre="Matchs" valeur={nombre(base.length)}>cotes lues à {heure(instant(etat.suivi.cotes_maj))}</Carte>
+    <Carte teinte="vert" icone="attendu" titre="Avec opportunité" valeur={nombre(O.length)}>plus de {nombre(etat.suivi.marge_min)} % de marge</Carte>
+    <Carte teinte="ambre" icone="euro" titre="Pas encore pariées" valeur={nombre(libres.length)}>{O.length - libres.length} déjà prises</Carte>
+    <Carte teinte="violet" icone="gain" titre="Marge moyenne" valeur={O.length ? pourcent(O.reduce((a, m) => a + m.marge, 0) / O.length) : '—'}>{haut ? `au mieux ${pourcent(haut.marge)}` : 'aucune opportunité'}</Carte>
+  </div>
+  <div class="avec"><div class="ct"><header><Segments nom="Matchs" options={[['ok', 'Opportunités', O.length], ['prendre', 'À prendre', libres.length], ['tous', 'Tous', base.length]]} valeur={vue} changer={(v) => (vue = v)} /><span class="pousse"></span><input class="champ" type="search" placeholder="Joueur ou tournoi" aria-label="Chercher un joueur ou un tournoi" bind:value={q} /><Deroulant nom="Ranger" classe="pp" fleche={13} valeur={ordre} options={[['tournoi', 'Par tournoi'], ['heure', 'Par heure'], ['marge', 'Par marge']]} changer={(v) => (ordre = v)}>{{ tournoi: 'Par tournoi', heure: 'Par heure', marge: 'Par marge' }[ordre]}</Deroulant></header>
+      <Table {colonnes} lignes={L} cle={(m) => m.cle} {dessin} entete={entete} groupe={ordre === 'tournoi' ? tournoi : null} titre="Matchs à venir" clic={ouvrir} choisi={(m) => large.current && m === choisi} teinter={(m) => m.circuit} vide={vue === 'prendre' ? 'Tout ce qui valait le coup est déjà parié.' : 'Aucun match avec ces filtres.'} /></div>
+    {#if large.current && choisi}<aside class="ct panneau" aria-label="Le match choisi"><FicheCorps sujet={choisi} /></aside>{/if}</div>
+  {/if}
 </div>
 
 <style>
-  .geant { margin: 14px 0 10px; } .dessous { margin-top: 10px; } .choix { margin: 0 0 6px -16px; } .cherche { padding: 12px 0 0 16px; } .champ { width: min(320px, 100%); } h2 { color: var(--e2); font-size: 17px; font-weight: 500; margin: 22px 0 4px; }
-  .rang { grid-template-columns: 9px minmax(0, 1fr) 54px 60px 84px; font-size: 18px; } .q small { font-size: 15.500px; } .h, .k { color: var(--e2); text-align: right; } .faible .q { color: var(--e2); } .detail { display: grid; gap: 22px; padding: 14px 0 30px 27px; --fond-ici: var(--fond); } dd small { font-size: 16px; } .ou { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  @media (max-width: 900px) { .rang { grid-template-columns: 9px minmax(0, 1fr) 48px 74px; gap: 12px; font-size: 17px; } .k { display: none; } .detail { padding-left: 21px; } .choix :global(button) { padding: 0 11px; } }
+  .rien { padding: 22px; } .p small { font-size: 13px; opacity: 0.75; } .pousse { margin-left: auto; } .duo { display: flex; align-items: center; justify-content: space-between; gap: 12px; } em { font-style: normal; font-size: 13px; font-weight: 700; border-radius: 6px; padding: 1px 7px; background: rgb(251 191 36 / 0.16); color: var(--ambre); } .pile { justify-items: end; } .nb { font-weight: 500; font-size: 14px; } .pl { font-weight: 600 !important; } :global(td:has(.pile)) { height: 66px !important; } .pile { gap: 5px; }
+  @media (max-width: 900px) { .pousse { display: none; } .champ { flex: 1; width: auto !important; } }
 </style>

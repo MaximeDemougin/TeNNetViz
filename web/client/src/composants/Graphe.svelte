@@ -19,6 +19,8 @@
   const X = $derived((x) => G + ((x - bx[0]) / (bx[1] - bx[0] || 1)) * (W - G - D)), Y = $derived((y) => HAUT + ((by[1] - f(y)) / (by[1] - by[0] || 1)) * (hauteur - HAUT - BAS));
   // Une etiquette sur deux, sur trois : tant qu'elles se touchent.
   const lisibles = $derived.by(() => { const v = reperesX.filter(([x]) => x >= bx[0] - (bx[1] - bx[0]) * 0.02 && x <= bx[1]), n = Math.max(1, Math.ceil((v.length * 56) / Math.max(1, W - G - D))); return v.filter((_, i) => i % n === 0); });
+  /** Sur une echelle de cotes, les petites se tassent : on n'ecrit pas deux reperes l'un sur l'autre. */
+  const visibles = $derived.by(() => { let bas = Infinity; return gradues.filter((v) => { const y = Y(v); if (Math.abs(bas - y) < 17) return false; bas = y; return true; }); });
   const trace = (p, escalier) => p.map(([x, y], i) => (i ? (escalier ? `H${X(x).toFixed(1)}V${Y(y).toFixed(1)}` : `L${X(x).toFixed(1)} ${Y(y).toFixed(1)}`) : `M${X(x).toFixed(1)} ${Y(y).toFixed(1)}`)).join('');
   function viser(e) { if (!lire) return; const r = e.currentTarget.getBoundingClientRect(), x = bx[0] + borner((e.clientX - r.left - G) / (W - G - D), 0, 1) * (bx[1] - bx[0]), t = lire(x); vise = t && { x: X(t.x), texte: t.texte }; }
 </script>
@@ -26,7 +28,7 @@
 <div class="g" style:height="{hauteur}px" bind:clientWidth={W}>
   {#if tous.length}
     <svg width={W} height={hauteur} role="img" aria-label={nom} onpointermove={viser} onpointerdown={viser} onpointerleave={() => (vise = null)}>
-      {#each gradues as v (v)}<line class={{ zero: Math.abs(v) < 1e-9 }} x1={G} x2={W - D} y1={Y(v)} y2={Y(v)} /><text x={G - 8} y={Y(v) + 5} text-anchor="end">{ecrireY(v)}</text>{/each}
+      {#each visibles as v (v)}<line class={{ zero: Math.abs(v) < 1e-9 }} x1={G} x2={W - D} y1={Y(v)} y2={Y(v)} /><text x={G - 8} y={Y(v) + 5} text-anchor="end">{ecrireY(v)}</text>{/each}
       {#each lisibles as [v, t], i (i)}<text x={borner(X(v), G + 14, W - 22)} y={hauteur - 7} text-anchor="middle">{t}</text>{/each}
       {#if zone}<path class="zone" d="{trace(zone.map(([x, a]) => [x, a]))}{trace([...zone].reverse().map(([x, , b]) => [x, b])).replace('M', 'L')}Z" />{/if}
       {#if diagonale}<line class="diag" x1={X(Math.max(bx[0], by[0]))} y1={Y(Math.max(bx[0], by[0]))} x2={X(Math.min(bx[1], by[1]))} y2={Y(Math.min(bx[1], by[1]))} />{/if}

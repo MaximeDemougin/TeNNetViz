@@ -40,3 +40,6 @@ export const direct = () => lire('direct');
 export const directMatch = (ids) => lire('direct/match', { ids });
 export const sante = () => lire('sante');
 export const couverture = (debut) => lire('couverture', { debut });
+export const cotes = () => lire('cotes');
+export const collecte = () => lire('collecte');
+export const matchCollecte = (ids) => lire('collecte/match', { ids });

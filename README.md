@@ -47,12 +47,14 @@ bankroll, ni page technique.
 
 ## Le nouveau site, sans Streamlit (`web/`)
 
-Le site d'origine (menu à gauche, quatre cartes, courbe, détail) avec la densité
-d'un site de scores. **Le dashboard est validé ; les autres pages gardent leur
-ancienne forme dans le nouveau cadre et se refont une par une.** Les filtres du haut
-valent pour toutes les pages d'analyse, « retour » défait le dernier. **Sur la base
-fictive seulement** : le serveur refuse de démarrer sur la vraie base tant que la
-connexion aux vrais comptes n'est pas écrite. Le site Streamlit reste celui en service.
+Le site d'origine (menu à gauche, cartes, courbe, tableaux) avec la densité d'un
+site de scores : une liste serrée, et la fiche du match choisi à droite (elle glisse
+par-dessus au téléphone). Dix entrées de menu, qui couvrent les treize pages
+d'origine : le tableau croisé est dans Historique ; les cotes OrbitX, la collecte et
+les joueurs mal trouvés sont des onglets d'Alertes. Les filtres du haut valent pour
+toutes les pages d'analyse, « retour » défait le dernier. **Sur la base fictive
+seulement** : le serveur refuse de démarrer sur la vraie base tant que la connexion
+aux vrais comptes n'est pas écrite. Le site Streamlit reste celui en service.
 
 ```bash
 pip install -r web/requirements.txt
@@ -61,7 +63,7 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
 ```
 
 - `web/serveur/` : FastAPI. `donnees.py` range ce que donnent `data.py`,
-  `calculs.py`, `regles.py`, `occasions.py`, `live_data.py` et `paris_live.py`, sans
+  `calculs.py`, `regles.py`, `occasions.py`, `carnet.py`, `live_data.py` et `paris_live.py`, sans
   charger Streamlit (`memoire.py` en prend le relais).
 - `web/client/` : Svelte. Les paris d'une saison arrivent en une fois ; les filtres,
   les regroupements et les fourchettes se calculent dans le navigateur
@@ -70,8 +72,8 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
   bleu, rose, violet pour ATP, WTA, doubles.
 - « Masquer les euros » les retire de l'**écran**, pas de la réponse du serveur :
   c'est fait pour montrer son site, pas pour donner un accès à quelqu'un.
-- Pas encore repris du site d'origine : le carnet d'ordres OrbitX (« Monitoring
-  WS_odds »), l'exploration libre et le bilan de collecte.
+- Non repris : la page « Exploration » (PyGWalker), remplacée par le tableau croisé et
+  l'export en CSV.
 - Démonstration en un fichier : `python -m web.demo d.json`, puis
   `node web/client/demo.mjs d.json demo.html`.
 - `python -m pytest web/tests -q`, dans un environnement **sans** Streamlit.
