@@ -76,6 +76,10 @@ def cle_bouton(section: str, event_id: str) -> str:
     return f"{PREFIXE_BOUTON}-{section}-{event_id}"
 
 
+#: Le service : une balle, pas un emoji -- il change de dessin d'un telephone a
+#: l'autre et jure avec tout le reste.
+BALLE = '<i class="balle"></i>'
+
 CSS = f"""
 <style>
   /* Le bouton d'ouverture RECOUVRE toute la ligne, transparent : cliquer
@@ -184,7 +188,7 @@ CSS = f"""
        gauche de « HEURE ». Le bas etait pire -- il MORDAIT de 9 px sur la
        premiere ligne, mesure au navigateur. */
     padding: 0 .75rem; margin: .2rem 0 .7rem;
-    font-weight: 650; font-size: 1.02rem; letter-spacing: -.01em;
+    font-weight: 700; font-size: 1.02rem;
   }}
   /* Un tournoi qui suit un autre dans la meme liste respire davantage. */
   .liste-dense .match + .tournoi {{ margin-top: 1.5rem; }}
@@ -203,14 +207,15 @@ CSS = f"""
   /* Premier niveau : le circuit, hors des cartes, teinte comme son badge.
      Il porte ce que l'entete de tournoi n'a plus a repeter. */
   .liste-dense .competition {{
-    font-size: .95rem; font-weight: 650; padding: 0 .1rem; margin: .4rem 0 .4rem;
+    font-family: var(--affiche, inherit); font-size: 1.22rem; font-weight: 850;
+    padding: 0; margin: .8rem 0 .4rem;
   }}
   .liste-dense .competition.atp {{ color: var(--atp, #9DB1F8); }}
   .liste-dense .competition.wta {{ color: var(--wta, #D8AAE8); }}
   /* Moins gras, pas plus pale : le second plan se lit quand meme. */
   .liste-dense .competition.challenger, .liste-dense .circuit.challenger {{ font-weight: 520; }}
   .liste-dense .circuit {{
-    font-size: .87rem; background: var(--creux); border-radius: 999px;
+    font-size: .87rem; background: var(--creux); border-radius: 0;
     padding: .12rem .55rem; font-weight: 600;
   }}
 
@@ -223,10 +228,10 @@ CSS = f"""
        colonne. Figer les largeurs est ce qui fait tenir la promesse d'une
        liste dense : comparer les cotes verticalement d'un match a l'autre. */
     grid-template-columns:
-      3.2rem minmax(0, 1fr) 8.1rem 2.4rem 10.4rem 5.3rem 4.7rem 9.6rem;
+      3.2rem minmax(0, 1fr) 9rem 2.4rem 10.4rem 5.3rem 4.7rem 9.6rem;
     grid-template-areas: "heure noms jeux pts prix position ecart flux";
     gap: .15rem 1.05rem; align-items: center;
-    padding: .3rem .75rem; border-radius: 10px;
+    padding: .3rem .75rem; border-radius: 0;
     /* RIEN ne doit se peindre hors de cette boite : c'est elle que le bouton
        invisible recouvre, donc tout ce qui en sort est visible mais MORT au
        clic. Deux cas mesures : sous ~430 px de large les colonnes fixes
@@ -305,7 +310,7 @@ CSS = f"""
        n'est la qu'une ligne sur deux -- et la balle se lit comme ce qu'elle
        est, une annotation du nom. */
     display: flex; align-items: center; gap: .35rem;
-    font-size: .93rem; line-height: 1.2; white-space: nowrap; min-width: 0;
+    font-size: 1.02rem; line-height: 1.2; white-space: nowrap; min-width: 0;
   }}
   .liste-dense .nom > em {{
     font-style: normal; font-size: .87rem; line-height: 1; text-align: center;
@@ -320,6 +325,11 @@ CSS = f"""
   }}
   /* Seules les CASES sont rognees : la balle, hors de ce groupe, ne peut
      pas disparaitre quand un cinquieme set manque de place. */
+  .liste-dense .jeux em i.balle {{
+    display: inline-block; width: .7rem; height: .7rem; margin: 0; border-radius: 50%;
+    background: var(--balle, #DDF247); vertical-align: -.02em;
+    box-shadow: 0 0 0 1.5px var(--pourtour, transparent);
+  }}
   .liste-dense .jeux .cases {{
     display: flex; gap: 2px; align-items: center; justify-content: flex-end;
     overflow: hidden;
@@ -339,8 +349,9 @@ CSS = f"""
     overflow: hidden;
   }}
   .liste-dense .jeux b {{
-    background: var(--creux); border-radius: 5px; min-width: 1.35em;
-    text-align: center; font-weight: 500; font-size: .87rem;
+    background: var(--creux); border-radius: 0; min-width: 1.35em;
+    text-align: center; font-weight: 800; font-size: .95rem;
+    font-family: var(--affiche, inherit);
     line-height: 1.35; padding: 0 .28rem;
   }}
   .liste-dense .jeux b.encours {{
@@ -355,7 +366,7 @@ CSS = f"""
      le « 40 » orange decale par rapport au « 30 » du dessus. */
   .liste-dense .pts span {{
     line-height: 1.35; padding: .04rem .3rem;
-    border-radius: 5px; text-align: right;
+    border-radius: 0; text-align: right;
   }}
   /* Le seul aplat vif de la ligne, et il ne s'allume qu'a un moment precis :
      le receveur est a un point de rompre le service. */
@@ -366,7 +377,7 @@ CSS = f"""
   .liste-dense .prix span {{ display: flex; gap: 2px; align-items: center; }}
   .liste-dense .prix i {{
     font-style: normal; font-size: .9rem; line-height: 1.35; padding: 0 .35rem;
-    border-radius: 5px; min-width: 3.3em; text-align: right; font-weight: 500;
+    border-radius: 0; min-width: 3.3em; text-align: right; font-weight: 500;
   }}
   /* La LETTRE double la couleur. Back et lay ne doivent pas se distinguer
      par la seule teinte : un daltonien lirait le carnet a l'envers. */
@@ -824,7 +835,7 @@ def rendu(structure: list, ouvert: str = "", entetes: bool = True,
         # un defaut d'affichage ; le tiret dit qu'on ne sait pas, et c'est le
         # vocabulaire deja employe ailleurs dans cette liste.
         jeux = "".join(
-            f'<span><em>{"🎾" if j["sert"] else ""}</em>'
+            f'<span><em>{BALLE if j["sert"] else ""}</em>'
             + '<span class="cases">' + ("".join(
                 f'<b class="{"encours" if i == n_sets - 1 else ""}'
                 f'{" neuf" if j.get("neuf_jeux") and i == n_sets - 1 else ""}">'

@@ -52,8 +52,9 @@ def test_le_31_decembre_la_saison_2027_est_a_SA_place():
     (annee, du), = calendrier.par_annee(jours, "2027")
     assert annee == 2027 and len(du) == 1
     fig = graphiques.calendrier(du, annee)
-    assert "31 déc." in fig.data[1].text[3][0], "le premier jour ouvre la grille"
-    assert fig.data[1].z[3][0] == 5.0
+    assert "31 déc." in fig.data[0].text[3][0], "le premier jour ouvre la grille"
+    balles = fig.data[2]
+    assert (list(balles.x), list(balles.y)) == ([0], [3]), "une balle, au jeudi de la 1re semaine"
     deux = pd.concat([jours, jours.assign(jour=pd.Timestamp("2025-06-01"))])
     assert [a for a, _ in calendrier.par_annee(deux, "Toutes")] == [2026, 2025]
 
@@ -70,7 +71,7 @@ def test_trois_paris_gagnes_ne_font_pas_un_ROI(monkeypatch):
     monkeypatch.setattr(data, "prepare_bets_data",
                         lambda u, finished=True: trois if finished else pd.DataFrame())
     vu = texte(ouvrir("ecrans/aujourdhui.py"))
-    assert "trop tôt pour lire un ROI" in vu and "+100,0" not in vu
+    assert "3 paris" in vu and "ROI" not in vu and "+100,0" not in vu
 
 
 def test_rien_en_cours_et_rien_de_regle(monkeypatch):
@@ -85,7 +86,7 @@ def test_rien_en_cours_et_rien_de_regle(monkeypatch):
                                          ("ecrans/paris.py", "a-venir")])
 def test_le_detail_d_un_match_s_ouvre(fichier, vue):
     at = ouvrir(fichier, vue)
-    bouton = next(b for b in at.button if b.label == "Voir le détail")
+    bouton = next(b for b in at.button if b.label == "Détail")
     bouton.click().run()
     assert not at.exception, [e.value for e in at.exception]
     vu = texte(at)

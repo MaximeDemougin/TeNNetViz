@@ -102,7 +102,7 @@ def bandeau_battement(n_matchs: int, maintenant: float) -> str:
     heure = to_paris(
         pd.to_datetime(float(maintenant), unit="s")).strftime("%H:%M:%S")
     return (f'<div class="battement"><u></u><span>{html.escape(heure)}</span>'
-            f'<span>· {int(n_matchs)} match(s) en cours</span></div>')
+            f'<span>{int(n_matchs)} match{"s" if n_matchs > 1 else ""} en cours</span></div>')
 
 
 def _valeur(v):

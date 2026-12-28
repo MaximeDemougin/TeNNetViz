@@ -31,10 +31,8 @@ def afficher() -> None:
     with st.spinner("Lecture de la base…"):
         df = data.load_players_betfair_coverage(debut)
         hors = data.load_orbit_search_out_of_scope_count(debut)
-    st.caption(
-        f"Depuis le {debut:%d/%m/%Y}, dans le périmètre `orbit_search` : {hors} match(s) en "
-        "sont exclus, "
-        "faute de cotes ou de prédiction, en Davis Cup WG I, ou programmés dans plus de 3 h.")
+    st.caption(f"Depuis le {debut:%d/%m/%Y}. {nombre(hors)} matchs hors périmètre : sans cote ni "
+               "prédiction, en Davis Cup, ou à plus de 3 h.")
     if df is None or df.empty:
         st.warning(f"Aucune donnée disponible depuis le {debut:%d/%m/%Y}.")
         return
@@ -49,8 +47,9 @@ def afficher() -> None:
     joues, trouves = int(df["total_matches"].sum()), int(df["found_matches"].sum())
     mesures(
         mesure("Matchs trouvés", f"{nombre(trouves / joues * 100, 1)} %",
-               f"{nombre(trouves)} sur {nombre(joues)}, comptés par joueur"),
-        mesure("Joueurs jamais trouvés", nombre(len(jamais)), f"sur {nombre(len(df))} joueurs"),
+               f"{nombre(trouves)} sur {nombre(joues)}",
+               aide="Comptés par joueur."),
+        mesure("Joueurs jamais trouvés", nombre(len(jamais)), f"sur {nombre(len(df))}"),
         mesure("Trouvés en partie", nombre(len(partiels))),
         mesure("Toujours trouvés", nombre(len(df) - len(jamais) - len(partiels))),
     )

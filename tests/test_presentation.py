@@ -49,7 +49,7 @@ def test_ni_dans_les_autres_affichages(vue, reglage):
 
 def test_ni_dans_le_detail_d_un_match():
     at = ouvrir("ecrans/paris.py", "en-cours", **{CLE_PRESENTATION: True})
-    next(b for b in at.button if b.label == "Voir le détail").click().run()
+    next(b for b in at.button if b.label == "Détail").click().run()
     assert not at.exception
     _sans_euro(at, "détail d'un match")
 

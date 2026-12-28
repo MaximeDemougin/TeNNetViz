@@ -10,38 +10,50 @@ gatherUsageStats = false
 
 [theme]
 base = "dark"
-primaryColor = "#2AAE8C"
-font = "Archivo, system-ui, sans-serif"
-headingFont = "Archivo, system-ui, sans-serif"
+primaryColor = "#DDF247"
+font = "'Special Gothic', system-ui, sans-serif"
+headingFont = "Anybody, 'Special Gothic', system-ui, sans-serif"
 baseFontSize = 15
-headingFontSizes = ["1.75rem", "1.3rem", "1.08rem", "1rem", "0.95rem", "0.9rem"]
-headingFontWeights = [650, 650, 650, 600, 600, 600]
-baseRadius = "0.45rem"
-backgroundColor = "#0F1518"
-secondaryBackgroundColor = "#1D272B"
-textColor = "#E9EFEE"
-borderColor = "#2B373C"
-dataframeBorderColor = "#243035"
-dataframeHeaderBackgroundColor = "#161E21"
+headingFontSizes = ["2.6rem", "1.5rem", "1.25rem", "1.1rem", "1rem", "0.95rem"]
+headingFontWeights = [900, 850, 850, 800, 800, 800]
+baseRadius = "none"
+backgroundColor = "#0C1C40"
+secondaryBackgroundColor = "#142A5C"
+textColor = "#F4F7FF"
+borderColor = "#3A5287"
+dataframeBorderColor = "#24396F"
+dataframeHeaderBackgroundColor = "#0C1C40"
 showWidgetBorder = true
 
 [[theme.fontFaces]]
-family = "Archivo"
-url = "app/static/polices/archivo-latin.woff2"
-weight = "100 900"
-unicodeRange = "U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2191, U+2193, U+2212"
+family = "Special Gothic"
+url = "app/static/polices/special-gothic-latin.woff2"
+weight = "400 700"
+unicodeRange = "U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212"
 
 [[theme.fontFaces]]
-family = "Archivo"
-url = "app/static/polices/archivo-latin-ext.woff2"
+family = "Special Gothic"
+url = "app/static/polices/special-gothic-latin-ext.woff2"
+weight = "400 700"
+unicodeRange = "U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF"
+
+[[theme.fontFaces]]
+family = "Anybody"
+url = "app/static/polices/anybody-latin.woff2"
+weight = "100 900"
+unicodeRange = "U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212"
+
+[[theme.fontFaces]]
+family = "Anybody"
+url = "app/static/polices/anybody-latin-ext.woff2"
 weight = "100 900"
 unicodeRange = "U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF"
 
 [theme.light]
-primaryColor = "#08775C"
-backgroundColor = "#F4F7F6"
-secondaryBackgroundColor = "#E6ECEA"
-textColor = "#14201F"
-borderColor = "#D3DCDA"
-dataframeBorderColor = "#DFE6E4"
+primaryColor = "#2459CC"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EEF2FB"
+textColor = "#0C1C40"
+borderColor = "#BAC7E0"
+dataframeBorderColor = "#DDE5F3"
 dataframeHeaderBackgroundColor = "#FFFFFF"

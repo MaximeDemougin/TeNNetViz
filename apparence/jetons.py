@@ -1,99 +1,95 @@
-"""Les couleurs du site, en deux jeux : sombre et clair.
+"""Les couleurs du site, en deux jeux : la nuit et le jour.
 
-Les teintes qui portent un sens (gain / perte, surfaces, saisons) ont ete
-passees au validateur de palette : separation pour un daltonien et contraste
-sur leur fond, dans les deux jeux. Une couleur ne porte jamais un sens toute
-seule -- le signe, le mot ou la fleche est toujours ecrit a cote.
+Tout vient d'un court. Le fond est le bleu des tribunes le soir ; le jaune est
+celui de la balle, et il dit « gagne » ; les trois aplats sont ceux des
+surfaces. Pas de degrade, pas de lueur : un court est peint.
 
-Une teinte qui ecrit du TEXTE tient 4,5:1 sur tous les fonds du site, dans les
-deux jeux : `tests/test_lisibilite.py` le calcule et refuse le reste.
+Une couleur ne porte jamais un sens toute seule -- le signe, le mot ou la
+fleche est toujours ecrit a cote. Une teinte qui ecrit du TEXTE tient 4,5:1 sur
+tous les fonds du site : `tests/test_lisibilite.py` le calcule.
 """
 
 from __future__ import annotations
 
 import streamlit as st
 
+#: Les aplats des surfaces, les memes le jour et la nuit : un court ne change
+#: pas de couleur quand on allume les projecteurs. Du blanc s'y ecrit partout.
+TERRAINS = {"terrain_dur": "#2459CC", "terrain_terre": "#B94718",
+            "terrain_gazon": "#2F7A35", "terrain_neutre": "#5A6B8C"}
+
 SOMBRE = {
     "nom": "dark",
-    "fond": "#0F1518",
-    "carte": "#161E21",
-    "creux": "#1D272B",
-    "trait": "#2B373C",
-    "grille": "#222D31",
-    "encre": "#E9EFEE",
-    "encre2": "#9FAFB1",
-    "encre3": "#8799A0",
-    "accent": "#2AAE8C",
-    "gain": "#2AAE8C",
-    "gain_texte": "#3CC7A2",
-    "perte": "#E2574C",
-    "perte_texte": "#F07F75",
-    "alerte": "#E0A030",
-    "alerte_texte": "#E0A030",
-    "sur_accent": "#07211B",
-    "attendu": "#9FAFB1",
-    "neutre": "#4B5B60",
-    "dur": "#4A90E2",
-    "terre": "#C4552D",
-    "gazon": "#7DAE3A",
-    "saison1": "#26AB88",
-    "saison2": "#D9822B",
-    "saison3": "#8D86EA",
-    # Le direct : les deux cotes d'un marche, les deux circuits, un flux mort.
-    "back": "#6FA8F5", "back_b": "#A9C9FA",
-    "lay": "#EC86AE", "lay_b": "#F6C2D6",
-    "books": "#2AAE8C", "books_b": "#7FD6C1",
-    "atp": "#9DB1F8", "wta": "#D8AAE8",
-    "perime": "#EE8076",
-    "voile": "rgba(255,255,255,0.04)",
-    # L'eclat : un court en session de nuit. Deux projecteurs, des panneaux qui
-    # accrochent la lumiere par le haut, le degrade du logo sur ce qui gagne.
-    "eclat1": "#8AF7D3", "eclat2": "#17C796",
-    "braise1": "#FFB9AE", "braise2": "#F0594B",
-    "carte_haut": "#1E2A2F",
-    "lisere": "rgba(255,255,255,0.07)", "lisere_vif": "rgba(120,240,205,0.42)",
-    "lueur": "rgba(43,227,168,0.42)", "ombre": "rgba(0,0,0,0.62)",
-    "projecteur1": "rgba(32,206,168,0.24)", "projecteur2": "rgba(72,136,255,0.20)",
+    "fond": "#0C1C40",
+    "carte": "#142A5C",
+    "creux": "#1D3670",
+    "trait": "#3A5287",
+    "grille": "#24396F",
+    "ligne": "#F4F7FF",
+    "encre": "#F4F7FF",
+    "encre2": "#BCC9E6",
+    "encre3": "#A3B3D8",
+    "accent": "#DDF247",
+    "sur_accent": "#0C1C40",
+    "balle": "#DDF247",
+    "gain": "#DDF247",
+    "gain_texte": "#DDF247",
+    "perte": "#FF7F6E",
+    "perte_texte": "#FF9A8B",
+    "alerte": "#FFC145",
+    "alerte_texte": "#FFC145",
+    "attendu": "#BCC9E6",
+    "neutre": "#7388B8",
+    "dur": "#5B8DF5",
+    "terre": "#EE7A45",
+    "gazon": "#5DB861",
+    "saison1": "#DDF247",
+    "saison2": "#7FB0FF",
+    "saison3": "#FF9F6B",
+    "back": "#8FBAFF", "back_b": "#C4D9FF",
+    "lay": "#FF9DBE", "lay_b": "#FFCBDD",
+    "books": "#DDF247", "books_b": "#EEF9A6",
+    "atp": "#A9C6FF", "wta": "#F3B1E2",
+    "perime": "#FF9A8B",
+    "voile": "rgba(255,255,255,0.06)",
+    **TERRAINS,
 }
 
 CLAIR = {
     "nom": "light",
-    "fond": "#F4F7F6",
-    "carte": "#FFFFFF",
-    "creux": "#EDF2F0",
-    "trait": "#D3DCDA",
-    "grille": "#E4EAE8",
-    "encre": "#14201F",
-    "encre2": "#4C5F62",
-    "encre3": "#5A6C6F",
-    "accent": "#08775C",
-    "gain": "#0F9A78",
-    "gain_texte": "#08664F",
-    "perte": "#D2443A",
-    "perte_texte": "#A92F26",
-    "alerte": "#B87708",
-    "alerte_texte": "#855204",
+    "fond": "#FFFFFF",
+    "carte": "#EEF2FB",
+    "creux": "#E1E8F6",
+    "trait": "#BAC7E0",
+    "grille": "#DDE5F3",
+    "ligne": "#0C1C40",
+    "encre": "#0C1C40",
+    "encre2": "#43547E",
+    "encre3": "#54658E",
+    "accent": "#2459CC",
     "sur_accent": "#FFFFFF",
-    "attendu": "#4C5F62",
-    "neutre": "#A9B7B9",
-    "dur": "#2F78CF",
-    "terre": "#A8431C",
-    "gazon": "#7A9C1F",
-    "saison1": "#0F9A78",
-    "saison2": "#C77A12",
-    "saison3": "#6A5FD6",
-    "back": "#1F5FB5", "back_b": "#6C93CF",
-    "lay": "#A83260", "lay_b": "#D0769B",
-    "books": "#08775C", "books_b": "#4E9E88",
-    "atp": "#3A55B8", "wta": "#8A3FA3",
-    "perime": "#B5342B",
-    "voile": "rgba(10,30,28,0.04)",
-    "eclat1": "#0E946F", "eclat2": "#07664C",
-    "braise1": "#D2443A", "braise2": "#A62A21",
-    "carte_haut": "#FFFFFF",
-    "lisere": "rgba(12,60,50,0.10)", "lisere_vif": "rgba(16,183,138,0.50)",
-    "lueur": "rgba(16,183,138,0.20)", "ombre": "rgba(20,60,52,0.20)",
-    "projecteur1": "rgba(24,200,158,0.26)", "projecteur2": "rgba(72,136,255,0.17)",
+    "balle": "#DDF247",
+    "gain": "#2C7F31",
+    "gain_texte": "#1D6B23",
+    "perte": "#C73B1D",
+    "perte_texte": "#A92D12",
+    "alerte": "#C07A00",
+    "alerte_texte": "#7F4F00",
+    "attendu": "#43547E",
+    "neutre": "#8595B8",
+    "dur": "#2459CC",
+    "terre": "#B94718",
+    "gazon": "#2F7A35",
+    "saison1": "#2459CC",
+    "saison2": "#B94718",
+    "saison3": "#2F7A35",
+    "back": "#1E50BC", "back_b": "#5F85D2",
+    "lay": "#A92B62", "lay_b": "#C96591",
+    "books": "#1D6B23", "books_b": "#4F9A55",
+    "atp": "#2C4FB8", "wta": "#8D3A97",
+    "perime": "#A92D12",
+    "voile": "rgba(12,28,64,0.05)",
+    **TERRAINS,
 }
 
 #: Nom affiche d'une surface -> son jeton. Tout ce qui n'y est pas (moquette,
@@ -114,6 +110,11 @@ def jetons() -> dict:
 def couleur_surface(surface, j: dict | None = None) -> str:
     j = j or jetons()
     return j[SURFACES.get(str(surface), "neutre")]
+
+
+def couleur_terrain(surface) -> str:
+    """L'aplat d'une surface, celui sur lequel on ecrit en blanc."""
+    return TERRAINS["terrain_" + SURFACES.get(str(surface), "neutre")]
 
 
 def transparent(hexa: str, opacite: float) -> str:

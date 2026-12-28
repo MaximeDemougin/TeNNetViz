@@ -38,11 +38,10 @@ from live_data import (
     bilan_juge,
 )
 
-#: Memes pastilles que les flux de la page « En direct »
-#: (`detail_match.PASTILLE`) : un vert, un rouge, un blanc pour « je ne
-#: sais pas ». Le blanc n'est pas un demi-rouge -- c'est l'absence de
-#: mesure, et elle a sa couleur a elle.
-PASTILLE_QA = {CONFORME: "🟢", HORS_SEUIL: "🔴", SANS_MESURE: "⚪"}
+#: L'etat s'ECRIT : hors seuil, sans mesure, ou rien quand tout va bien.
+#: « Sans mesure » n'est pas un demi-echec -- c'est l'absence de mesure, et
+#: elle a son mot a elle.
+PASTILLE_QA = {CONFORME: "", HORS_SEUIL: "hors seuil ", SANS_MESURE: "sans mesure "}
 
 #: Les mots, exactement. « — » (le tiret utilise ailleurs pour un champ
 #: vide) se lirait comme « rien » ; ici il faut lire « on n'a pas mesure ».
@@ -172,7 +171,7 @@ def tableau_bilan(bilan: pd.DataFrame) -> pd.DataFrame:
         valeurs = juge.get(indicateur, [None] * len(juge))
         verdicts = juge[f"verdict_{indicateur}"]
         sortie[_entete(indicateur)] = [
-            f"{PASTILLE_QA[verdict]} {_pourcentage(valeur)}"
+            f"{PASTILLE_QA[verdict]}{_pourcentage(valeur)}"
             for valeur, verdict in zip(valeurs, verdicts)
         ]
     sortie["Inversions détectées"] = [
@@ -210,7 +209,7 @@ def afficher(bilan: pd.DataFrame) -> None:
         valeurs = juge[nom] if nom in juge.columns else [None] * len(juge)
         with colonne:
             st.metric(
-                f"{PASTILLE_QA[verdict]} {spec.libelle}",
+                ", ".join(m for m in (spec.libelle, PASTILLE_QA[verdict].strip()) if m),
                 _pourcentage(dernier.get(nom)),
                 delta=_delta(valeurs),
                 # LE SENS, jusqu'a la couleur. Sur un MAXIMUM, une baisse

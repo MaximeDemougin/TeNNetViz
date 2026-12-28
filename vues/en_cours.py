@@ -34,8 +34,9 @@ def moment(date, m) -> str:
     return "Aujourd'hui" if jours == 0 else "Demain" if jours == 1 else "Plus tard"
 
 
-def liste(p: pd.DataFrame, m, unites: bool, groupes: bool = True) -> str:
-    """Une ligne par pari, l'heure a gauche, l'argent a droite."""
+def liste(p: pd.DataFrame, m, unites: bool, groupes: bool = True, courte: bool = False) -> str:
+    """Une ligne par pari, l'heure a gauche, l'argent a droite. `courte` : la
+    version de l'accueil -- qui, contre qui, a quelle cote, combien."""
     lignes, dernier = [], None
     for r in p.to_dict("records"):
         g = moment(r["Date"], m)
@@ -47,13 +48,20 @@ def liste(p: pd.DataFrame, m, unites: bool, groupes: bool = True) -> str:
         heure = "—" if pd.isna(t) else t.strftime("%H:%M")
         av = (r["Cote"] / r["Prédiction"] - 1) * 100 if r["Prédiction"] else None
         mise = argent(1 if unites else r["Mise"], unites=unites)
+        possible = argent((1 if unites else r["Mise"]) * (r["Cote"] - 1), signe=True, unites=unites)
+        debut = (f"<a href='{lien_flashscore(e(r['ID_MATCH']))}' target='_blank' rel='noopener'>"
+                 f"<span class='heure'>{heure}</span>")
+        if courte:
+            lignes.append(
+                f"{debut}<span class='deux'><b>{e(joueur)}</b><i>{e(adverse)}</i></span>"
+                f"<span class='fort'>{cote(r['Cote'])}</span>"
+                f"<span class='chiffre'>{mise}</span></a>")
+            continue
         lignes.append(
-            f"<a href='{lien_flashscore(e(r['ID_MATCH']))}' target='_blank' rel='noopener'>"
-            f"<span class='muet'>{heure}</span>"
-            f"<span class='deux'><b>{e(joueur)} <em>contre {e(adverse)}</em></b>"
+            f"{debut}<span class='deux'><b>{e(joueur)} <em>contre {e(adverse)}</em></b>"
             f"<i>{e(circuit(r['Compétition']))}, {e(r.get('Tournoi'))}</i></span>"
             f"<span class='chiffre'>{cote(r['Cote'])}<i>{signe(av, pourcent(av, 1, True))}</i></span>"
-            f"<span class='chiffre'>{mise}<i>{argent((1 if unites else r['Mise']) * (r['Cote'] - 1), signe=True, unites=unites)}</i></span></a>")
+            f"<span class='chiffre'>{mise}<i>{possible}</i></span></a>")
     return f"<div class='tn-liste tn-paris'>{''.join(lignes)}</div>"
 
 
@@ -61,16 +69,15 @@ def liste(p: pd.DataFrame, m, unites: bool, groupes: bool = True) -> str:
 def afficher() -> None:
     p, m, u = paris_en_cours(), maintenant(), en_unites()
     if p.empty:
-        vide("Aucun pari en cours", "Les paris apparaissent ici dès qu'ils sont acceptés sur OrbitX.")
+        vide("Aucun pari en cours")
         return
     base = p["Mise"] if not u else pd.Series(1.0, index=p.index)
     possible, attendu = base * (p["Cote"] - 1), base * (p["Cote"] / p["Prédiction"] - 1)
     mesures(
-        mesure("Paris en cours", nombre(len(p)), f"sur {nombre(p['ID_MATCH'].nunique())} matchs"),
-        mesure("Engagé", argent(base.sum()), "perdu si tout perd"),
-        mesure("Gain possible", argent(possible.sum(), signe=True), "si tout gagne"),
-        mesure("Gain attendu", argent(attendu.sum(), signe=True),
-               f"{pourcent(attendu.sum() / base.sum() * 100, 1, True)} des mises"),
+        mesure("Paris", nombre(len(p))),
+        mesure("Engagé", argent(base.sum())),
+        mesure("Si tout gagne", argent(possible.sum(), signe=True)),
+        mesure("Attendu", argent(attendu.sum(), signe=True)),
     )
     with st.container(horizontal=True, vertical_alignment="center"):
         st.session_state.setdefault("pref_en_cours", "Cartes")
@@ -79,6 +86,7 @@ def afficher() -> None:
         presents = [c for c in ("Atp", "Wta", "Doubles") if c in set(p["Compétition"])]
         choix = st.pills("Circuit", presents, selection_mode="multi", key="pref_en_cours_circuit",
                          format_func=circuit, label_visibility="collapsed") if len(presents) > 1 else []
+        # La zone s'actualise seule : elle dit de quand date ce qu'on lit.
         poser(f"<span class='tn-note'>actualisé à {m:%H:%M:%S}</span>")
     if choix:
         p = p[p["Compétition"].isin(choix)].reset_index(drop=True)
@@ -111,5 +119,5 @@ def afficher() -> None:
         for k, (i, r) in enumerate(lot.iterrows()):
             with colonnes[k % 3], st.container(key=f"carte_pari_{i}", gap="small"):
                 poser(fiche_pari(r, quand(r["Date"], m), u))
-                if st.button("Voir le détail", key=f"ouvrir_{r['ID_MATCH']}_{i}", type="tertiary"):
+                if st.button("Détail", key=f"ouvrir_{r['ID_MATCH']}_{i}", type="tertiary"):
                     fiche.demander(r)

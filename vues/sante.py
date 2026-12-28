@@ -7,7 +7,7 @@ import streamlit as st
 
 import data
 from affichage import circuit, nombre
-from apparence.composants import carte, e, note, poser, vide
+from apparence.composants import carte, e, poser, vide
 from apparence.tableaux import tableau
 from calculs import preparer
 from regles import points, retards
@@ -44,7 +44,7 @@ def afficher() -> None:
     tous = points(preparer(paris_regles()), en_cours, m, st.session_state.get("bankroll_cached"),
                   None if orphelins is None else len(orphelins),
                   data.load_odds_latest_maj_time(), proches)
-    with carte("sante", "État général", f"vérifié à {m:%H:%M}"):
+    with carte("sante", "État général", f"à {m:%H:%M}"):
         poser("<div class='tn-liste tn-points'>" + "".join(
             f"<div><u class='{p.niveau}'></u><span><b>{e(p.titre)}</b><p>{e(p.detail)}</p></span></div>"
             for p in tous) + "</div>")
@@ -65,5 +65,3 @@ def afficher() -> None:
             vide("Tous les matchs de l'heure ont leur marché")
         else:
             tableau(sans_marche_en_tableau(orphelins), "t_orphelins", {}, colonnes=date)
-            note("Le lien se cherche tout seul ; un match qui reste ici jusqu'au coup d'envoi "
-                 "n'aura pas pu être parié.")

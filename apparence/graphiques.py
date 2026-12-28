@@ -13,10 +13,11 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from affichage import MOIS_COURTS, argent, date_courte, en_unites, nombre, pourcent
-from apparence.jetons import couleur_surface, jetons, transparent
+from apparence.jetons import couleur_terrain, jetons, transparent
 from calculs import bande_du_hasard, jour_de_saison, ruban_des_surfaces
 
-POLICE = "Archivo, system-ui, sans-serif"
+POLICE = "Special Gothic, system-ui, sans-serif"
+AFFICHE = "Anybody, Special Gothic, system-ui, sans-serif"
 CONFIG = {"displayModeBar": False, "scrollZoom": False, "locale": "fr"}
 
 
@@ -45,12 +46,12 @@ def habiller(fig: go.Figure, hauteur: int, j: dict | None = None, **marges) -> g
     j = j or jetons()
     fig.update_layout(
         height=hauteur, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family=POLICE, size=13, color=j["encre2"]), separators=", ",
+        font=dict(family=POLICE, size=14, color=j["encre2"]), separators=", ",
         margin={"l": 8, "r": 8, "t": 8, "b": 8, **marges},
         hoverlabel=dict(bgcolor=j["creux"], bordercolor=j["trait"],
-                        font=dict(family=POLICE, size=13, color=j["encre"])),
+                        font=dict(family=POLICE, size=14, color=j["encre"])),
         legend=dict(orientation="h", x=0, y=1.0, yanchor="bottom",
-                    font=dict(color=j["encre2"], size=13), bgcolor="rgba(0,0,0,0)"),
+                    font=dict(color=j["encre2"], size=14), bgcolor="rgba(0,0,0,0)"),
         bargap=0.35, dragmode=False,
     )
     fig.update_xaxes(showgrid=False, zeroline=False, linecolor=j["trait"],
@@ -99,13 +100,19 @@ def _axe_des_mois(fig, debut, fin, **ou) -> None:
 
 
 def courbe(d: pd.DataFrame, axe: str = "date", attendu: bool = True, hasard: bool = False,
-           reperes: bool = False, ruban: bool = True, hauteur: int = 380) -> go.Figure:
+           reperes: bool = False, terrain: bool = True, hauteur: int = 460,
+           ciel: float = 0.0, total: bool = True) -> go.Figure:
     """Les gains cumules, contre ce qui etait attendu.
 
     `axe` : « pari » (un cran par pari), « date » (l'heure du match), « jour »
-    (un point par journee). Le ruban du bas dit la surface du moment.
+    (un point par journee). Sur un `terrain`, le fond EST la surface du moment :
+    la saison se lit en couleurs de court, sans legende. `ciel` garde du vide
+    au-dessus de la courbe, en part de sa hauteur, pour y poser un titre ; le
+    `total` au bout de la courbe est alors inutile.
     """
     j = jetons()
+    trait, balle = ("#FFFFFF", j["balle"]) if terrain else (j["accent"], j["accent"])
+    second = "#FFFFFF" if terrain else j["attendu"]
     cumul, prevu = d["gain"].cumsum(), d["attendu"].cumsum()
     bande = bande_du_hasard(d) if hasard else None
     garde = np.ones(len(d), dtype=bool)
@@ -122,37 +129,32 @@ def courbe(d: pd.DataFrame, axe: str = "date", attendu: bool = True, hasard: boo
                                  hoverinfo="skip", showlegend=False))
         fig.add_trace(go.Scatter(
             x=x, y=b["bas"], mode="lines", line=dict(width=0), fill="tonexty",
-            fillcolor=transparent(j["attendu"], 0.13), hoverinfo="skip",
+            fillcolor=transparent(second, 0.2), hoverinfo="skip", showlegend=False,
             name="9 fois sur 10 si le modèle voit juste"))
     if attendu:
         fig.add_trace(go.Scatter(
-            x=x, y=prevu, mode="lines", name="Attendu",
+            x=x, y=prevu, mode="lines", name="Attendu", showlegend=False,
             # Muette au survol, et c'est OBLIGATOIRE : un clic selectionne la
             # premiere courbe survolee, et une ligne sans point ne rend rien.
             # Le clic n'ouvrait alors aucun match. Sa valeur est dite par
             # l'infobulle des gains.
-            line=dict(color=j["attendu"], width=1.5, dash="6px,4px"), hoverinfo="skip"))
+            line=dict(color=second, width=2, dash="3px,5px"), hoverinfo="skip"))
     lignes = d[garde]
     titres = [(f"{m}<br>{date_courte(q)}, {argent(g, signe=True)}" if axe != "jour"
                else date_courte(q)) + f"<br>attendu {argent(a, signe=True)}" for m, q, g, a in
               zip(lignes["Match"], lignes["quand"], lignes["gain"], prevu)]
+    # Des points invisibles mais cliquables : c'est eux que `on_select` rend.
     fig.add_trace(go.Scatter(
-        x=x, y=cumul, mode="lines+markers" if len(x) < 3 else "lines", name="Gains",
-        line=dict(color=j["gain"], width=2.2), marker=dict(size=8, color=j["gain"]),
-        # Une nappe de lumiere sous la courbe, eteinte quand la zone du hasard
-        # est affichee : deux aplats superposes ne se lisent plus.
-        fill=None if hasard else "tozeroy",
-        fillgradient=None if hasard else dict(type="vertical", colorscale=[
-            [0, transparent(j["gain"], 0.0)], [1, transparent(j["gain"], 0.30)]]),
+        x=x, y=cumul, mode="lines+markers", name="Gains", showlegend=False,
+        line=dict(color=trait, width=2.4 if _etroit() else 3.2),
+        marker=dict(size=7, color=trait, opacity=0 if len(x) > 12 else 1),
         customdata=titres, selected=dict(marker=dict(size=10)),
         hovertemplate=f"<b>%{{y:{_format()}}}{_suffixe()}</b><br>%{{customdata}}<extra></extra>"))
-    # Des points invisibles mais cliquables : c'est eux que `on_select` rend.
-    fig.data[-1].update(mode="lines+markers",
-                        marker=dict(size=7, color=j["gain"], opacity=0 if len(x) > 12 else 1))
-    # Le bout de la courbe. Muet, comme l'attendu : il ne doit pas voler le clic.
+    # La balle, au bout. Muette, comme l'attendu : elle ne doit pas voler le clic.
     fig.add_trace(go.Scatter(x=[x.iloc[-1]], y=[float(cumul.values[-1])], mode="markers",
-                             marker=dict(size=9, color=j["gain"]), hoverinfo="skip",
-                             showlegend=False, cliponaxis=False))
+                             marker=dict(size=17, color=balle, line=dict(width=0)),
+                             hoverinfo="skip", showlegend=False, cliponaxis=False))
+    dernier, prevu_fin = float(cumul.values[-1]), float(prevu.values[-1])
     if reperes and len(cumul) > 2:
         for i, mot in ((int(cumul.values.argmax()), "plus haut"),
                        (int(cumul.values.argmin()), "plus bas")):
@@ -160,28 +162,38 @@ def courbe(d: pd.DataFrame, axe: str = "date", attendu: bool = True, hasard: boo
             haut = mot == "plus haut"
             part = i / len(cumul)
             fig.add_annotation(x=x.iloc[i], y=v, text=f"{mot} {argent(v, signe=True)}",
-                               showarrow=True, arrowhead=0, arrowwidth=1,
-                               arrowcolor=j["neutre"], ax=0, ay=-26 if haut else 26,
+                               showarrow=True, arrowhead=0, arrowwidth=1.5,
+                               arrowcolor=second, ax=0, ay=-28 if haut else 28,
                                # Pres d'un bord, le texte se tourne vers l'interieur.
                                xanchor="right" if part > 0.9 else "left" if part < 0.1
                                else "center",
-                               font=dict(color=j["encre"], size=13))
-    elif len(cumul) > 2:
-        fig.add_annotation(x=x.iloc[-1], y=float(cumul.values[-1]), xanchor="right",
-                           text=argent(cumul.values[-1], signe=True), showarrow=False,
-                           yshift=20, font=dict(color=j["encre"], size=14),
-                           bgcolor=transparent(j["carte"], .8), borderpad=2)
-    habiller(fig, hauteur, j, t=30, r=14)
+                               font=dict(color=trait if terrain else j["encre"], size=14))
+    elif total and len(cumul) > 2:
+        # Au-dessus de la balle, sauf si l'attendu passe juste la : la courbe
+        # arrive toujours par la gauche, et souvent d'en bas.
+        etendue = max(cumul.max(), prevu.max(), 0) - min(cumul.min(), 0) or 1
+        libre = not attendu or dernier >= prevu_fin or prevu_fin - dernier > 0.14 * etendue
+        fig.add_annotation(x=x.iloc[-1], y=dernier, xanchor="right", showarrow=False,
+                           xshift=-4, yshift=24 if libre else -24,
+                           text=argent(dernier, signe=True),
+                           font=dict(family=AFFICHE, weight=850, size=18,
+                                     color=trait if terrain else j["encre"]))
+    if attendu and len(cumul) > 2:
+        # Le nom est au bout de sa ligne : pas de legende a aller chercher.
+        fig.add_annotation(x=x.iloc[-1], y=prevu_fin, xanchor="right", showarrow=False,
+                           xshift=-14, yshift=18 if prevu_fin >= dernier else -18, text="attendu",
+                           font=dict(color=second, size=14))
+    habiller(fig, hauteur, j, t=0 if terrain else 24, r=0 if terrain else 14,
+             l=0 if terrain else 8, b=0 if terrain else 8)
     fig.update_layout(hovermode="closest" if len(x) < 3 else "x")
-    fig.update_yaxes(tickformat=_AXE, ticksuffix=_suffixe(), nticks=7)
+    fig.update_yaxes(tickformat=_AXE, ticksuffix=_suffixe(), nticks=6)
     if axe == "pari":
-        fig.update_xaxes(title=dict(text="numéro du pari", font=dict(size=13)))
+        fig.update_xaxes(nticks=8)
     else:
         _axe_des_mois(fig, x.iloc[0], x.iloc[-1])
     if len(x) > 1:
         fig.update_xaxes(range=[x.iloc[0], x.iloc[-1]])
-    if ruban and len(d) > 1:
-        # De la place sous la courbe : le nom des surfaces s'y ecrit.
+    if terrain and len(d) > 1:
         hauts = [cumul, prevu if attendu else cumul, 0]
         bas = [cumul, prevu if attendu else cumul, 0]
         if bande is not None:
@@ -189,31 +201,52 @@ def courbe(d: pd.DataFrame, axe: str = "date", attendu: bool = True, hasard: boo
             bas.append(b["bas"])
         haut, bas = max(np.max(v) for v in hauts), min(np.min(v) for v in bas)
         marge = (haut - bas) or 1.0
-        fig.update_yaxes(range=[bas - 0.13 * marge, haut + 0.09 * marge])
-        _poser_le_ruban(fig, d, axe, j)
+        # En bas, la place des mois et du nom des surfaces.
+        fig.update_yaxes(range=[bas - 0.24 * marge, haut + (0.16 + ciel) * marge],
+                         ticklabelposition="inside top", automargin=False, showline=False,
+                         # Pas de graduation dans le ciel : on y ecrit autre chose.
+                         tickvals=_graduations(bas, haut), tickmode="array",
+                         ticktext=[f"{nombre(v)}{_suffixe()}" if v else ""
+                                   for v in _graduations(bas, haut)])
+        # Le zero s'ecrit a DROITE : a gauche, la courbe en part.
+        fig.add_annotation(x=1, xref="paper", y=0, xanchor="right", xshift=-8, yshift=-11,
+                           showarrow=False, text=f"0{_suffixe()}", font=dict(color="#FFFFFF", size=14))
+        fig.update_xaxes(ticklabelposition="inside", automargin=False, showline=False)
+        # La courbe s'arrete avant le bord, comme un joueur avant la bache.
+        debut, fin = x.iloc[0], x.iloc[-1]
+        large = fin - debut
+        fig.update_xaxes(range=[debut - large * 0.004, fin + large * (0.05 if _etroit() else 0.022)])
+        _peindre_le_terrain(fig, d, axe, 1 / (1 + ciel) if ciel else 1.0)
     return fig
 
 
-def _poser_le_ruban(fig, d, axe, j) -> None:
-    """Le ruban des surfaces, sous l'axe : la saison se lit en surfaces."""
-    total = (d["quand"].iloc[-1] - d["quand"].iloc[0]).total_seconds() or 1
-    for m in ruban_des_surfaces(d):
-        if axe == "pari":
-            x0, x1 = m["i0"] + 1, m["i1"] + 1
-            part = (x1 - x0) / max(len(d), 1)
-            milieu = (x0 + x1) / 2
-        else:
-            x0, x1 = m["debut"], m["fin"]
-            part = (x1 - x0).total_seconds() / total
-            milieu = x0 + (x1 - x0) / 2
-        fig.add_shape(type="rect", xref="x", yref="paper", x0=x0, x1=x1, y0=0, y1=0,
-                      line=dict(width=5, color=couleur_surface(m["surface"], j)),
-                      layer="above")
-        # Le nom n'est ecrit que s'il tient ; la legende le porte sinon.
-        if part > (0.2 if _etroit() else 0.09):
-            fig.add_annotation(x=milieu, y=0, yref="paper", yshift=11, showarrow=False,
-                               text=m["surface"].lower(),
-                               font=dict(size=13, color=j["encre2"]))
+def _graduations(bas: float, haut: float, combien: int = 4) -> list[float]:
+    """Des valeurs rondes entre `bas` et `haut`, zero compris."""
+    brut = max((haut - bas) / combien, 1e-9)
+    base = 10 ** np.floor(np.log10(brut))
+    pas = next(k * base for k in (1, 2, 5, 10) if k * base >= brut)
+    return [round(k * pas, 6) for k in range(int(np.ceil(bas / pas)), int(haut // pas) + 1)]
+
+
+def _peindre_le_terrain(fig, d, axe, lignes: float) -> None:
+    """Un aplat par surface, bord a bord. `lignes` : jusqu'ou montent les
+    lignes blanches qui les separent -- pas sous le titre."""
+    r0, r1 = fig.layout.xaxis.range
+    morceaux = ruban_des_surfaces(d)
+    debuts = [r0] + [m["i0"] + 1 if axe == "pari" else m["debut"] for m in morceaux[1:]] + [r1]
+    total = r1 - r0
+    for k, m in enumerate(morceaux):
+        x0, x1 = debuts[k], debuts[k + 1]
+        fig.add_shape(type="rect", xref="x", yref="paper", x0=x0, x1=x1, y0=0, y1=1,
+                      fillcolor=couleur_terrain(m["surface"]), line=dict(width=0), layer="below")
+        if k:
+            fig.add_shape(type="line", xref="x", yref="paper", x0=x0, x1=x0, y0=0, y1=lignes,
+                          line=dict(width=3, color="#FFFFFF"), layer="below")
+        # Le nom n'est ecrit que s'il tient dans son aplat.
+        if (x1 - x0) / total > (0.24 if _etroit() else 0.075):
+            fig.add_annotation(x=x0, y=0, yref="paper", yshift=26, xshift=12, xanchor="left",
+                               yanchor="bottom", showarrow=False, text=m["surface"].lower(),
+                               font=dict(family=AFFICHE, size=17, weight=850, color="#FFFFFF"))
 
 
 def baisses(d: pd.DataFrame, serie: np.ndarray, hauteur: int = 220) -> go.Figure:
@@ -236,11 +269,10 @@ def barres_signees(x, y, textes_survol, hauteur: int = 230, etiquettes=None,
     j = jetons()
     y = np.asarray(y, dtype=float)
     fig = go.Figure(go.Bar(
-        x=x, y=y, marker=dict(color=[j["gain"] if v >= 0 else j["perte"] for v in y],
-                              cornerradius=3),
+        x=x, y=y, marker=dict(color=[j["gain"] if v >= 0 else j["perte"] for v in y]),
         customdata=textes_survol, hovertemplate="%{customdata}<extra></extra>",
         text=etiquettes, textposition="outside", cliponaxis=False,
-        textfont=dict(color=j["encre"], size=13), name="Gains", showlegend=False))
+        textfont=dict(color=j["encre"], size=14), name="Gains", showlegend=False))
     if attendu is not None:
         fig.add_trace(go.Scatter(
             x=x, y=attendu, mode="markers", name="attendu",
@@ -252,8 +284,8 @@ def barres_signees(x, y, textes_survol, hauteur: int = 230, etiquettes=None,
 
 
 def calendrier(jours: pd.DataFrame, annee: int, mesure: str = "gain",
-               hauteur: int = 190) -> go.Figure:
-    """Une annee, un carre par jour, les semaines en colonnes."""
+               hauteur: int = 250) -> go.Figure:
+    """Une annee, une balle par jour, les semaines en colonnes."""
     j = jetons()
     # La saison deborde sur les derniers jours de decembre precedent : on part
     # du premier pari s'il est plus tot que le 1er janvier.
@@ -280,25 +312,33 @@ def calendrier(jours: pd.DataFrame, annee: int, mesure: str = "gain",
                            f"<br>{nombre(paris)} paris")
         else:
             texte[l, c] = f"{date_courte(jour)}<br>aucun pari"
-    if mesure == "paris":
-        echelle = [[0, transparent(j["gain"], 0.2)], [1, j["gain"]]]
-        bas, haut = 0, np.nanmax(z) if np.isfinite(z).any() else 1
-    else:
-        echelle = [[0, j["perte"]], [0.5, j["creux"]], [1, j["gain"]]]
-        # Le 95e centile, pas le maximum : une seule grosse journee rendrait
-        # toutes les autres grises.
-        borne = np.nanpercentile(np.abs(z), 95) if np.isfinite(z).any() else 1
-        bas, haut = -(borne or 1), (borne or 1)
-    fig = go.Figure()
-    fig.add_trace(go.Heatmap(z=np.zeros((7, n)), colorscale=[[0, j["voile"]], [1, j["voile"]]],
-                             showscale=False, xgap=3, ygap=3, text=texte, hoverinfo="text"))
-    fig.add_trace(go.Heatmap(z=z, zmin=bas, zmax=haut, colorscale=echelle, showscale=False,
-                             xgap=3, ygap=3, text=texte, hoverinfo="text"))
+    # La TAILLE dit combien, la couleur dit seulement de quel cote. Un degrade
+    # entre deux teintes passait par des gris ou l'on ne lisait plus rien.
+    grand = 9 if _etroit() else 24
+    connus = np.abs(z[np.isfinite(z)])
+    # Le 95e centile, pas le maximum : une seule grosse journee rendrait
+    # toutes les autres minuscules.
+    borne = (np.nanpercentile(connus, 95) if len(connus) else 1) or 1
+    fig = go.Figure(go.Heatmap(z=np.zeros((7, n)), showscale=False, text=texte, hoverinfo="text",
+                               colorscale=[[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0)"]]))
+    lignes, colonnes = np.nonzero(np.isfinite(z))
+    v = z[lignes, colonnes]
+    vides = [(jour.weekday(), semaine[k]) for k, jour in enumerate(tous)
+             if not np.isfinite(z[jour.weekday(), semaine[k]])]
+    fig.add_trace(go.Scatter(
+        x=[c for _, c in vides], y=[l for l, _ in vides], mode="markers", hoverinfo="skip",
+        marker=dict(size=2 if _etroit() else 3, color=j["trait"]), showlegend=False))
+    fig.add_trace(go.Scatter(
+        x=colonnes, y=lignes, mode="markers", hoverinfo="skip", showlegend=False,
+        marker=dict(size=np.clip(np.sqrt(np.abs(v) / borne), 0.2, 1) * grand, line=dict(width=0),
+                    opacity=1, color=[j["encre"] if mesure == "paris" else
+                                      j["gain"] if k >= 0 else j["perte"] for k in v])))
     habiller(fig, hauteur, j, l=4)
-    premiers = [k for k, jour in enumerate(tous) if jour.day == 1 and jour.year == annee]
+    premiers = [k for k, jour in enumerate(tous) if jour.day == 1 and jour.year == annee
+                and (not _etroit() or jour.month % 3 == 1)]
     fig.update_xaxes(tickvals=[semaine[k] for k in premiers],
                      ticktext=[MOIS_COURTS[tous[k].month - 1] for k in premiers],
-                     showline=False, side="top")
+                     showline=False, side="top", tickangle=0)
     fig.update_yaxes(tickvals=[0, 2, 4, 6], ticktext=["lun.", "mer.", "ven.", "dim."],
                      autorange="reversed", showgrid=False, zeroline=False)
     return fig
@@ -329,7 +369,7 @@ def fourchettes(s: pd.DataFrame, hauteur: int | None = None) -> go.Figure:
         for _, r in t.iterrows()]
     fig.add_trace(go.Scatter(
         x=t["roi_attendu"], y=t["categorie"], mode="markers", name="ROI attendu",
-        marker=dict(symbol="line-ns", size=13, line=dict(color=j["attendu"], width=2)),
+        marker=dict(symbol="line-ns", size=14, line=dict(color=j["attendu"], width=2)),
         hoverinfo="skip"))
     fig.add_trace(go.Scatter(
         x=t["roi"], y=t["categorie"], mode="markers", name="ROI obtenu",
@@ -342,12 +382,12 @@ def fourchettes(s: pd.DataFrame, hauteur: int | None = None) -> go.Figure:
                      showgrid=True, zeroline=True, zerolinecolor=j["encre3"], zerolinewidth=1.5)
     # L'ordre du tableau, dit explicitement : une ligne sans fourchette n'a pas
     # de trait, et Plotly la rejetait en tete.
-    fig.update_yaxes(showgrid=False, zeroline=False, tickfont=dict(color=j["encre"], size=13.5),
+    fig.update_yaxes(showgrid=False, zeroline=False, tickfont=dict(color=j["encre"], size=14.5),
                      categoryorder="array", categoryarray=list(t["categorie"]))
     return fig
 
 
-def fiabilite(t: pd.DataFrame, hauteur: int = 380) -> go.Figure:
+def fiabilite(t: pd.DataFrame, hauteur: int = 460) -> go.Figure:
     j = jetons()
     fig = go.Figure(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", name="modèle parfait",
                                line=dict(color=j["attendu"], width=1.5, dash="6px,4px"),
@@ -362,13 +402,18 @@ def fiabilite(t: pd.DataFrame, hauteur: int = 380) -> go.Figure:
                     zip(t["annonce"], t["observe"], t["paris"])],
         hovertemplate="annoncé %{customdata[0]}<br><b>gagné %{customdata[1]}</b><br>"
                       "%{customdata[2]} paris<extra></extra>"))
-    habiller(fig, hauteur, j, t=34)
+    habiller(fig, hauteur, j, t=12)
+    fig.update_traces(showlegend=False)
     bas = max(0.0, float(min(t["annonce"].min(), t["bas"].min())) - 0.05)
     haut = min(1.0, float(max(t["annonce"].max(), t["haut"].max())) + 0.05)
     fig.update_xaxes(range=[bas, haut], tickformat=".0%", showgrid=True, gridcolor=j["grille"],
-                     title=dict(text="chance de gagner annoncée par le modèle", font=dict(size=13)))
+                     title=dict(text="chance de gagner annoncée par le modèle", font=dict(size=14)))
     fig.update_yaxes(range=[bas, haut], tickformat=".0%", zeroline=False,
-                     title=dict(text="part réellement gagnée", font=dict(size=13)))
+                     title=dict(text="part réellement gagnée", font=dict(size=14)))
+    # Le graphique s'explique lui-meme : un mot de chaque cote de la ligne.
+    for px, py, mot in ((0.22, 0.86, "trop prudent"), (0.78, 0.14, "trop optimiste")):
+        fig.add_annotation(x=px, y=py, xref="paper", yref="paper", text=mot, showarrow=False,
+                           font=dict(family=AFFICHE, size=22, weight=850, color=j["encre3"]))
     return fig
 
 
@@ -390,7 +435,7 @@ def saisons(series: dict[str, pd.DataFrame], hauteur: int = 360) -> go.Figure:
                           "<extra></extra>"))
         fig.add_annotation(x=float(x.iloc[-1]), y=float(cumul.iloc[-1]), text=nom,
                            xanchor="left", xshift=6, showarrow=False,
-                           font=dict(color=j["encre"], size=13))
+                           font=dict(color=j["encre"], size=14))
     habiller(fig, hauteur, j, r=48, t=34)
     debuts = [(pd.Timestamp(2027, m, 1) - pd.Timestamp(2027, 1, 1)).days for m in range(1, 13)]
     pas = 3 if _etroit() else 1
@@ -407,11 +452,11 @@ def suites(t: pd.DataFrame, hauteur: int = 230) -> go.Figure:
                                  (False, "suites perdues", j["perte"])):
         n = t.loc[t["gagnee"] == gagnee, "longueur"].value_counts().sort_index()
         fig.add_trace(go.Bar(x=n.index, y=n.values, name=nom,
-                             marker=dict(color=couleur, cornerradius=3),
+                             marker=dict(color=couleur),
                              hovertemplate=f"%{{y}} {nom} de %{{x}}<extra></extra>"))
     habiller(fig, hauteur, j, t=34)
     fig.update_layout(barmode="group", bargroupgap=0.08)
-    fig.update_xaxes(dtick=1, title=dict(text="paris d'affilée", font=dict(size=13)))
+    fig.update_xaxes(dtick=1, title=dict(text="paris d'affilée", font=dict(size=14)))
     fig.update_yaxes(nticks=5)
     return fig
 
@@ -430,9 +475,9 @@ def nuage_joueurs(t: pd.DataFrame, hauteur: int = 380) -> go.Figure:
     for _, r in extremes.iterrows():
         fig.add_annotation(x=r["paris"], y=r["gain"], text=str(r["joueur"]), showarrow=False,
                            yshift=17 if r["gain"] >= 0 else -17,
-                           font=dict(size=13, color=j["encre2"]))
+                           font=dict(size=14, color=j["encre2"]))
     habiller(fig, hauteur, j, t=20)
-    fig.update_xaxes(title=dict(text="nombre de paris", font=dict(size=13)))
+    fig.update_xaxes(title=dict(text="nombre de paris", font=dict(size=14)))
     fig.update_yaxes(tickformat=_AXE, ticksuffix=_suffixe(), nticks=6)
     return fig
 
@@ -456,5 +501,5 @@ def projections(scenarios: list[dict], capital: float, hauteur: int = 400) -> go
     fig.add_hline(y=capital, line=dict(color=j["attendu"], width=1.5, dash="6px,4px"))
     habiller(fig, hauteur, j, t=34)
     fig.update_yaxes(tickformat=",.0f", ticksuffix=scenarios[0]["suffixe"], zeroline=False, nticks=6)
-    fig.update_xaxes(title=dict(text="paris à venir", font=dict(size=13)))
+    fig.update_xaxes(title=dict(text="paris à venir", font=dict(size=14)))
     return fig

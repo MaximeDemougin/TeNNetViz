@@ -127,7 +127,7 @@ def _heure(ts) -> str:
 
 
 def _etiquette_passe(ligne) -> str:
-    """« 2026-08-06 · P1 vs P2 — Ligue », le libelle du selecteur.
+    """« 2026-08-06, P1 vs P2, Ligue », le libelle du selecteur.
 
     Le JOUR et la LIGUE en font partie : deux rencontres des memes joueurs a
     deux dates -- ou le meme match a cheval sur deux journees -- seraient
@@ -135,9 +135,9 @@ def _etiquette_passe(ligne) -> str:
     """
     joueurs = f"{_texte(ligne, 'participant1', '?')} vs " \
               f"{_texte(ligne, 'participant2', '?')}"
-    texte = f"{_texte(ligne, 'day', '')} · {joueurs}".strip(" ·")
+    texte = f"{_texte(ligne, 'day', '')}, {joueurs}".strip(" ,")
     ligue = _texte(ligne, "league", "")
-    return f"{texte} — {ligue}" if ligue != "—" and ligue else texte
+    return f"{texte}, {ligue}" if ligue != "—" and ligue else texte
 
 
 # ── Les filtres : TIRES DES DONNEES, jamais ecrits ici ────────────────
@@ -303,10 +303,8 @@ def texte_appariement(df) -> str:
     nombre = int(apparies(df).sum())
     part = f"{nombre / total * 100:.1f} %".replace(".", ",")
     return (
-        f"{nombre} sur {total} matchs identifiés sont appariés à un marché "
-        f"de l'exchange ({part}). Ce taux n'est pas celui de la santé de la collecte, plus bas : "
-        "elle compte les marchés vus en jeu, hors appariements ambigus ; "
-        "celui-ci compte les matchs identifiés, exchange ou pas."
+        f"{nombre} sur {total} matchs identifiés sont appariés à un marché ({part}). "
+        "La santé de la collecte, plus bas, ne compte que les marchés vus en jeu."
     )
 
 
@@ -518,10 +516,9 @@ def detail_archive(event_id, maintenant: float) -> None:
 
     m = match_archive(rangee, points)
     st.caption(
-        f"Match archivé — {_texte(m, 'day', 'journée inconnue')}, "
+        f"Match archivé, {_texte(m, 'day', 'journée inconnue')}, "
         f"{0 if points is None else len(points)} relevés de point par point. "
-        "Les pastilles de fraîcheur restent blanches : la collecte de ce "
-        "match est terminée, il n'y a plus de flux dont mesurer l'âge."
+        "Sa collecte est terminée : les flux n'ont plus d'âge."
     )
     # La serie porte les cotes ET l'etat de jeu ; les points ne portent que
     # l'etat de jeu, mais dix jours en arriere. On affiche donc la serie

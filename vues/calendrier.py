@@ -7,9 +7,9 @@ import pandas as pd
 import streamlit as st
 
 import data
-from affichage import argent, en_unites, nom_du_mois, pluriel
+from affichage import argent, en_unites, nom_du_mois, pluriel, sens
 from apparence import graphiques as gr
-from apparence.composants import carte, note
+from apparence.composants import carte, mesure, mesures
 from apparence.tableaux import tableau
 from calculs import jour_de_saison, par_jour, par_mois, preparer
 from session import compte, saison_choisie, saisons
@@ -30,7 +30,7 @@ def par_annee(jours: pd.DataFrame, saison) -> list[tuple[int, pd.DataFrame]]:
 
 
 def afficher(d) -> None:
-    with carte("calendrier", "Un carré par jour"):
+    with carte("calendrier", "Une balle par jour"):
         st.session_state.setdefault("pref_cal_mesure", "Gains")
         choix = st.segmented_control("Mesure", list(MESURES), key="pref_cal_mesure",
                                      label_visibility="collapsed")
@@ -63,13 +63,11 @@ def comparer_les_saisons() -> None:
     if len(series) < 2:
         return
     recente, precedente = list(series)[:2]
-    with carte("saisons", "Les saisons l'une sur l'autre", "chacune part du 1er janvier"):
+    with carte("saisons", "Les saisons, à la même date"):
         gr.tracer(gr.saisons(series), "g_saisons")
         a, b = series[recente], series[precedente]
         jour = float(jour_de_saison(a["quand"], recente).iloc[-1])
         meme = b[jour_de_saison(b["quand"], precedente) <= jour]
-        avant = (f"la saison {precedente} en était à {argent(meme['gain'].sum(), signe=True)} "
-                 f"en {pluriel(len(meme), 'pari')}" if len(meme)
-                 else f"la saison {precedente} n'avait encore aucun pari réglé")
-        note(f"À la même date, {avant} ; la saison {recente} en est à "
-             f"{argent(a['gain'].sum(), signe=True)} en {pluriel(len(a), 'pari')}.")
+        mesures(*(mesure(f"Saison {nom}", argent(t["gain"].sum(), signe=True) if len(t) else "—",
+                         pluriel(len(t), "pari") if len(t) else "aucun pari à cette date",
+                         sens(t["gain"].sum())) for nom, t in ((recente, a), (precedente, meme))))

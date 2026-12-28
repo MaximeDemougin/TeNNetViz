@@ -40,10 +40,22 @@ bankroll, ni page technique.
 - `calculs.py`, `regles.py` : les calculs et les alertes, sans affichage.
 - `affichage.py` : l'écriture des nombres. **Un montant passe toujours par
   `argent()`** ; un « € » écrit à la main échapperait au mode présentation.
-- `apparence/` : couleurs (`jetons`), feuille de style, ce qui brille (`eclat`), composants,
-  graphiques, et le court de nuit (`court.html` : connexion et film de la saison).
+- `apparence/` : couleurs (`jetons`), feuille de style, composants,
+  graphiques, et le court (`court.html` : connexion et film de la saison).
 - `data.py`, `live_data.py`, `paris_live.py` : la lecture de la base.
 - `demo/` : la base fictive.
+
+## L'allure
+
+La saison est un terrain : elle se peint aux couleurs de ses surfaces, avec des
+lignes blanches et une balle jaune. Le jaune dit « gagné », et rien d'autre ne
+brille. Des aplats, des angles droits, **ni lueur, ni dégradé, ni carte
+arrondie, ni emoji** : `tests/test_lisibilite.py` les refuse, avec tout texte
+trop pâle ou sous 13 px. Une explication qui tient dans le graphique n'a pas sa
+place en dessous.
+
+Deux polices libres, servies par le site : **Anybody** pour les titres et les
+grands chiffres, **Special Gothic** pour le reste (`static/polices/`).
 
 ## Tests
 

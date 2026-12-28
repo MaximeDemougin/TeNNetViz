@@ -43,7 +43,7 @@ def afficher() -> None:
     tous = paris_prets()
     if tous.empty:
         vide(f"Aucun pari réglé : {nom_de_la_saison()}",
-             "Le menu « Saison », en haut à droite, ouvre les saisons passées.")
+             "Les saisons passées sont dans le menu « Saison ».")
         return
     d = filtres.barre(tous)
     if d.empty:
@@ -70,5 +70,5 @@ def afficher() -> None:
         "Gain": f"argent{fin}"}, colorer=("Gain",),
         selection=True, export="paris.csv",
         colonnes={"Date": st.column_config.DatetimeColumn(format="DD/MM/YY HH:mm")})
-    st.caption("Coche une ligne pour ouvrir le détail du match.")
+    st.caption("Coche une ligne pour l'ouvrir.")
     fiche.au_choix(None if i is None else v.iloc[i], "historique", i)

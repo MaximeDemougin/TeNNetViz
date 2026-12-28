@@ -57,7 +57,10 @@ def _face_a_face(titre: str, df, colonnes) -> None:
 def ouvrir(ligne: pd.Series) -> None:
     ident = _identifiant(ligne.get("ID_MATCH"))
     match = str(ligne.get("Match") or "")
-    st.markdown(f"### {match}")
+    notre = str(ligne.get("player_bet") or "")
+    noms = " <span class='contre'>contre</span> ".join(
+        ("<i class='balle'></i>" if n == notre else "") + e(n) for n in match.split(" - "))
+    poser(f"<div class='tn-duo' role='heading' aria-level='3'>{noms}</div>")
     note(", ".join(str(v) for v in (
         circuit(ligne.get("Compétition")), ligne.get("Tournoi"), tour(ligne.get("Round")),
         ligne.get("Surface"), date_courte(ligne.get("Date"), annee=True)) if v))
@@ -69,15 +72,15 @@ def ouvrir(ligne: pd.Series) -> None:
         regle = bool(ligne.get("Score"))
         gain = ligne["Gains net"] / base if regle else ligne["Mise"] * (ligne["Cote"] - 1) / base
         mesures(
-            mesure("Pari sur", str(ligne["player_bet"]), f"score {e(ligne['Score'])}" if regle else ""),
+            *([mesure("Score", str(ligne["Score"]))] if regle else []),
             mesure("Mise", argent(ligne["Mise"] / base, d)),
-            mesure("Cote", cote(ligne["Cote"]), f"juste selon le modèle : {cote(ligne['Prédiction'])}"),
+            mesure("Cote", cote(ligne["Cote"]), f"juste : {cote(ligne['Prédiction'])}"),
             mesure("Résultat" if regle else "Gain possible", argent(gain, d, True),
                    f"avantage estimé {signe(av, pourcent(av, 1, True))}",
                    ("gain" if gain > 0 else "perte") if regle else ""),
-            nue=True)
+        )
     if ident:
-        st.link_button("Voir sur Flashscore", lien_flashscore(ident), icon=":material/open_in_new:")
+        st.link_button("Voir sur Flashscore", lien_flashscore(ident))
     predictions, cotes = data.load_match_predictions(ident), data.load_match_odds(ident)
     g, dr = st.columns(2, gap="large")
     with g:
@@ -89,7 +92,7 @@ def ouvrir(ligne: pd.Series) -> None:
     cle = cle_features(ligne)
     f = data.load_match_features(cle, str(ligne.get("Compétition") or "")) if cle else None
     if f is None or f.empty:
-        note("Aucune donnée d'entrée du modèle n'est enregistrée pour ce match.")
+        note("Le modèle n'a rien enregistré pour ce match.")
         return
     t = paires(f.iloc[0])
     st.markdown("#### Ce que le modèle a regardé")

@@ -505,7 +505,7 @@ def test_les_trois_indicateurs_sont_en_tete_avec_leur_pastille():
     at = _rendu(LIGNES_REELLES_QA)
     par_libelle = {m.label: m.value for m in at.metric}
     assert len(par_libelle) == 3, par_libelle
-    assert all("🔴" in libelle for libelle in par_libelle), par_libelle
+    assert all("hors seuil" in libelle for libelle in par_libelle), par_libelle
     assert "65,3 %" in " ".join(par_libelle.values()), par_libelle
 
 
@@ -515,7 +515,7 @@ def test_un_jour_sans_mesure_en_tete_naffiche_pas_un_taux():
     at = _rendu(LIGNES_REELLES_QA[:1])
     valeurs = [m.value for m in at.metric]
     assert all("%" not in v for v in valeurs), valeurs
-    assert all("⚪" in m.label for m in at.metric), [m.label for m in at.metric]
+    assert all("sans mesure" in m.label for m in at.metric), [m.label for m in at.metric]
     assert not at.error, [str(e.value) for e in at.error]
 
 
