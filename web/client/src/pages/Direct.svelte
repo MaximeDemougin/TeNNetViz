@@ -1,6 +1,7 @@
 <script>
   // Ce qui se joue maintenant, tournoi par tournoi. Seule la case qui vient de
   // changer s'allume.
+  import Emo from '../composants/Emo.svelte';
   import DirectCorps from '../composants/DirectCorps.svelte';
   import FicheDirect from '../composants/FicheDirect.svelte';
   import Tournoi from '../composants/Tournoi.svelte';
@@ -38,8 +39,8 @@
   {#if erreur}<div class="ct rien" role="alert">{erreur}</div>{/if}
   {#if d?.etat}<div class="ct etat {d.etat.niveau}" role="alert"><b>{d.etat.titre}</b><p>{d.etat.detail}</p></div>{/if}
   {#if d}<div class="avec"><div>
-      <div class="ct"><header><h2>{seuls ? 'Mes paris en direct' : 'En ce moment'}</h2></header>{@render liste(vus, false)}{#if !vus.length}<p class="rien">{seuls ? 'Aucun de tes paris ne se joue en ce moment.' : 'Aucun match en cours.'}</p>{/if}</div>
-      {#if d.finis.length}<div class="ct"><header><h2>Terminés</h2></header>{@render liste(d.finis, true)}</div>{/if}
+      <div class="ct"><header><h2><Emo de="En ce moment" />{seuls ? 'Mes paris en direct' : 'En ce moment'}</h2></header>{@render liste(vus, false)}{#if !vus.length}<p class="rien">{seuls ? 'Aucun de tes paris ne se joue en ce moment.' : 'Aucun match en cours.'}</p>{/if}</div>
+      {#if d.finis.length}<div class="ct"><header><h2><Emo de="Terminés" />Terminés</h2></header>{@render liste(d.finis, true)}</div>{/if}
     </div>{#if large.current && choisi}<aside class="ct panneau" aria-label="Le match choisi"><DirectCorps match={choisi} /></aside>{/if}</div>
   {:else if !erreur}<div class="ct rien">Lecture des matchs…</div>{/if}
 </div>

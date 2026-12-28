@@ -1,6 +1,7 @@
 <script>
   // Les matchs a venir, en cartes eux aussi : le joueur que le modele prefere au
   // prix du marche, et la marge dans le cadre. L'autre camp est dans la fiche.
+  import Emo from '../composants/Emo.svelte';
   import Billet from '../composants/Billet.svelte';
   import Deroulant from '../composants/Deroulant.svelte';
   import Filtrer from '../composants/Filtrer.svelte';
@@ -23,14 +24,14 @@
 </script>
 
 <div class="tout">
-  <div class="nav2"><h1>Matchs à venir</h1><div class="rangee">{#each K as k (k)}<button type="button" class="p {k}" aria-pressed={choix.estFiltre('Compétition', k)} onclick={() => choix.basculer('Compétition', k)}><i></i>{k}</button>{/each}
+  <div class="nav2"><h1>Matchs à venir</h1><div class="rangee">{#each K as k (k)}<button type="button" class="p {k}" aria-pressed={choix.estFiltre('Compétition', k)} onclick={() => choix.basculer('Compétition', k)}><Emo de={k} />{k}</button>{/each}
     <Deroulant nom="Ranger" classe="p" fleche={14} valeur={ordre} options={[['tournoi', 'Par tournoi'], ['heure', 'Par heure'], ['marge', 'Par marge']]} changer={(v) => (ordre = v)}>{{ tournoi: 'Par tournoi', heure: 'Par heure', marge: 'Par marge' }[ordre]}</Deroulant><Filtrer sur={choix} liste={M} quoi="match" /></div></div>
   <Poses sur={choix} />
   {#if etat.suivi.a_venir === null}<div class="ct rien"><p>Les matchs à venir sont illisibles pour l’instant. Le reste du site n’est pas touché.</p></div>
   {:else}
     <div class="rangee outils"><Segments nom="Matchs" options={[['ok', 'Opportunités', O.length], ['prendre', 'À prendre', libres.length], ['tous', 'Tous', base.length]]} valeur={vue} changer={(v) => (vue = v)} /><span class="discret maj">cotes de {heure(instant(etat.suivi.cotes_maj))}</span><input class="champ" type="search" placeholder="Joueur ou tournoi" aria-label="Chercher un joueur ou un tournoi" bind:value={q} /></div>
-    {#each groupes as [k, l] (k)}<section class={k && l[0].circuit}>{#if k}<div class="groupe"><h2><i></i>{l[0].tournoi}<small>{[l[0].circuit, l[0].surface?.toLowerCase()].filter(Boolean).join(', ')}</small></h2></div>{/if}
-      <div class="billets">{#each l as m (m.cle)}<Billet point={!k} circuit={m.circuit} tournoi={k ? m.tour || m.tournoi : m.tournoi} quand={quand(m.t, etat.maintenant)} marque={m.parie ? 'parié' : ''} noms={[m.x.nom, m.y.nom]} nom="{m.x.nom} contre {m.y.nom}" lignes={[['Cote', cote(m.x.prix)], ['Prédiction', cote(m.x.juste)]]} pied={[['Marge', pourcent(m.x.marge), !m.x.ok ? '' : m.x.marge >= 10 ? 'violet' : 'v']]} ouvrir={() => (etat.fiche = m)} />{/each}</div></section>
+    {#each groupes as [k, l] (k)}<section class={k && l[0].circuit}>{#if k}<div class="groupe"><h2><Emo de={l[0].circuit} />{l[0].tournoi}<small>{[l[0].circuit, l[0].surface?.toLowerCase()].filter(Boolean).join(', ')}</small></h2></div>{/if}
+      <div class="billets">{#each l as m (m.cle)}<Billet fort={m.x.ok && m.x.marge >= 10} point={!k} circuit={m.circuit} tournoi={k ? m.tour || m.tournoi : m.tournoi} quand={quand(m.t, etat.maintenant)} marque={m.parie ? 'parié' : ''} noms={[m.x.nom, m.y.nom]} nom="{m.x.nom} contre {m.y.nom}" lignes={[['Cote', cote(m.x.prix)], ['Prédiction', cote(m.x.juste)]]} pied={[['Marge', pourcent(m.x.marge), !m.x.ok ? '' : m.x.marge >= 10 ? 'violet' : 'v']]} ouvrir={() => (etat.fiche = m)} />{/each}</div></section>
     {:else}<div class="ct rien"><p>{vue === 'prendre' ? 'Tout ce qui valait le coup est déjà parié.' : 'Aucun match avec ces filtres.'}</p></div>{/each}
     <Suite reste={L.length - n} plus={() => (n += 30)} />
   {/if}

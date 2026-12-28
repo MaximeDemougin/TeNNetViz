@@ -1,6 +1,7 @@
 <script>
   // Les machines : ce qui cloche, les cotes OrbitX, la collecte du direct, et
   // les joueurs que la recherche trouve mal.
+  import Emo from '../composants/Emo.svelte';
   import Carnet from '../composants/Carnet.svelte';
   import Faits from '../composants/Faits.svelte';
   import Feuille from '../composants/Feuille.svelte';
@@ -45,9 +46,9 @@
   {#if vue === 'alertes'}
     <div class="ct"><ul>{#each points.filter((p) => p.niveau !== 'ok' || bons) as p, i (i)}<li class={p.niveau}><span><Icone nom={p.niveau === 'ok' ? 'ok' : 'alerte'} taille={18} trait={1.8} /></span><p><b>{p.titre}</b>{#if p.detail && !(etat.unites && p.detail.includes('€'))}<small>{p.detail}</small>{/if}</p></li>{/each}
       {#if points.some((p) => p.niveau === 'ok')}<li class="ok"><span><Icone nom="ok" taille={18} trait={1.8} /></span><p><button type="button" class="doux" aria-expanded={bons} onclick={() => (bons = !bons)}>{bons ? 'Replier' : `${pluriel(points.filter((p) => p.niveau === 'ok').length, 'contrôle')} sans problème`}</button></p></li>{/if}</ul></div>
-    <div class="duo2"><div class="ct"><header><h2>Pas encore réglés</h2></header>{#if s}<Table colonnes={[...base, { cle: 'heures', nom: 'Attente', val: (x) => x.heures, ecrire: (x) => `${nombre(x.heures)} h`, ton: (x) => (x.heures > 24 ? 'r' : '') }]} lignes={s.retards} cle={(x) => x.id + x.match} vide="Aucun match en retard." />{/if}</div>
-      <div class="ct"><header><h2>Sans marché OrbitX</h2></header>{#if s}<Table colonnes={[...base, { cle: 'tournoi', nom: 'Tournoi', val: (x) => x.tournoi, ecrire: (x) => x.tournoi, large: true }]} lignes={s.orphelins ?? []} cle={(x) => x.id + x.match} vide={s.orphelins === null ? 'Illisible pour l’instant.' : 'Tous les matchs ont leur marché.'} />{/if}</div></div>
-    <div class="ct"><header><h2>À prendre</h2><a class="pp" href="#a-venir">Tout voir</a></header><Table colonnes={[{ cle: 'quand', nom: 'Heure', val: (x) => x.m.quand, ecrire: (x) => quand(instant(x.m.quand), etat.maintenant), gauche: true, ton: () => 'discret' }, { cle: 'joueur', nom: 'Joueur', val: (x) => x.p.nom, ecrire: (x) => x.p.nom, gauche: true, fort: true }, { cle: 'tournoi', nom: 'Tournoi', val: (x) => x.m.tournoi, ecrire: (x) => x.m.tournoi, gauche: true, plus: true }, { cle: 'juste', nom: 'Prédiction', val: (x) => x.p.juste, ecrire: (x) => cote(x.p.juste), plus: true }, { cle: 'prix', nom: 'Cote', val: (x) => x.p.prix, ecrire: (x) => cote(x.p.prix), large: true }, { cle: 'marge', nom: 'Marge', val: (x) => x.p.marge, ecrire: (x) => pourcent(x.p.marge), ton: () => 'v' }]} lignes={picks} cle={(x) => x.m.id} clic={(x) => (etat.fiche = x.m)} vide="Tout ce qui valait le coup est déjà parié." /></div>
+    <div class="duo2"><div class="ct"><header><h2><Emo de="Pas encore réglés" />Pas encore réglés</h2></header>{#if s}<Table colonnes={[...base, { cle: 'heures', nom: 'Attente', val: (x) => x.heures, ecrire: (x) => `${nombre(x.heures)} h`, ton: (x) => (x.heures > 24 ? 'r' : '') }]} lignes={s.retards} cle={(x) => x.id + x.match} vide="Aucun match en retard." />{/if}</div>
+      <div class="ct"><header><h2><Emo de="Sans marché OrbitX" />Sans marché OrbitX</h2></header>{#if s}<Table colonnes={[...base, { cle: 'tournoi', nom: 'Tournoi', val: (x) => x.tournoi, ecrire: (x) => x.tournoi, large: true }]} lignes={s.orphelins ?? []} cle={(x) => x.id + x.match} vide={s.orphelins === null ? 'Illisible pour l’instant.' : 'Tous les matchs ont leur marché.'} />{/if}</div></div>
+    <div class="ct"><header><h2><Emo de="À prendre" />À prendre</h2><a class="pp" href="#a-venir">Tout voir</a></header><Table colonnes={[{ cle: 'quand', nom: 'Heure', val: (x) => x.m.quand, ecrire: (x) => quand(instant(x.m.quand), etat.maintenant), gauche: true, ton: () => 'discret' }, { cle: 'joueur', nom: 'Joueur', val: (x) => x.p.nom, ecrire: (x) => x.p.nom, gauche: true, fort: true }, { cle: 'tournoi', nom: 'Tournoi', val: (x) => x.m.tournoi, ecrire: (x) => x.m.tournoi, gauche: true, plus: true }, { cle: 'juste', nom: 'Prédiction', val: (x) => x.p.juste, ecrire: (x) => cote(x.p.juste), plus: true }, { cle: 'prix', nom: 'Cote', val: (x) => x.p.prix, ecrire: (x) => cote(x.p.prix), large: true }, { cle: 'marge', nom: 'Marge', val: (x) => x.p.marge, ecrire: (x) => pourcent(x.p.marge), ton: () => 'v' }]} lignes={picks} cle={(x) => x.m.id} clic={(x) => (etat.fiche = x.m)} vide="Tout ce qui valait le coup est déjà parié." /></div>
 
   {:else if vue === 'cotes'}
     {#if !w}<div class="ct err">Lecture des marchés…</div>{:else}
@@ -57,8 +58,8 @@
 
   {:else if vue === 'collecte'}
     {#if !k}<div class="ct err">Lecture du bilan…</div>{:else}
-    <div class="ct"><header><h2>Jour par jour</h2></header><Table colonnes={colJours} bulle={(x) => ({ titre: jour(x.jour), sous: `Seuils : ${k.indicateurs.map((i) => `${nombre(i.seuil * 100)} %`).join(', ')}` })} lignes={k.jours} cle={(x) => x.jour} pas={14} vide="Aucun bilan pour l’instant : il s’écrit chaque nuit." /></div>
-    <div class="ct"><header><h2>Matchs collectés</h2><p class="discret">{nombre(relies)} sur {nombre(k.matchs.length)} reliés</p><input class="champ" type="search" placeholder="Joueur ou tournoi" aria-label="Chercher un match collecté" bind:value={q} /><Segments nom="Marché" options={[['tous', 'Tous'], ['oui', 'Reliés'], ['non', 'Sans marché']]} valeur={appar} changer={(v) => (appar = v)} /></header>
+    <div class="ct"><header><h2><Emo de="Jour par jour" />Jour par jour</h2></header><Table colonnes={colJours} bulle={(x) => ({ titre: jour(x.jour), sous: `Seuils : ${k.indicateurs.map((i) => `${nombre(i.seuil * 100)} %`).join(', ')}` })} lignes={k.jours} cle={(x) => x.jour} pas={14} vide="Aucun bilan pour l’instant : il s’écrit chaque nuit." /></div>
+    <div class="ct"><header><h2><Emo de="Matchs collectés" />Matchs collectés</h2><p class="discret">{nombre(relies)} sur {nombre(k.matchs.length)} reliés</p><input class="champ" type="search" placeholder="Joueur ou tournoi" aria-label="Chercher un match collecté" bind:value={q} /><Segments nom="Marché" options={[['tous', 'Tous'], ['oui', 'Reliés'], ['non', 'Sans marché']]} valeur={appar} changer={(v) => (appar = v)} /></header>
       <Table colonnes={colMatchs} lignes={K} cle={(m) => m.ids} pas={20} clic={(m) => (ouvert = m)} teinter={(m) => m.circuit} vide="Aucun match avec ces filtres." /></div>{/if}
 
   {:else}

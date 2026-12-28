@@ -1,5 +1,6 @@
 <script>
   // Le modele annonce des chances : arrivent-elles ?
+  import Emo from '../composants/Emo.svelte';
   import Barres from '../composants/Barres.svelte';
   import Faits from '../composants/Faits.svelte';
   import Graphe from '../composants/Graphe.svelte';
@@ -17,7 +18,7 @@
   const colonnes = $derived([{ cle: 'nom', nom: '', dessin: true, gauche: true }, { cle: 'annonce', nom: 'Annoncés', val: (g) => g.annonce, ecrire: (g) => pourcent(g.annonce, 0, false), ton: () => 'discret' }, { cle: 'observe', nom: 'Gagnés', val: (g) => g.observe, ecrire: (g) => pourcent(g.observe, 0, false), fort: true }, { cle: 'roi', nom: 'ROI', val: (g) => g.roi, ecrire: (g) => pourcent(g.roi), plus: true }, { cle: 'attendu', nom: 'ROI attendu', val: (g) => g.roiAttendu, ecrire: (g) => pourcent(g.roiAttendu), plus: true }, { cle: 'brier', nom: 'Brier', val: (g) => g.brier, ecrire: (g) => nombre(g.brier, 4), plus: true }, { cle: 'll', nom: 'Log loss', val: (g) => g.logloss, ecrire: (g) => nombre(g.logloss, 4), plus: true }, { cle: 'ece', nom: 'ECE', val: (g) => g.ece, ecrire: (g) => pourcent(g.ece, 1, false), plus: true }, { cle: 'dit', nom: 'Verdict', val: dit, dessin: true }]);
 </script>
 
-{#snippet dessin(k, g)}{#if k === 'nom'}<span class="nom"><b>{g.nom}</b><small>{pluriel(g.paris, 'pari')}</small></span>{:else}<span class="dit {dit(g) === 'juste' ? 'ok' : dit(g) === 'trop peu' ? '' : 'non'}">{dit(g)}</span>{/if}{/snippet}
+{#snippet dessin(k, g)}{#if k === 'nom'}<span class="nom"><b><Emo de={g.nom} />{g.nom}</b><small>{pluriel(g.paris, 'pari')}</small></span>{:else}<span class="dit {dit(g) === 'juste' ? 'ok' : dit(g) === 'trop peu' ? '' : 'non'}">{dit(g)}</span>{/if}{/snippet}
 
 <div class="tout">
   <Tete titre="Calibration" />
@@ -25,9 +26,9 @@
   {:else}
   <Faits faits={[{ nom: 'Annoncés', v: pourcent(n.annonce, 1, false) }, { nom: 'Gagnés', v: pourcent(n.observe, 1, false), ton: n.juste ? 'v' : 'r', dit: { titre: n.juste ? 'Il voit juste' : n.observe > n.annonce ? 'Trop prudent' : 'Trop optimiste', sous: `sur ${nombre(n.paris)} paris`, lignes: [['Écart moyen', pourcent(n.ece, 1, false)]] } }, { nom: 'Brier', v: nombre(n.brier, 4), dit: { titre: 'Contre le marché', lignes: [['Brier', `${nombre(n.brier, 4)} / ${nombre(n.brierMarche, 4)}`], ['Log loss', `${nombre(n.logloss, 4)} / ${nombre(n.loglossMarche, 4)}`]] } }]} />
   <div class="duo2">
-    <div class="ct"><header><h2>Annoncé contre arrivé</h2><span class="dit {n.juste ? 'ok' : 'non'}">{n.juste ? 'juste' : n.observe > n.annonce ? 'trop prudent' : 'trop optimiste'}</span></header><div class="gr"><Graphe nom="Chances annoncées contre victoires observées" hauteur={300} diagonale ecrireY={pts} y0={Math.max(0, Math.min(...F.map((f) => Math.min(f.bas, f.annonce))) - 0.03)} y1={Math.min(1, Math.max(...F.map((f) => Math.max(f.haut, f.annonce))) + 0.03)} points={F.map((f) => ({ x: f.annonce, y: f.observe, bas: f.bas, haut: f.haut, titre: [['Annoncé', pts(f.annonce)], ['Gagné', pts(f.observe)], ['Paris', nombre(f.paris)]] }))} reperesX={[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map((v) => [v, pts(v)])} /></div>
+    <div class="ct"><header><h2><Emo de="Annoncé contre arrivé" />Annoncé contre arrivé</h2><span class="dit {n.juste ? 'ok' : 'non'}">{n.juste ? 'juste' : n.observe > n.annonce ? 'trop prudent' : 'trop optimiste'}</span></header><div class="gr"><Graphe nom="Chances annoncées contre victoires observées" hauteur={300} diagonale ecrireY={pts} y0={Math.max(0, Math.min(...F.map((f) => Math.min(f.bas, f.annonce))) - 0.03)} y1={Math.min(1, Math.max(...F.map((f) => Math.max(f.haut, f.annonce))) + 0.03)} points={F.map((f) => ({ x: f.annonce, y: f.observe, bas: f.bas, haut: f.haut, titre: [['Annoncé', pts(f.annonce)], ['Gagné', pts(f.observe)], ['Paris', nombre(f.paris)]] }))} reperesX={[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map((v) => [v, pts(v)])} /></div>
       <p class="note">En dessous des tirets, il est trop optimiste.</p></div>
-    <div class="ct"><header><h2>ROI par tranche de cote</h2><p class="lg"><i></i>obtenu<s></s>attendu</p></header><div class="gr"><Barres groupes={cotes} nom="ROI obtenu et attendu par tranche de cote" /></div><p class="note">Barre pâle : trop peu de paris.</p></div>
+    <div class="ct"><header><h2><Emo de="ROI par tranche de cote" />ROI par tranche de cote</h2><p class="lg"><i></i>obtenu<s></s>attendu</p></header><div class="gr"><Barres groupes={cotes} nom="ROI obtenu et attendu par tranche de cote" /></div><p class="note">Barre pâle : trop peu de paris.</p></div>
   </div>
   <div class="ct"><Onglets nom="Découper par" options={D} valeur={dim} changer={(k) => { dim = k; tri = null; }} />
     <Table {colonnes} lignes={L} cle={(g) => g.nom} {dessin} bind:tri nom="modele" titre="Le modèle, groupe par groupe" clic={(g) => etat.basculer(dim, g.nom)} choisi={(g) => etat.estFiltre(dim, g.nom)} teinter={(g) => (dim === 'Compétition' ? g.nom : '')} bulle={(g) => ({ titre: g.nom })} /></div>

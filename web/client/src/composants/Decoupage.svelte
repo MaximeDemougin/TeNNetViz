@@ -1,6 +1,7 @@
 <script>
   // Le detail par groupe. Survoler une ligne pose sa courbe sur la grande ; la
   // toucher filtre la page, la toucher encore l'enleve.
+  import Emo from './Emo.svelte';
   import Deroulant from './Deroulant.svelte';
   import Forme from './Forme.svelte';
   import Note from './Note.svelte';
@@ -16,7 +17,7 @@
   function ouvrir(k) { dim = k; tri = null; }
 </script>
 
-{#snippet dessin(k, g)}{#if k === 'nom'}<span class={['nom', { off: choix && !choix.includes(g.nom), on: choix?.includes(g.nom) }]}><b>{g.nom}</b><small>{pluriel(g.paris, 'pari')}</small></span>{:else if k === 'forme'}<Forme paris={g.liste} />{:else}<Note v={g.roi} peu={g.paris < MATCHS_MIN} />{/if}{/snippet}
+{#snippet dessin(k, g)}{#if k === 'nom'}<span class={['nom', { off: choix && !choix.includes(g.nom), on: choix?.includes(g.nom) }]}><b><Emo de={g.nom} />{g.nom}</b><small>{pluriel(g.paris, 'pari')}</small></span>{:else if k === 'forme'}<Forme paris={g.liste} />{:else}<Note v={g.roi} peu={g.paris < MATCHS_MIN} />{/if}{/snippet}
 
 <div class="ct">
   <div class="tete"><Onglets nom="Découper par" options={VUS} valeur={dim} changer={ouvrir} /><Deroulant nom="Autres découpages" classe={autre ? 'pp on2' : 'pp'} fleche={14} valeur={dim} options={AUTRES} changer={ouvrir}>{autre?.[1] ?? 'Autres'}</Deroulant></div>

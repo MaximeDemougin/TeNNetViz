@@ -2,6 +2,7 @@
   // Les gains, pari apres pari, contre l'attendu. Changer de filtre ne remplace
   // pas la courbe : elle se transforme. Toucher un point ouvre le pari dans la
   // liste ; glisser a la souris choisit une periode.
+  import Emo from './Emo.svelte';
   import { Tween } from 'svelte/motion';
   import { cubicOut } from 'svelte/easing';
   import { Z90, bande, creux, regrouper } from '../lib/calculs.js';
@@ -64,7 +65,7 @@
 </script>
 
 <div class="ct">
-  <header><h2>Évolution des gains</h2><button type="button" class="pp" aria-pressed={attendu} onclick={() => (attendu = !attendu)}><s class="t"></s>Attendu</button><button type="button" class="pp" aria-pressed={cone} onclick={() => { cone = !cone; garder('cone', cone ? '1' : '0'); }} {@attach survol(() => ({ titre: 'Cône de chance', sous: 'Si le modèle voit juste, tu es dedans neuf fois sur dix.' }), null, null, 'dessus')}><s class="k"></s>Cône</button><button type="button" class="pp" aria-pressed={baisses} onclick={() => (baisses = !baisses)}><s class="b"></s>Baisses</button><button type="button" class="pp" aria-pressed={detail} onclick={() => (detail = !detail)}>{{ Jour: 'Par jour', Semaine: 'Par semaine', Mois: 'Par mois' }[barres.dim]}</button></header>
+  <header><h2><Emo de="Évolution des gains" />Évolution des gains</h2><button type="button" class="pp" aria-pressed={attendu} onclick={() => (attendu = !attendu)}><s class="t"></s>Attendu</button><button type="button" class="pp" aria-pressed={cone} onclick={() => { cone = !cone; garder('cone', cone ? '1' : '0'); }} {@attach survol(() => ({ titre: 'Cône de chance', sous: 'Si le modèle voit juste, tu es dedans neuf fois sur dix.' }), null, null, 'dessus')}><s class="k"></s>Cône</button><button type="button" class="pp" aria-pressed={baisses} onclick={() => (baisses = !baisses)}><s class="b"></s>Baisses</button><button type="button" class="pp" aria-pressed={detail} onclick={() => (detail = !detail)}>{{ Jour: 'Par jour', Semaine: 'Par semaine', Mois: 'Par mois' }[barres.dim]}</button></header>
   <div class="cadre" bind:clientWidth={L}>
     {#if W && paris.length}
       <svg bind:this={svg} class={{ ailleurs: fantome, lu: vise !== null }} width={W} height={H} tabindex="0" role="slider" aria-label="Parcourir les paris. Entrée ouvre le pari." aria-valuemin="1" aria-valuemax={paris.length} aria-valuenow={(vise ?? paris.length - 1) + 1} aria-valuetext={vise === null ? 'dernier pari' : `${paris[vise].joueur}, ${date(paris[vise].jour)}`} onpointerdown={poser} onpointermove={bouger} onpointerup={lever} onpointercancel={quitter} onpointerleave={quitter} onblur={quitter} onkeydown={clavier}>

@@ -1,12 +1,13 @@
 <script>
   // Un grand chiffre, et une phrase dessous.
+  import Emo from './Emo.svelte';
   import Nombre from './Nombre.svelte';
   import { lueur } from '../lib/bulle.svelte.js';
   let { teinte, titre, valeur, children } = $props();
 </script>
 
 <div class="k" style:--t="var(--{teinte})" {@attach lueur}>
-  <h3>{titre}</h3>
+  <h3><Emo de={titre} />{titre}</h3>
   <p class="n"><Nombre valeur={valeur.replaceAll('\u202f', '\u00a0')} /></p>
   <p class="s">{@render children()}</p>
 </div>

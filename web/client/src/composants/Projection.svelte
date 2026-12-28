@@ -1,5 +1,6 @@
 <script>
   // Rejouer au hasard les paris passes, six cents fois.
+  import Emo from './Emo.svelte';
   import Graphe from './Graphe.svelte';
   import Segments from './Segments.svelte';
   import { projection } from '../lib/calculs.js';
@@ -12,7 +13,7 @@
   $effect(() => { const l = paris, o = { capital, part, kelly: mode === 'kelly' ? kelly : 0, plafond, horizon, perteMax }, m = setTimeout(() => (p = projection(l, o)), 120); return () => clearTimeout(m); });
 </script>
 
-<div class="ct"><header><h2>Et la suite ?</h2><Segments nom="Mise" options={[['fixe', 'Mise fixe'], ['kelly', 'Kelly']]} valeur={mode} changer={(v) => (mode = v)} /></header>
+<div class="ct"><header><h2><Emo de="Et la suite ?" />Et la suite ?</h2><Segments nom="Mise" options={[['fixe', 'Mise fixe'], ['kelly', 'Kelly']]} valeur={mode} changer={(v) => (mode = v)} /></header>
   <div class="cote"><div class="reg">
       {#if mode === 'fixe'}<label><span>Mise par pari<b>{nombre(part, 1)} %</b></span><input type="range" min="0.1" max="5" step="0.1" bind:value={part} /></label>{:else}<label><span>Fraction de Kelly<b>{nombre(kelly, 2)}</b></span><input type="range" min="0.05" max="1" step="0.05" bind:value={kelly} /></label><label><span>Plafond par pari<b>{nombre(plafond, 1)} %</b></span><input type="range" min="0.2" max="10" step="0.2" bind:value={plafond} /></label>{/if}
       <label><span>Paris à venir<b>{nombre(horizon)}</b></span><input type="range" min="100" max="2000" step="100" bind:value={horizon} /></label><label><span>Perte qui arrête tout<b>{perteMax} %</b></span><input type="range" min="10" max="90" step="5" bind:value={perteMax} /></label>

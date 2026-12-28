@@ -6,6 +6,7 @@ import { NBSP, borner, instant, jourDe, nombre } from './format.js';
 import { Filtre, filtrer, vides } from './filtre.svelte.js';
 import { garder, lireGarde } from './garde.js';
 
+const cle = (o) => `${o.id}|${o.joueur}|${o.quand}|${o.brut?.mise ?? o.mise}`;
 class Etat extends Filtre {
   acces = $state('attente'); demo = $state(false); nom = $state(''); panne = $state('');
   page = $state('dashboard'); direct = $state.raw(null);
@@ -14,6 +15,8 @@ class Etat extends Filtre {
   fiche = $state.raw(null);
   /** Ce que la souris vise : un groupe du tableau, un pari de la liste. La courbe le montre. */
   vise = $state.raw(null); pointe = $state.raw(null);
+  /** Les paris qui viennent de se regler, le temps de le dire. */
+  annonces = $state.raw([]);
   ecoule = $state(0); #recu = 0; #demande = 0;
 
   paris = $derived(this.brut ? lire(this.brut, this.unites) : []);
@@ -41,7 +44,7 @@ class Etat extends Filtre {
       const avant = new Set(this.suivi?.en_cours.map((p) => p.id + p.joueur)), s = await api.suivi();
       this.suivi = s; this.#date(); this.panne = '';
       for (const p of s.en_cours) avant.delete(p.id + p.joueur);
-      if (avant.size) { const p = await api.paris(this.saison); if (p.saison === this.saison) this.brut = p; }
+      if (avant.size) { const p = await api.paris(this.saison); if (p.saison === this.saison) { const connus = new Set(this.paris.map(cle)); this.brut = p; this.annonces = [...this.annonces, ...this.paris.filter((o) => !connus.has(cle(o))).map((pari) => ({ cle: cle(pari), pari }))].slice(-3); } }
     } catch (x) { this.#refuser(x); }
   }
   /** Les scores : une lecture a part, une panne ici n'empeche rien d'autre. */

@@ -1,5 +1,6 @@
 <script>
   import { onMount, tick } from 'svelte';
+  import Annonces from './composants/Annonces.svelte';
   import Bulle from './composants/Bulle.svelte';
   import Fiche from './composants/Fiche.svelte';
   import Menu from './composants/Menu.svelte';
@@ -54,6 +55,7 @@
     {#if etat.acces === 'dedans'}<Page />{#if etat.demo}<p class="demo">Joueurs, cotes et montants inventés</p>{/if}{/if}
   </div></main>
   {#if etat.fiche}<Fiche sujet={etat.fiche} />{/if}
+  <Annonces />
   <Bulle />
 {/if}
 

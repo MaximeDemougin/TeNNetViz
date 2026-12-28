@@ -1,5 +1,6 @@
 <script>
   // Le titre, et l'essentiel des filtres. Ils valent pour toutes les pages d'analyse.
+  import Emo from './Emo.svelte';
   import Deroulant from './Deroulant.svelte';
   import Filtrer from './Filtrer.svelte';
   import Poses from './Poses.svelte';
@@ -15,7 +16,7 @@
 <div class={['haut', { charge: etat.occupe }]}>
   <h1>{#if titre}{titre}<Deroulant nom="Choisir une saison" classe="saison petite" fleche={15} valeur={etat.saison} options={saisons} {changer}>{etat.saison === 'Toutes' ? 'toutes saisons' : etat.saison}</Deroulant>{:else}<Deroulant nom="Choisir une saison" classe="saison" fleche={18} valeur={etat.saison} options={saisons} {changer}>{nom(etat.saison)}</Deroulant>{/if}</h1>
   <div class="filtres" role="group" aria-label="Filtres">
-    {#each ORDRES.Compétition as k (k)}<button type="button" class="p {k}" aria-pressed={etat.estFiltre('Compétition', k)} onclick={() => etat.basculer('Compétition', k)}><i></i>{k}</button>{/each}
+    {#each ORDRES.Compétition as k (k)}<button type="button" class="p {k}" aria-pressed={etat.estFiltre('Compétition', k)} onclick={() => etat.basculer('Compétition', k)}><Emo de={k} />{k}</button>{/each}
     {#if etat.enCours}<Segments nom="Période" options={[[0, 'Tout'], [90, '90 j'], [30, '30 j'], [7, '7 j']]} valeur={duree} changer={(j) => etat.choisirPeriode(j ? etat.derniers(j) : null)} />{/if}
     <Filtrer sur={etat} liste={etat.paris} regles />
   </div>

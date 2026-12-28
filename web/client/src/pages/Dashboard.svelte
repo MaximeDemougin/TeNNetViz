@@ -26,5 +26,5 @@
 
 <style>
   .bas { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: var(--ecart); } .gauche { display: grid; gap: var(--ecart); align-content: start; grid-template-columns: minmax(0, 1fr); }
-  @media (max-width: 1240px) { .bas { grid-template-columns: minmax(0, 1fr) 360px; } } @media (max-width: 1100px) { .bas { grid-template-columns: minmax(0, 1fr); } .gauche { display: contents; } .bas > :global(.liste) { order: 1; } .gauche > :global(.ct:nth-child(2)) { order: 2; } } @media (max-width: 900px) { .bas { gap: 12px; } }
+  @media (max-width: 1240px) { .bas { grid-template-columns: minmax(0, 1fr) 360px; } } @media (max-width: 1100px) { .bas { grid-template-columns: minmax(0, 1fr); } .gauche { display: contents; } } @media (max-width: 900px) { .bas { gap: 12px; } }
 </style>

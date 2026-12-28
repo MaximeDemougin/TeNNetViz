@@ -1,6 +1,7 @@
 <script>
   // Le detail des filtres, derriere un bouton : une ligne par critere, et en bas
   // ce qu'il reste. `sur` : le jeu de filtres ; `liste` : ce qu'on filtre.
+  import Emo from './Emo.svelte';
   import { fly } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
   import Glissiere from './Glissiere.svelte';
@@ -50,7 +51,7 @@
         {#each ['Joueur', 'Nom du tournoi'] as k (k)}{#each sur.f.filtres[k] ?? [] as x (x)}<button type="button" class="p" aria-pressed="true" onclick={() => sur.basculer(k, x)}>{x}<Icone nom="fermer" taille={11} trait={2.4} /></button>{/each}{/each}</div>
       {#if regles}<span>Dates</span><div class="dates"><input class="champ" type="date" aria-label="Du" min={jour(premier)} max={jour(dernier)} value={jour(sur.f.per?.[0] ?? premier)} onchange={(e) => dater(0, e.currentTarget.value)} /><span>au</span><input class="champ" type="date" aria-label="Au" min={jour(premier)} max={jour(dernier)} value={jour(sur.f.per?.[1] ?? dernier)} onchange={(e) => dater(1, e.currentTarget.value)} /></div>{/if}
       {#each plages as p (p.cle)}<span>{p.nom}{#if p.unite}<small>{p.unite}</small>{/if}</span><Glissiere nom={p.nom} crans={p.crans} ecrire={p.ecrire} unite={p.unite} valeur={sur.f.bornes[p.cle] ?? null} essayer={(b) => (essai = [p.cle, b])} changer={(b) => { essai = null; sur.borner(p.cle, b); }} />{/each}
-      {#each choix as g (g.k)}<span>{g.nom}</span><div class="mots">{#each g.noms as x (x)}<button type="button" class="p" aria-label={x} aria-pressed={sur.estFiltre(g.k, x)} onclick={() => sur.basculer(g.k, x)} {@attach survol(() => donne(g.k, x), null, null, 'dessus')}>{court(x, g.k)}</button>{/each}</div>{/each}
+      {#each choix as g (g.k)}<span>{g.nom}</span><div class="mots">{#each g.noms as x (x)}<button type="button" class="p" aria-label={x} aria-pressed={sur.estFiltre(g.k, x)} onclick={() => sur.basculer(g.k, x)} {@attach survol(() => donne(g.k, x), null, null, 'dessus')}>{#if g.k !== 'Tour'}<Emo de={x} />{/if}{court(x, g.k)}</button>{/each}</div>{/each}
     </div>
     <footer class="tab"><p><b>{pluriel(reste.length, quoi)}</b>{#if s}<b class={ton(s.gain)}>{argent(s.gain)}</b><span>ROI <b class={ton(s.roi)}>{pourcent(s.roi)}</b></span>{/if}</p><button type="button" class="p" disabled={!n && !sur.f.per && !Object.keys(sur.f.filtres).length} onclick={() => sur.effacer()}>Tout effacer</button><button type="button" class="voir" onclick={() => (ouvert = false)}>Voir</button></footer>
   </div>{/if}

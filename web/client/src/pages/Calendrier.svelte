@@ -1,5 +1,6 @@
 <script>
   // Un carre par jour ; celui qu'on touche s'ouvre a cote.
+  import Emo from '../composants/Emo.svelte';
   import Faits from '../composants/Faits.svelte';
   import Feuille from '../composants/Feuille.svelte';
   import Graphe from '../composants/Graphe.svelte';
@@ -39,10 +40,10 @@
   {:else}
   <Faits faits={[{ nom: 'Jours gagnants', v: `${nombre((gagnants / jours.length) * 100)} %`, dit: { titre: `${gagnants} sur ${jours.length} jours joués` } }, haut.gain > 0 && { nom: 'Meilleur', v: argent(haut.gain), ton: 'v', clic: () => (voulu = haut.debut), dit: { titre: long(haut.debut) } }, pire.gain < 0 && { nom: 'Pire', v: argent(pire.gain), ton: 'r', clic: () => (voulu = pire.debut), dit: { titre: long(pire.debut) } }]} />
   <div class="avec"><div>
-      <div class="ct"><header><h2>Un carré par jour</h2><p class="lg"><i class="r1"></i><i class="r2"></i>perdu<i class="v2"></i><i class="v1"></i>gagné</p></header>
+      <div class="ct"><header><h2><Emo de="Un carré par jour" />Un carré par jour</h2><p class="lg"><i class="r1"></i><i class="r2"></i>perdu<i class="v2"></i><i class="v1"></i>gagné</p></header>
         <div class="an">{#each mois as m (m.k)}<div><h3><span>{m.nom}</span><span class={ton(m.gain)}>{argent(m.gain)}</span></h3><div class="mois">{#each m.jours as j, i (j)}{#if J.has(j)}<button type="button" class={{ la: j === choisi }} style:grid-column={i ? undefined : m.dec + 1} style:background={fond(J.get(j))} aria-pressed={j === choisi} onclick={() => (voulu = j)} {@attach survol(() => ({ titre: long(j), lignes: [['Gains', argent(J.get(j).gain), ton(J.get(j).gain)], ['Paris', `${J.get(j).gagnes} gagnés sur ${J.get(j).paris}`]] }))}><span class="cache">{date(j)} : {argent(J.get(j).gain)}, {pluriel(J.get(j).paris, 'pari')}</span></button>{:else}<i style:grid-column={i ? undefined : m.dec + 1}></i>{/if}{/each}</div></div>{/each}</div></div>
-      <div class="ct"><header><h2>Par jour de la semaine</h2></header><div class="dans sem tab">{#each semaine as x (x.nom)}<p {@attach survol(() => ({ titre: x.nom, lignes: [['Paris', nombre(x.paris)], ['ROI', pourcent(x.roi), ton(x.roi)], ['Attendu', argent(x.attendu)]] }), null, null, 'dessus')}><span>{x.nom}</span><i><em class={{ moins: x.gain < 0 }} style:width="{(Math.abs(x.gain) / fort) * 50}%"></em></i><b class={ton(x.gain)}>{argent(x.gain)}</b></p>{/each}</div></div>
-      {#if A.length > 1 && B.length > 1}<div class="ct"><header><h2>Contre la saison {precedente}</h2><p class="discret">{argent(Math.abs(avance), false)} {avance < 0 ? 'de retard' : 'd’avance'} à la même date</p></header>
+      <div class="ct"><header><h2><Emo de="Par jour de la semaine" />Par jour de la semaine</h2></header><div class="dans sem tab">{#each semaine as x (x.nom)}<p {@attach survol(() => ({ titre: x.nom, lignes: [['Paris', nombre(x.paris)], ['ROI', pourcent(x.roi), ton(x.roi)], ['Attendu', argent(x.attendu)]] }), null, null, 'dessus')}><span>{x.nom}</span><i><em class={{ moins: x.gain < 0 }} style:width="{(Math.abs(x.gain) / fort) * 50}%"></em></i><b class={ton(x.gain)}>{argent(x.gain)}</b></p>{/each}</div></div>
+      {#if A.length > 1 && B.length > 1}<div class="ct"><header><h2><Emo de="Contre la saison" />Contre la saison {precedente}</h2><p class="discret">{argent(Math.abs(avance), false)} {avance < 0 ? 'de retard' : 'd’avance'} à la même date</p></header>
         <div class="gr"><Graphe nom="Gains cumulés des deux saisons" ecrireY={(v) => argent(v, false, 0)} y0={Math.min(0, ...A.map((p) => p[1]), ...B.map((p) => p[1]))} series={[{ nom: precedente, points: B, couleur: '#858c9b', large: 1.6 }, { nom: etat.saison, points: A, couleur: '#2ebd96', large: 2.2 }]} reperesX={MOIS.map((m, i) => [i * 30.42, m])} lire={(x) => ({ x, texte: `${date(jourDe(Date.UTC(+etat.saison, 0, 1)) + Math.round(x))} : ${argent(a(A, x))} contre ${argent(a(B, x))}` })} /><p class="leg"><span style:--t="#2ebd96">{etat.saison}</span><span style:--t="#858c9b">{precedente}</span></p></div></div>{/if}
     </div>{#if large.current && g}<aside class="ct panneau" aria-label="La journée choisie">{@render journee()}</aside>{/if}</div>
   {/if}

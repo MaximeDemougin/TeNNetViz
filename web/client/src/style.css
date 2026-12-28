@@ -44,6 +44,11 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.
 
 [role='tablist'] + header { padding-top: 10px !important; }
 
+/* Un emoji, devant son mot. Il remue quand on passe sur sa carte, sa ligne ou son bouton. */
+.emo { display: inline-block; margin-right: 0.5em; font-weight: 400; letter-spacing: 0; line-height: 1; } .emo::before { content: attr(data-e); content: attr(data-e) / ''; display: inline-block; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; font-size: 0.94em; } .p .emo, .pp .emo { margin-right: 0; }
+.emo.apres { margin: 0 0 0 0.35em; } :is(.ou, .titre, .titre2, .billet > header) > .emo { margin-right: 0; }
+@media (hover: hover) { :is(.k, .m, .p, .titre2, tr.clic, .ct > header):hover .emo::before, .billet:hover :is(.pied, header) .emo::before, dl div:hover .emo::before, .faits > :hover .emo::before { animation: remuer 0.6s var(--souple); } } @keyframes remuer { 25% { transform: rotate(-16deg) scale(1.25); } 60% { transform: rotate(11deg) scale(1.12); } }
+
 /* Une carte, et les pastilles qu'on touche. */
 .ct { background: var(--carte); border-radius: 20px; overflow: hidden; box-shadow: inset 0 1px rgb(255 255 255 / 0.045); }
 .p { height: 40px; padding: 0 15px; border-radius: 99px; display: inline-flex; align-items: center; gap: 8px; color: var(--e2); white-space: nowrap; transition: background 0.2s, color 0.2s, scale 0.25s var(--souple); } .p:hover { background: var(--leve); color: var(--encre); } .p:active, .pp:active, .bt:active { scale: 0.95; } .p[aria-pressed='true'], .p.on { background: var(--encre); color: var(--fond); font-weight: 600; } .p > i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); transition: scale 0.3s var(--souple); } .p:hover > i { scale: 1.5; }

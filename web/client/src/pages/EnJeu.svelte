@@ -1,5 +1,6 @@
 <script>
   // Les paris pas encore regles : une carte chacun, rangees par circuit comme sur le site d'origine.
+  import Emo from '../composants/Emo.svelte';
   import Billet from '../composants/Billet.svelte';
   import Filtrer from '../composants/Filtrer.svelte';
   import Poses from '../composants/Poses.svelte';
@@ -23,13 +24,13 @@
 </script>
 
 <div class="tout">
-  <div class="nav2"><h1>Paris en cours<small>{V.length || ''}</small></h1><div class="rangee">{#each K.map((k) => [k, P.filter((p) => p.circuit === k).length]) as [k, n] (k)}<button type="button" class="p {k}" aria-pressed={choix.estFiltre('Compétition', k)} disabled={!n} onclick={() => choix.basculer('Compétition', k)}><i></i>{k}</button>{/each}<Segments nom="Ranger" options={[['circuit', 'Par circuit'], ['heure', 'Par heure']]} valeur={ordre} changer={(v) => garder('en-cours', (ordre = v))} /><Filtrer sur={choix} liste={P} /></div></div>
+  <div class="nav2"><h1>Paris en cours<small>{V.length || ''}</small></h1><div class="rangee">{#each K.map((k) => [k, P.filter((p) => p.circuit === k).length]) as [k, n] (k)}<button type="button" class="p {k}" aria-pressed={choix.estFiltre('Compétition', k)} disabled={!n} onclick={() => choix.basculer('Compétition', k)}><Emo de={k} />{k}</button>{/each}<Segments nom="Ranger" options={[['circuit', 'Par circuit'], ['heure', 'Par heure']]} valeur={ordre} changer={(v) => garder('en-cours', (ordre = v))} /><Filtrer sur={choix} liste={P} /></div></div>
   <Poses sur={choix} />
   {#if !P.length}<div class="ct rien"><p>Aucun pari en attente.</p><a class="bt" href="#a-venir">Voir les matchs à venir</a></div>
   {:else}
     <Faits faits={[{ nom: 'Misé', v: precis(som(V, 'm'), false), dit: !etat.unites && engage !== null ? { titre: `${nombre(engage, 1)} % de la bankroll` } : null }, { nom: 'À gagner', v: precis(som(V, 'pot')), ton: 'v', dit: { titre: 'Si tout gagne', lignes: [['Marge attendue', precis(som(V, 'e'))]] } }]} />
-    {#each groupes as [k, l] (k)}<section class={K.includes(k) ? k : ''}><div class="groupe"><h2>{#if K.includes(k)}<i></i>{/if}{k}<small>{l.length}</small></h2></div>
-      <div class="billets">{#each l as p (p.cle)}<Billet point={ordre !== 'circuit'} circuit={p.circuit} tournoi={p.tournoi} vif={p.commence} quand={p.commence ? (p.direct ? `${p.direct.set}${p.direct.set > 1 ? 'e' : 'er'} set` : 'en cours') : quand(p.t, etat.maintenant)} noms={[p.joueur, p.adverse]} nom="{p.joueur} contre {p.adverse}" sets={p.direct} lignes={lignes(p)} pied={pied(p)} ouvrir={() => (etat.fiche = p)} />{/each}</div></section>{/each}
+    {#each groupes as [k, l] (k)}<section class={K.includes(k) ? k : ''}><div class="groupe"><h2><Emo de={K.includes(k) || k === 'En ce moment' ? k : 'jour'} />{k}<small>{l.length}</small></h2></div>
+      <div class="billets">{#each l as p (p.cle)}<Billet point={ordre !== 'circuit'} circuit={p.circuit} tournoi={p.tournoi} vif={p.commence} quand={p.commence ? (p.direct ? `${p.direct.set}${p.direct.set > 1 ? 'e' : 'er'} set` : 'en cours') : quand(p.t, etat.maintenant)} noms={[p.joueur, p.adverse]} nom="{p.joueur} contre {p.adverse}" sets={p.direct} lignes={lignes(p)} pied={pied(p)} fort={p.marge >= 10} ouvrir={() => (etat.fiche = p)} />{/each}</div></section>{/each}
   {/if}
 </div>
 

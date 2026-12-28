@@ -1,5 +1,6 @@
 <script>
   // Un match en cours, en detail : le score, les chances, les cotes, tes paris.
+  import Emo from './Emo.svelte';
   import Graphe from './Graphe.svelte';
   import Onglets from './Onglets.svelte';
   import { directMatch } from '../lib/api.js';
@@ -19,7 +20,7 @@
 </script>
 
 <div class="corps {circuit}">
-  <p class="ou"><i></i>{match.tournoi}<small>{match.competition}{match.debut ? `, depuis ${heure(instant(match.debut))}` : ''}</small></p>
+  <p class="ou"><Emo de={match.competition} />{match.tournoi}<small>{match.competition}{match.debut ? `, depuis ${heure(instant(match.debut))}` : ''}</small></p>
   <div class="affiche"><div class="deuxl">{#each match.joueurs as j, i (i)}<span class="gagne"><i class={{ sert: j.sert }}></i><b>{j.nom}</b></span>{/each}</div><div class="sets2 tab">{#each match.joueurs as j, i (i)}<span>{#each j.jeux as n, k (k)}<b class={{ w: k === j.jeux.length - 1 || +n > +match.joueurs[1 - i].jeux[k] }}>{n}</b>{/each}<b class="pt">{j.point}</b></span>{/each}</div></div>
   {#if erreur}<p class="note" role="alert">{erreur}</p>{:else if !d}<p class="note">Lecture…</p>{:else}
     {#if d.chance_a !== null}<div class="chance" role="img" aria-label="Le marché donne {nombre(d.chance_a * 100)} % à {noms[0]}"><p><b>{nombre(d.chance_a * 100)} %</b><b>{nombre(100 - d.chance_a * 100)} %</b></p><i><em style:width="{d.chance_a * 100}%"></em></i></div>{/if}
@@ -39,7 +40,7 @@
 {/if}
 
 <style>
-  .corps { display: grid; gap: 20px; padding: 24px var(--bord) 18px; } .ou { font-weight: 600; font-size: 17px; line-height: 1.45; } .ou i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 10px; vertical-align: 2px; } .ou small { display: block; font-weight: 400; padding-left: 19px; } .affiche { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 20px; } .affiche i { width: 8px; height: 8px; border-radius: 50%; flex: none; order: 2; } .affiche .sert { background: #d9f24b; } .sets2 { gap: 3px; } .sets2 b { width: 26px; } .sets2 .pt { width: 38px; } .note { color: var(--e2); }
+  .corps { display: grid; gap: 20px; padding: 24px var(--bord) 18px; } .ou { font-weight: 600; font-size: 17px; line-height: 1.45; } .ou :global(.emo) { margin-right: 10px; } .ou small { display: block; font-weight: 400; padding-left: 19px; } .affiche { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 20px; } .affiche i { width: 8px; height: 8px; border-radius: 50%; flex: none; order: 2; } .affiche .sert { background: #d9f24b; } .sets2 { gap: 3px; } .sets2 b { width: 26px; } .sets2 .pt { width: 38px; } .note { color: var(--e2); }
   .chance p { display: flex; justify-content: space-between; } .chance i, .st i { display: block; height: 8px; border-radius: 9px; overflow: hidden; background: #ec5fa5; margin-top: 8px; } .chance em, .st em { display: block; height: 100%; background: #5b9bfa; border-right: 3px solid var(--carte); transition: width 0.8s var(--souple); } .res { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 11px; } .res b { font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; } .res span { color: var(--e2); }
   .bas2 { padding: 10px var(--bord) 24px; display: grid; gap: 16px; } .gr { margin-left: -14px; } .leg { display: flex; align-items: center; gap: 18px; color: var(--e2); } .leg span::before { content: ''; display: inline-block; width: 16px; border-top: 3px solid var(--t); vertical-align: 5px; margin-right: 8px; } .leg button { margin-left: auto; } .trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .jeux { display: grid; grid-template-columns: minmax(64px, auto) repeat(var(--n), minmax(3px, 1fr)); gap: 6px 2px; align-items: center; } .jeux span { color: var(--e2); padding-right: 8px; } .jeux i { height: 22px; border-radius: 5px; transition: scale 0.2s; } .jeux i:hover { scale: 1 1.3; } .servi { background: var(--leve2); } .jeux .brise { background: var(--rouge); } .st p { display: flex; justify-content: space-between; } .st span { color: var(--e2); }

@@ -81,6 +81,9 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
   un joueur, un tournoi, des dates, des plages exactes de cote, de marge et de mise. On
   compare au chiffre affiché. « En cours » et « À venir » ont chacune leur jeu.
 - Le cône de la courbe est `bande_du_hasard` : si le modèle voit juste, on y est neuf fois sur dix.
+- Émojis (`src/lib/emojis.js`) : ceux du site d'origine, un par sens. Ils passent par le
+  style, donc ni l'export ni la copie ne les voient.
+- Un pari en cours qui se règle s'annonce à l'écran (`Annonces.svelte`), une fois.
 - « Masquer les euros » les retire de l'**écran**, pas de la réponse du serveur :
   c'est fait pour montrer son site, pas pour donner un accès à quelqu'un.
 - Non repris : la page « Exploration » (PyGWalker), remplacée par le tableau croisé et
