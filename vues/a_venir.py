@@ -107,7 +107,8 @@ def afficher() -> None:
         st.error("Base de données injoignable. Réessaie dans un instant.")
         return
     if brut is None or brut.empty:
-        vide("Aucun match à venir")
+        vide("Aucun match à venir",
+             "Les matchs apparaissent dès qu'ils ont des cotes et une prédiction.")
         return
     t, m = preparer(brut), maintenant()
     with st.container(horizontal=True, vertical_alignment="center"):
@@ -130,8 +131,8 @@ def afficher() -> None:
     n_occ = int(t["occasion"].sum()) if len(t) else 0
     mesures(
         mesure("Matchs à venir", nombre(len(t))),
-        mesure("Occasions", nombre(n_occ), "", "",
-               aide=f"Avantage de plus de {nombre(AVANTAGE_MIN)} %, commission payée"),
+        mesure("Avec une occasion", nombre(n_occ),
+               f"avantage de plus de {nombre(AVANTAGE_MIN)} %, commission payée"),
         mesure("Meilleur avantage", pourcent(t.loc[t["occasion"], "meilleur"].max(), 1, True)
                if n_occ else "—"),
         mesure("Prochain match", quand(t["Date"].min(), m) if len(t) else "—"),
@@ -160,12 +161,12 @@ def afficher() -> None:
             with colonnes[k % 3], st.container(key=f"carte_avenir_{i}", gap="small"):
                 poser(_duel(r.to_dict(), m))
                 with st.container(horizontal=True):
-                    if st.button("Détail", key=f"av_{r['ID_MATCH']}_{i}", type="tertiary"):
+                    if st.button("Voir le détail", key=f"av_{r['ID_MATCH']}_{i}", type="tertiary"):
                         fiche.demander(r.drop(["a", "b"]))
                     if r["lien"]:
                         st.link_button("Cotes", r["lien"], type="tertiary")
     if len(vus) > _CARTES_MAX:
-        st.caption(f"{_CARTES_MAX} matchs sur {len(vus)}. Le tableau les montre tous.")
+        st.caption(f"{_CARTES_MAX} matchs montrés sur {len(vus)} : passe en tableau pour tout voir.")
 
 
 def _tableau(vus: pd.DataFrame) -> None:

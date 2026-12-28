@@ -95,7 +95,7 @@ def test_un_lien_direct_ouvre_LA_page_demandee(site):
 
 @pytest.mark.parametrize("ancienne,titre,contenu", [
     ("calibration", "Performance", "Annoncé contre observé"),
-    ("future_matchs", "Paris", "Meilleur avantage"),
+    ("future_matchs", "Paris", "Avec une occasion"),
     ("ws_odds_monitor", "Système", "Marchés suivis")])
 def test_une_ancienne_adresse_mene_a_sa_nouvelle_place(site, ancienne, titre, contenu):
     _ouvrir(site, ancienne, titre)
@@ -108,11 +108,7 @@ def test_chaque_entree_du_menu_REPOND_au_clic(site):
                            ("Direct", "Direct"), ("Paris", "Paris")):
         # La barre se dessine lien par lien : on attend celui-ci.
         _attendre(site, LIEN % libelle, f"le lien {libelle}")
-        # Et qu'il ne bouge plus : la police du logo arrive, et pousse le menu.
-        lien = None
-        while lien != (vu := site.js(LIEN % libelle)):
-            lien = vu
-            time.sleep(0.3)
+        lien = site.js(LIEN % libelle)
         assert lien["atteint"], f"{libelle} : le clic tombe sur {lien['dessus']!r}"
         site.clic(lien["x"], lien["y"])
         _titre(site, titre)
@@ -122,8 +118,8 @@ def test_le_film_va_jusqu_au_bout_et_finit_sur_le_VRAI_total(site):
     """Le compteur du film s'anime : son dernier chiffre doit etre celui de la
     saison, au centime pres de ce qu'affiche l'accueil."""
     _ouvrir(site, "")
-    _attendre(site, "!!document.querySelector('.tn-affiche .geant .tn-lu')", "le chiffre de tête")
-    total = site.js("document.querySelector('.tn-affiche .geant .tn-lu').textContent")
+    _attendre(site, "!!document.querySelector('.tn-heros .tn-lu')", "le chiffre de tête")
+    total = site.js("document.querySelector('.tn-heros .tn-lu').textContent")
     bouton = """(() => { const b = [...document.querySelectorAll('button')]
         .find(x => x.innerText.includes('Revivre la saison')); if (b) b.click(); return !!b; })()"""
     _attendre(site, bouton, "le bouton « Revivre la saison »")
@@ -142,13 +138,13 @@ def test_le_film_va_jusqu_au_bout_et_finit_sur_le_VRAI_total(site):
 
 def test_les_couleurs_suivent_le_theme_SANS_relancer_la_page(site):
     _ouvrir(site, "")
-    _attendre(site, "!!document.querySelector('.tn-marque')", "la marque")
-    fond = "getComputedStyle(document.querySelector('.tn-balle')).backgroundColor"
+    _attendre(site, "!!document.querySelector('.st-key-carte_saison')", "un panneau")
+    fond = "getComputedStyle(document.querySelector('.st-key-carte_saison')).backgroundColor"
     vus = {}
     for theme in ("dark", "light"):
         site.js(f"document.querySelector('.stApp').style.colorScheme = '{theme}'")
         vus[theme] = site.js(fond)
-    assert vus == {"dark": "rgb(221, 242, 71)", "light": "rgb(36, 89, 204)"}
+    assert vus == {"dark": "rgb(22, 30, 33)", "light": "rgb(255, 255, 255)"}
 
 
 @pytest.mark.parametrize("axe", ["Par date", "Par jour", "Par pari"])
@@ -175,10 +171,9 @@ def test_cliquer_la_courbe_ouvre_CE_match(site, axe):
     # Le point vraiment survole, a un pixel pres : c'est LUI qui doit s'ouvrir.
     survole = site.js("document.querySelector('.js-plotly-plot')._hoverdata[0].customdata")
     site.clic(p["x"], p["y"])
-    _attendre(site, "!!document.querySelector('[role=dialog] .tn-duo')", "la fenêtre du match")
+    _attendre(site, "!!document.querySelector('[role=dialog] h3')", "la fenêtre du match")
     ouvert = site.js("document.querySelector('[role=dialog]').innerText")
-    # L'infobulle ecrit « A - B », la fenetre « A contre B » : les memes noms.
-    assert survole.split("<br>")[0].replace(" - ", " contre ") in ouvert, (survole, ouvert[:200])
+    assert survole.split("<br>")[0] in ouvert, (survole, ouvert[:200])
 
 
 def test_l_actualisation_ne_referme_PAS_la_fenetre(site):
@@ -186,9 +181,9 @@ def test_l_actualisation_ne_referme_PAS_la_fenetre(site):
     doit survivre au passage -- on l'attend donc vraiment."""
     _ouvrir(site, "paris?vue=en-cours", "Paris")
     bouton = """(() => { const b = [...document.querySelectorAll('button')]
-        .find(x => x.innerText.trim() === 'Détail'); if (!b) return null;
+        .find(x => x.innerText.trim() === 'Voir le détail'); if (!b) return null;
         const r = b.getBoundingClientRect(); return {x: r.left + 5, y: r.top + r.height / 2}; })()"""
-    _attendre(site, bouton, "un bouton « Détail »")
+    _attendre(site, bouton, "un bouton « Voir le détail »")
     # La page se tasse d'une vingtaine de pixels en finissant de se dessiner :
     # on vise un bouton IMMOBILE, sinon le clic tombe a cote.
     b = None
@@ -249,10 +244,9 @@ def test_un_telephone_montre_les_CINQ_entrees_et_se_touche_du_doigt(site, largeu
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-def test_l_onglet_choisi_se_LIT(site, theme):
+def test_l_onglet_choisi_s_ecrit_a_l_encre(site, theme):
     """Streamlit a change le nom de ces boutons entre deux versions : la regle
-    ne s'appliquait plus que sur l'une, en silence. Et une fois, la regle de
-    base a battu celle du choix : bleu nuit sur bleu nuit."""
+    ne s'appliquait plus que sur l'une, en silence."""
     _ouvrir(site, "performance", "Performance")
     choisi = ("[...document.querySelectorAll('[data-testid=stButtonGroup] button')]"
               ".find(b => b.innerText.trim() === 'Courbe')")
@@ -260,7 +254,5 @@ def test_l_onglet_choisi_se_LIT(site, theme):
     site.js(f"document.documentElement.style.colorScheme = '{theme}';"
             f"document.querySelector('.stApp').style.colorScheme = '{theme}'")
     time.sleep(0.3)
-    attendu = {"light": "rgb(255, 255, 255)", "dark": "rgb(12, 28, 64)"}[theme]
+    attendu = {"light": "rgb(20, 32, 31)", "dark": "rgb(233, 239, 238)"}[theme]
     assert site.js(f"getComputedStyle({choisi}.querySelector('p')).color") == attendu
-    fond = {"light": "rgb(36, 89, 204)", "dark": "rgb(221, 242, 71)"}[theme]
-    assert site.js(f"getComputedStyle({choisi}).backgroundColor") == fond

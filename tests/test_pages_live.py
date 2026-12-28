@@ -35,7 +35,7 @@ ORDRE_FLUX = list(SEUILS_PAR_FLUX)
 def _detail(at, flux):
     """L'age detaille d'un flux, desormais affiche dans le panneau de detail
     et non plus dans la liste."""
-    libelle = SEUILS_PAR_FLUX[flux][2].replace(" -- ", ", ")
+    libelle = SEUILS_PAR_FLUX[flux][2].replace(" -- ", " · ")
     for m in at.metric:
         if m.label == libelle:
             return m.value
@@ -103,7 +103,7 @@ def structure(at, second=False):
                 for i, (sert, n) in enumerate(noms)
             ],
             "fraicheur": [{"flux": f, "etat": e} for f, e in zip(SEUILS_PAR_FLUX, etats)],
-            "balle": 'class="balle"' in bloc,
+            "balle": "🎾" in bloc,
             "ouvert": "match ouvert" in bloc,
         })
     return out
@@ -699,7 +699,7 @@ def test_le_DETAIL_garde_le_seuil_et_la_question_de_chaque_flux(monkeypatch):
     aides = " ".join(str(m.help or "") + str(m.label or "") for m in at.metric)
     for flux, (_, seuil, libelle, question) in SEUILS_PAR_FLUX.items():
         assert f"{seuil:.0f} s" in aides, f"{flux} : seuil absent du detail"
-        assert libelle.replace(" -- ", ", ") in aides, f"{flux} : libelle absent"
+        assert libelle.replace(" -- ", " · ") in aides, f"{flux} : libelle absent"
         assert question[:28] in aides, f"{flux} : question absente du detail"
 
 
@@ -849,7 +849,7 @@ def test_la_balle_est_du_cote_de_CELUI_QUI_SERT(monkeypatch):
     assert not par_nom["C"]["joueurs"][0]["sert"] and par_nom["C"]["joueurs"][1]["sert"]
     # Et le HTML doit refleter la structure, sinon la balle est calculee mais
     # pas affichee.
-    assert '<i class="balle">' in html_liste(at)
+    assert "🎾" in html_liste(at)
 
 
 def test_sans_serveur_connu_aucune_balle_n_est_affichee(monkeypatch):
@@ -860,9 +860,9 @@ def test_sans_serveur_connu_aucune_balle_n_est_affichee(monkeypatch):
     at = _lancer(monkeypatch, df)
     t = structure(at)
     assert not any(j["sert"] for l in t for j in l["joueurs"])
-    assert '<i class="balle">' not in html_liste(at)
+    assert "🎾" not in html_liste(at)
     assert not any(j["sert"] for l in t for j in l["joueurs"])
-    assert '<i class="balle">' not in html_liste(at)
+    assert "🎾" not in html_liste(at)
 
 
 def test_une_heure_de_debut_INCONNUE_va_en_FIN_de_liste(monkeypatch):

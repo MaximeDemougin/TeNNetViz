@@ -224,7 +224,7 @@ def test_la_page_annonce_combien_de_matchs_sont_hors_perimetre(monkeypatch):
 
     legendes = " ".join(c.value for c in at.caption)
     assert "482" in legendes
-    assert "hors périmètre" in legendes
+    assert "orbit_search" in legendes
 
 
 def test_le_champ_date_vide_ne_fait_pas_lever_la_page(monkeypatch):

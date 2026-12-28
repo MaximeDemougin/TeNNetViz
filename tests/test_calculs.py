@@ -8,8 +8,7 @@ import pytest
 
 from affichage import argent, nombre, pourcent
 from apparence import court
-from apparence import graphiques
-from apparence.composants import avantage, forme, rouleau, tableau_de_score
+from apparence.composants import rouleau
 from calculs import (
     MATCHS_MIN, bande_du_hasard, creux, etiquette, fiabilite, jour_de_saison, joueurs,
     lecture_du_hasard, notes_du_modele, par_jour, par_mois, par_semaine, pour_le_modele,
@@ -287,38 +286,3 @@ def test_le_chiffre_qui_roule_se_lit_d_un_bloc():
     vu = rouleau("+1\u00a0234,5\u00a0u")
     assert "<span class='tn-lu'>+1\u00a0234,5\u00a0u</span>" in vu
     assert "aria-hidden='true'" in vu and vu.count("class='case'") == 5
-
-
-# ── Le tableau de score et la barre d'avantage ────────────────────────
-
-
-def test_le_score_se_lit_comme_au_bord_du_court():
-    vu = tableau_de_score("Dravik R. - Mirasco N.", "6-4 4-6 7-6(5)", "Mirasco N.")
-    haut, bas = vu.split("Mirasco N.")
-    assert haut.count("<i class='set'>") == 2 and bas.count("<i class='set'>") == 1
-    assert "choisi" in haut.split("Dravik R.")[1], "la balle est devant NOTRE joueur"
-
-
-@pytest.mark.parametrize("score", ["6-4 2-1 ab.", "w.o.", "6-4, ?"])
-def test_un_score_qu_on_ne_sait_pas_lire_s_ecrit_tel_quel(score):
-    """Le ranger de travers dirait un resultat faux."""
-    vu = tableau_de_score("A - B", score, "A")
-    assert score in vu and "<i " not in vu
-
-
-def test_la_barre_d_avantage_plafonne_et_garde_son_chiffre():
-    assert "width:100%" in avantage(55.0) and "+55,0" in avantage(55.0)
-    assert "class='sous'" in avantage(-3.0) and "−3,0" in avantage(-3.0)
-    assert avantage(None) == "" == avantage(float("nan"))
-
-
-def test_la_forme_montre_les_derniers_paris_dans_l_ordre():
-    t = preparer(pd.DataFrame([pari(1, 10.0, "2026-04-01"), pari(2, -4.0, "2026-04-02")]))
-    vu = forme(t)
-    assert vu.index("class='haut'") < vu.index("class='sous'")
-    assert "1 gagnés sur les 2" in vu
-
-
-def test_les_graduations_sont_rondes_et_comprennent_zero():
-    assert graphiques._graduations(-53.0, 1194.0) == [0, 500, 1000]
-    assert 0 in graphiques._graduations(-3.2, 1.1)

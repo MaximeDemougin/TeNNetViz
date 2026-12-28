@@ -14,12 +14,14 @@ vue = choisir_vue(VUES, "performance")
 tous = paris_prets()
 if tous.empty:
     vide(f"Aucun pari réglé : {nom_de_la_saison()}",
-         "Les saisons passées sont dans le menu « Saison ».")
+         "Les chiffres apparaîtront au premier match terminé. Le menu « Saison », en haut à "
+         "droite, ouvre les saisons passées.")
     calendrier.comparer_les_saisons()
 else:
     retenus = filtres.barre(tous)
     if retenus.empty:
-        vide("Aucun pari ne correspond à ces filtres")
+        vide("Aucun pari ne correspond à ces filtres",
+             "Élargis la période ou efface les filtres.")
     else:
         {"courbe": courbe, "calendrier": calendrier, "segments": segments, "joueurs": joueurs,
          "risque": risque, "modele": modele, "film": film}[vue].afficher(retenus)

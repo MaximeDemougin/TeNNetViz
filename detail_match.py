@@ -32,7 +32,7 @@ from live_data import (
 from paris_live import gain_net, risque
 from utils import to_paris
 
-PASTILLE = {"frais": "{}", "perime": "{} (en retard)", "inconnu": "jamais reçu"}
+PASTILLE = {"frais": "🟢", "perime": "🔴", "inconnu": "⚪"}
 
 #: Les quatre compteurs publies par le PoC, avec leur libelle a l'ecran.
 COMPTEURS = (
@@ -63,12 +63,9 @@ def bandeau_score(m) -> None:
     """Le score, les points, et qui sert -- ce qu'on lit en premier."""
     p1, p2 = str(_val(m, "participant1", "?")), str(_val(m, "participant2", "?"))
     srv = m.get("server")
-    # La balle devant celui qui sert, comme dans la liste.
-    noms = " <span class='contre'>contre</span> ".join(
-        ("<i class='balle' title='au service'></i>" if str(srv) == k else "") + html.escape(p)
-        for k, p in (("0", p1), ("1", p2)))
-    st.html(f"<div class='tn-duo' role='heading' aria-level='3'>{noms}</div>")
-    st.caption(str(_val(m, "league", "")))
+    balle = ("🎾 " if str(srv) == "0" else "", "🎾 " if str(srv) == "1" else "")
+    st.markdown(f"### {balle[0]}{p1}  ·  {balle[1]}{p2}")
+    st.caption(f"{_val(m, 'league', '')} — {_val(m, 'status', '')}")
     c1, c2, c3 = st.columns(3)
     c1.metric("Score", str(_val(m, "score")))
     c2.metric("Points", str(_val(m, "points")))
@@ -120,8 +117,8 @@ def bandeau_fraicheur(m, maintenant: float) -> None:
     for col, (flux, (cle, seuil, libelle, question)) in zip(colonnes, SEUILS_PAR_FLUX.items()):
         age = age_a_la_lecture(m.get(cle), m.get("updated_ts"), maintenant)
         col.metric(
-            libelle.replace(" -- ", ", "),
-            PASTILLE[fraicheur(age, seuil)].format(duree_courte(age)),
+            libelle.replace(" -- ", " · "),
+            f"{PASTILLE[fraicheur(age, seuil)]} {duree_courte(age)}",
             help=f"{question} Seuil propre à ce flux : {seuil:.0f} s.",
         )
 
@@ -189,7 +186,7 @@ def figure_cotes(serie):
             visible=visible, connectgaps=False,
             customdata=contexte[garde].to_numpy(),
             hovertemplate=(f"{libelle} %{{y:.2f}}"
-                           "<br>%{customdata[0]}  %{customdata[1]}"
+                           "  ·  %{customdata[0]}  %{customdata[1]}"
                            "<extra></extra>"),
         ))
     if not trace:
@@ -216,7 +213,7 @@ def figure_cotes(serie):
         hoverlabel=dict(bgcolor=j["creux"], bordercolor=j["trait"],
                         font=dict(size=13, color=j["encre"])),
     )
-    fig.update_xaxes(showgrid=False, title=None, tickformat="%H:%M",
+    fig.update_xaxes(showgrid=False, title=None,
                      linecolor="rgba(128,128,128,0.25)")
     # Des cotes rondes, ecrites en entier : l'echelle log de Plotly n'ecrit que
     # le premier chiffre entre deux puissances de dix (« 10, 9, 8… 2, 1, 9 »).
@@ -298,7 +295,7 @@ def bandeau_recit(m) -> None:
         "issue": "BREAK" if j.get("break") else "tenu",
     } for j in jeux]
     n_breaks = sum(1 for j in jeux if j.get("break"))
-    st.caption(f"{len(jeux)} jeux, {n_breaks} break{'s' if n_breaks > 1 else ''}")
+    st.caption(f"{len(jeux)} jeux, dont {n_breaks} break(s)")
     table = pd.DataFrame(lignes).sort_values(
         "jeu", ascending=False, kind="stable", na_position="last")
     st.dataframe(table, hide_index=True, width="stretch",
@@ -327,8 +324,10 @@ def point_par_point(serie, m) -> None:
     cotes = ("back_odds_a", "lay_odds_a", "back_odds_b", "lay_odds_b")
     visibles = ["ts", "score", "points", "evenement"] + [c for c in cotes if c in replie.columns]
     st.caption(
-        f"{len(replie)} états de jeu, cotes de l'exchange à l'instant du point. "
-        f"a = {_val(m, 'participant1', 'a')}, b = {_val(m, 'participant2', 'b')}."
+        f"{len(replie)} états de jeu ({len(serie)} relevés, les répétitions à "
+        f"score inchangé sont repliées). Cotes = celles de l'exchange à "
+        f"l'instant du point. a = {_val(m, 'participant1', 'a')}, "
+        f"b = {_val(m, 'participant2', 'b')}."
     )
     vue = replie[[c for c in visibles if c in replie.columns]]
     if "ts" in vue.columns:
@@ -421,7 +420,7 @@ CSS_PARIS = """
 <style>
   .paris-live { display: grid; gap: .5rem; margin: .2rem 0 .6rem; }
   .paris-live .pos {
-    border: 1px solid rgba(128,128,128,0.22); border-radius: 0;
+    border: 1px solid rgba(128,128,128,0.22); border-radius: 10px;
     padding: .55rem .75rem; border-left: 3px solid var(--teinte);
     font-variant-numeric: tabular-nums;
   }
@@ -434,7 +433,7 @@ CSS_PARIS = """
   .paris-live .joueur { font-size: 1.02rem; font-weight: 650; }
   .paris-live .sens {
     font-size: .87rem; text-transform: uppercase; letter-spacing: .03em;
-    padding: .08rem .38rem; border-radius: 0; color: var(--teinte);
+    padding: .08rem .38rem; border-radius: 4px; color: var(--teinte);
     border: 1px solid var(--teinte);
   }
   .paris-live .via { font-size: .87rem; color: var(--encre2, #9FAFB1); }
@@ -552,7 +551,9 @@ def bandeau_paris(m, position) -> None:
     with st.expander(f"Le détail, pari par pari ({len(lignes)})"):
         st.dataframe(pd.DataFrame(lignes), hide_index=True, width="stretch")
     st.caption(
-        "Cash-out indicatif : au meilleur prix affiché, commission de 3 % déduite."
+        "Cash-out INDICATIF : calculé sur le meilleur prix affiché, "
+        "commission de 3 % déduite du net. L'exchange applique son propre "
+        "écart et sa liquidité, et son règlement nette le marché entier."
     )
 
 

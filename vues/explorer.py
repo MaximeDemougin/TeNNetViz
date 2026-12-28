@@ -34,6 +34,7 @@ def afficher() -> None:
         vide("Aucun pari à explorer")
         return
     df = pd.concat(lots, ignore_index=True)
-    note(f"{len(df)} paris, montants en euros. Glisse une colonne vers un axe pour dessiner.")
+    note(f"{len(df)} paris. Glisse une colonne vers un axe, une couleur ou un filtre pour "
+         "dessiner. Les montants sont en euros, tels qu'en base.")
     with st.spinner("Préparation de l'outil…"):
         components.html(_page(df, jetons()["nom"]), height=950, scrolling=True)

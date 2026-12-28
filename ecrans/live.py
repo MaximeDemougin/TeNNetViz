@@ -250,6 +250,7 @@ def zone_donnees():
     if not en_cours.empty:
         st.markdown(bandeau_battement(len(en_cours), maintenant),
                     unsafe_allow_html=True)
+        st.caption("Clique une ligne pour ouvrir le détail du match.")
         # Le SENS du dernier mouvement de chaque prix. Une seule requete pour
         # toute la liste, SANS repli : `charger_serie` fusionnait, ce qui
         # coutait 289 ms des 341 du cycle -- et surtout ecrasait 62 % des

@@ -7,7 +7,7 @@ import streamlit as st
 
 from affichage import nombre, pourcent
 from apparence import graphiques as gr
-from apparence.composants import carte, mesure, mesures, note, vide
+from apparence.composants import carte, mesure, mesures, note, poser, vide
 from apparence.tableaux import tableau
 from calculs import (
     DIMENSIONS, MATCHS_MIN, etiquette, fiabilite, notes_du_modele, pour_le_modele,
@@ -22,27 +22,38 @@ def afficher(d) -> None:
              f"Il en faut au moins {MATCHS_MIN} avec une prédiction ; il y en a {len(t)}.")
         return
     ecart = n["observe"] - n["annonce"]
+    face = {"mieux": "le modèle fait mieux", "moins bien": "le marché fait mieux",
+            "egal": "à égalité, au hasard près"}[n["contre_marche"]]
     mesures(
-        mesure("Annoncé gagnant", pourcent(n["annonce"])),
+        mesure("Annoncé gagnant", pourcent(n["annonce"]), "en moyenne, par le modèle"),
         mesure("Réellement gagné", pourcent(n["observe"]),
-               "dans la marge du hasard" if n["annonce_juste"] else "au-delà du hasard",
+               f"{nombre(ecart, 1, True)} points, "
+               + ("dans la marge du hasard" if n["annonce_juste"] else "au-delà du hasard"),
                "" if n["annonce_juste"] else "gain" if ecart > 0 else "perte"),
-        mesure("Face au marché", {"mieux": "Devant", "moins bien": "Derrière",
-                                  "egal": "À égalité"}[n["contre_marche"]], "",
-               {"mieux": "gain", "moins bien": "perte", "egal": ""}[n["contre_marche"]],
-               aide=f"Score de Brier : modèle {nombre(n['brier'], 4)}, marché "
-                    f"{nombre(n['brier_marche'], 4)}. Log loss : {nombre(n['logloss'], 4)} et "
-                    f"{nombre(n['logloss_marche'], 4)}. ECE : {nombre(n['ece'], 4)}. "
-                    "Plus bas = mieux."),
+        mesure("Erreur du modèle", nombre(n["brier"], 4), "score de Brier, plus bas = mieux"),
+        mesure("Erreur du marché", nombre(n["brier_marche"], 4),
+               face),
     )
-    with carte("fiabilite", "Annoncé contre observé"):
-        paliers = st.slider("Nombre de paliers", 4, 12, 8, key="pref_paliers", width=320)
+    gauche, droite = st.columns([3, 2], gap="medium")
+    with gauche, carte("fiabilite", "Annoncé contre observé"):
+        paliers = st.slider("Nombre de paliers", 4, 12, 8, key="pref_paliers")
         f = fiabilite(t, paliers)
         if f.empty:
             vide("Trop peu de paris pour faire des paliers")
         else:
             gr.tracer(gr.fiabilite(f), "g_fiabilite")
-        note("On ne parie que si le modèle voit un avantage : un léger optimisme est normal.")
+    with droite, carte("fiabilite_lire", "Comment lire ce graphique"):
+        poser("<p class='tn-note'>Chaque point réunit les paris auxquels le modèle donnait à peu "
+              "près la même chance. Sur la ligne en tirets, il voit juste. <b>En dessous, il est "
+              "trop optimiste</b> : il annonce plus de victoires qu'il n'en arrive, et l'avantage "
+              "affiché sur le site est surestimé d'autant.</p>")
+        poser("<p class='tn-note'>La barre verticale est la fourchette : si elle touche la ligne, "
+              "l'écart peut n'être que du hasard.</p>")
+        poser("<p class='tn-note'>Ces paris ne sont pas un tirage au sort : ce sont ceux où le "
+              "modèle voyait un avantage. Il est donc normal qu'il s'y trompe un peu plus "
+              "souvent dans ce sens-là.</p>")
+        poser(f"<p class='tn-note'>Log loss : modèle {nombre(n['logloss'], 4)}, marché "
+              f"{nombre(n['logloss_marche'], 4)}. ECE : {nombre(n['ece'], 4)}.</p>")
     with carte("modele_table", "Par catégorie"):
         dims = [k for k in DIMENSIONS if k not in ("Tournoi", "Jour de la semaine")]
         st.session_state.setdefault("pref_modele_dim", "Circuit")
@@ -65,3 +76,4 @@ def afficher(d) -> None:
                 colonnes={"Écart (points)": st.column_config.NumberColumn(format="%+.1f"),
                           "Brier": st.column_config.NumberColumn(format="%.4f"),
                           "Brier du marché": st.column_config.NumberColumn(format="%.4f")})
+        note(f"Les catégories de moins de {MATCHS_MIN} paris ne sont pas montrées.")

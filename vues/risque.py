@@ -6,10 +6,10 @@ import pandas as pd
 import streamlit as st
 
 from affichage import (
-    argent, date_courte, nombre, presentation,
+    argent, date_courte, nombre, pluriel, presentation,
 )
 from apparence import graphiques as gr
-from apparence.composants import carte, mesure, mesures, vide
+from apparence.composants import carte, mesure, mesures, note, vide
 from apparence.tableaux import tableau
 from calculs import creux, projection, suites
 
@@ -24,30 +24,38 @@ def afficher(d) -> None:
         r = s.loc[s["longueur"].idxmax()]
         return nombre(r["longueur"]), f"du {date_courte(r['debut'])} au {date_courte(r['fin'])}"
 
+    if c["retour"] is not None:
+        fin = f"effacée le {date_courte(c['retour'])}"
+    elif c["fond"] is not None:
+        fin = "pas encore effacée"
+    else:
+        fin = ""
     en_cours = t.iloc[-1]
     n_perdues, quand_perdues = _pire(perdues)
     n_gagnees, quand_gagnees = _pire(gagnees)
     mesures(
         mesure("Pire baisse", argent(c["pire"], signe=True),
-               f"du {date_courte(c['debut'])} au {date_courte(c['fond'])}"
-               if c["fond"] is not None else "", "perte" if c["pire"] < 0 else ""),
-        mesure("Baisse en cours", argent(c["actuel"], signe=True)),
-        mesure("Perdus d'affilée", n_perdues, quand_perdues),
-        mesure("Gagnés d'affilée", n_gagnees, quand_gagnees),
-        mesure("Suite en cours", f"{int(en_cours['longueur'])} "
-               + ("gagné" if en_cours["gagnee"] else "perdu")
-               + ("s" if en_cours["longueur"] > 1 else "")),
+               f"du {date_courte(c['debut'])} au {date_courte(c['fond'])}, {fin}"
+               if c["fond"] is not None else "aucune", "perte" if c["pire"] < 0 else ""),
+        mesure("Baisse en cours", argent(c["actuel"], signe=True),
+               "au sommet" if c["actuel"] >= 0 else "sous le dernier sommet"),
+        mesure("Plus longue suite perdue", n_perdues, quand_perdues),
+        mesure("Plus longue suite gagnée", n_gagnees, quand_gagnees),
+        mesure("En ce moment", pluriel(int(en_cours["longueur"]), "pari"),
+               "gagnés d'affilée" if en_cours["gagnee"] else "perdus d'affilée"),
     )
     gauche, droite = st.columns([3, 2], gap="medium")
     with gauche, carte("baisses", "Distance au dernier sommet", pleine=True):
         gr.tracer(gr.baisses(d, c["serie"]), "g_baisses")
     with droite, carte("suites", "Longueur des suites", pleine=True):
         gr.tracer(gr.suites(t), "g_suites")
-    with carte("projection", "Et la suite ?", "si l'avenir ressemble au passé"):
+    with carte("projection", "Et la suite ?"):
         _projection(d)
 
 
 def _projection(d) -> None:
+    note("On rejoue au hasard les paris affichés pour dessiner des saisons possibles. C'est "
+         "l'avenir tel que le passé : si l'avantage disparaît, cette projection ne le sait pas.")
     montre = presentation()
     # En presentation, tout part de 100 : on montre une forme, pas une somme.
     capital = 100.0 if montre else float(st.session_state.get("bankroll_cached") or 1000)

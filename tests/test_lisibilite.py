@@ -13,10 +13,10 @@ import detail_match
 import flux_continu
 import liste_dense
 from apparence.feuille import feuille
-from apparence.jetons import CLAIR, SOMBRE, TERRAINS
+from apparence.jetons import CLAIR, SOMBRE
 
 RACINE = Path(__file__).resolve().parent.parent
-FONDS = ("fond", "carte", "creux")
+FONDS = ("fond", "carte", "carte_haut", "creux")
 TEXTES = ("encre", "encre2", "encre3", "gain_texte", "perte_texte", "alerte_texte", "accent",
           "back", "lay", "atp", "wta", "perime")
 THEMES = [pytest.param(j, id=j["nom"]) for j in (SOMBRE, CLAIR)]
@@ -43,20 +43,14 @@ def test_un_texte_tient_sur_TOUS_les_fonds(j, texte):
 @pytest.mark.parametrize("j", THEMES)
 def test_ce_qui_s_ecrit_sur_un_aplat_se_lit(j):
     assert contraste(j["sur_accent"], j["accent"]) >= 4.5
-    # Notre joueur : bleu nuit sur jaune de balle, dans les deux themes.
-    assert contraste("#0C1C40", j["balle"]) >= 4.5
-
-
-@pytest.mark.parametrize("terrain", TERRAINS)
-def test_on_ecrit_en_blanc_sur_CHAQUE_surface(terrain):
-    assert contraste("#FFFFFF", TERRAINS[terrain]) >= 4.5
-    assert contraste(SOMBRE["balle"], TERRAINS[terrain]) >= 3, "la balle au bout de la courbe"
+    for bout in ("#17C796", "#0FA9A0"):  # les deux bouts du bouton principal
+        assert contraste("#04211A", bout) >= 4.5
 
 
 @pytest.mark.parametrize("j", THEMES)
-def test_gain_et_perte_se_voient_en_aplat(j):
-    for sens in ("gain", "perte", "alerte"):
-        assert contraste(j[sens], j["fond"]) >= 3, sens
+def test_le_degrade_du_grand_chiffre_ne_s_efface_a_aucun_bout(j):
+    for bout in ("eclat1", "eclat2", "braise1", "braise2"):
+        assert contraste(j[bout], j["carte"]) >= 3 and contraste(j[bout], j["carte_haut"]) >= 3, bout
 
 
 @pytest.mark.parametrize("j", THEMES)
@@ -99,32 +93,6 @@ def test_un_texte_ne_s_attenue_pas_par_transparence(nom):
 
 def test_le_film_ne_dessine_rien_qui_ressemble_a_une_donnee():
     film = (RACINE / "apparence" / "court.html").read_text(encoding="utf-8")
-    assert film.count("chemin('c', e)") == 1, "UN trait : un reflet sous le zero se lit comme une perte"
+    assert film.count("chemin('c', e)") == 3, "une aire, un trait, son filet : pas de reflet"
+    assert "if (!scene) return;" in film.split("function tribunes()")[1][:60]
     assert "tirets" in film, "les pointilles ont une legende"
-
-
-_SOURCES = [*RACINE.glob("*.py"), *(RACINE / "vues").glob("*.py"),
-            *(RACINE / "ecrans").glob("*.py"), *(RACINE / "apparence").glob("*.*")]
-
-
-def test_un_court_est_PEINT_ni_lueur_ni_degrade():
-    """Le parti pris de la maison. Ces effets-la font ressembler le site a tous
-    les autres ; un seul degrade reste, celui qui estompe une liste qui defile
-    (un masque) et la piste du film (des aplats bout a bout)."""
-    dessin = feuille() + (RACINE / "apparence" / "court.html").read_text(encoding="utf-8")
-    for interdit in ("radial-gradient", "text-shadow", "drop-shadow", "backdrop-filter",
-                     "background-clip", "shadowBlur", "createLinearGradient"):
-        assert interdit not in dessin, interdit
-    hors_masque = [m for m in re.findall(r"[-\w]*:?[^;{}]*linear-gradient", dessin)
-                   if "mask" not in m and "--piste" not in m]
-    assert hors_masque == []
-
-
-def test_aucun_emoji_a_l_ecran():
-    """Un emoji change de dessin d'un telephone a l'autre et jure avec le reste.
-    Les commentaires, eux, disent ce qu'ils veulent."""
-    emoji = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u25CF\u26AA]")
-    fautes = [f"{f.name}:{n}" for f in _SOURCES if f.suffix in (".py", ".html")
-              for n, ligne in enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
-              if emoji.search(ligne.split("#")[0])]
-    assert fautes == []

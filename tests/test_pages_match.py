@@ -625,7 +625,7 @@ def test_la_courbe_de_cotes_est_en_echelle_logarithmique(monkeypatch):
 
 def _age_affiche(at, flux):
     from live_data import SEUILS_PAR_FLUX
-    libelle = SEUILS_PAR_FLUX[flux][2].replace(" -- ", ", ")
+    libelle = SEUILS_PAR_FLUX[flux][2].replace(" -- ", " · ")
     for metrique in at.metric:
         if metrique.label == libelle:
             return metrique.value
@@ -661,7 +661,7 @@ def test_le_detail_porte_l_age_EFFECTIF_a_cote_de_la_pastille(monkeypatch):
     at = _detail_de(monkeypatch, ligne)
     for flux in ("f_score", "f_exchange", "f_books", "f_books_flux", "f_stats"):
         valeur = _age_affiche(at, flux) or ""
-        assert "retard" not in valeur and "jamais" not in valeur, (flux, valeur)
+        assert valeur[:1] in "🟢🔴⚪", (flux, valeur)
         assert any(x in valeur for x in ("44s", "45s", "46s")), \
             f"{flux} : age de lecture attendu ~45s, recu {valeur!r}"
 
@@ -680,7 +680,7 @@ def test_un_age_inconnu_affiche_un_point_d_interrogation_pas_zero(monkeypatch):
     at = _detail_de(monkeypatch, ligne)
     for flux in ("f_books", "f_stats"):
         valeur = _age_affiche(at, flux) or ""
-        assert valeur == "jamais reçu", (flux, valeur)
+        assert valeur == "⚪ ?", (flux, valeur)
         assert "0s" not in valeur
 
 

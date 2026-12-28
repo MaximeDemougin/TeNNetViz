@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from affichage import nombre
+from affichage import nombre, pluriel
 from apparence import graphiques as gr
 from apparence.composants import carte, note, vide
 from apparence.tableaux import tableau
@@ -38,15 +38,18 @@ def afficher(d) -> None:
         return
     montres = s.nlargest(_LIGNES_MAX, "paris", keep="first") if len(s) > _LIGNES_MAX else s
     with carte("segments", f"ROI par {dimension.lower()}",
-               "en couleur : l'écart dépasse le hasard"):
+               "la barre couvre neuf cas sur dix, le trait marque l'attendu"):
         gr.tracer(gr.fourchettes(montres.loc[montres.index.sort_values()]), "g_segments")
         juges = int((s["verdict"] != "trop peu").sum())
         sortis = int(s["verdict"].isin(["gagnant", "perdant"]).sum())
+        phrase = (
+            f"Une ligne grise dont la barre traverse zéro ne dit rien : le hasard suffit. "
+            f"Sur {pluriel(juges, 'ligne jugée', 'lignes jugées')}, le hasard seul en ferait "
+            f"sortir environ {nombre(max(juges * 0.1, 0.1), 1)} ; ici, {nombre(sortis)}. "
+            "Une couleur est une piste à vérifier sur la suite, jamais une règle de pari.")
         if juges == 0:
-            note(f"Aucune catégorie n'a encore {MATCHS_MIN} matchs : trop tôt pour comparer.")
-        elif sortis:
-            note(f"Le hasard seul en colore environ {nombre(max(juges * 0.1, 0.1), 1)} sur "
-                 f"{nombre(juges)}. Une piste à vérifier, jamais une règle de pari.")
+            phrase = (f"Aucune catégorie n'a encore {MATCHS_MIN} matchs : trop tôt pour comparer.")
+        note(phrase)
     with carte("segments_table", "Le détail"):
         t = s.assign(verdict=s["verdict"].map(_VERDICTS))[[
             "categorie", "paris", "mise", "gain", "attendu", "roi", "bas", "haut",

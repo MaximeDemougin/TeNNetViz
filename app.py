@@ -41,7 +41,7 @@ from data import load_bankroll, prepare_bets_data
 from session import actualiser, saisons
 from vues import connexion
 
-st.set_page_config(page_title="TeNNet", page_icon="static/icone.png", layout="wide",
+st.set_page_config(page_title="TeNNet", page_icon="static/marque.png", layout="wide",
                    initial_sidebar_state="collapsed")
 st.html(feuille(jetons()["nom"]))
 if not st.session_state.get("feuille_posee"):
@@ -163,7 +163,8 @@ def barre() -> None:
     # « Matchs joués » est la seconde moitie du direct, pas une sixieme entree.
     ouverte = live.url_path if page.url_path == match.url_path else page.url_path
     with st.container(key="barre", horizontal=True, vertical_alignment="center"):
-        poser("<div class='tn-marque'><span class='tn-balle'></span><span>TeNNet</span></div>")
+        poser("<div class='tn-marque'><img src='app/static/marque.png' alt=''>"
+              "<span>TeNNet</span></div>")
         with st.container(key="barre_nav", horizontal=True, width="content", gap=None):
             for i, (cible, libelle) in enumerate(liens):
                 actif = "nav_actif" if cible.url_path == ouverte else "nav"
@@ -179,9 +180,12 @@ def barre() -> None:
                 st.session_state.setdefault(CLE_UNITE, EUROS)
                 st.radio("Montants", [EUROS, UNITES], key=CLE_UNITE, horizontal=True,
                          disabled=presentation(),
-                         help="Une unité = la mise du pari.")
+                         help="Une unité = la mise du pari. Tous les paris pèsent alors "
+                              "pareil, quelle que soit la mise.")
                 st.toggle("Mode présentation", key=CLE_PRESENTATION,
-                          help="Aucun euro, aucun compte, aucune page technique.")
+                          help="Pour montrer le site : aucun montant en euros, ni compte, "
+                               "ni bankroll, ni page technique.")
+                st.caption("Thème clair ou sombre : menu ⋮ en haut à droite, puis Settings.")
             with st.popover("Compte" if presentation() else st.session_state.username or "Compte",
                             icon=":material/person:"):
                 if not presentation():

@@ -10,7 +10,7 @@ exiger_connexion()
 tete("Système")
 if presentation():
     vide("Cette page est masquée en mode présentation",
-         "Elle revient quand tu coupes ce mode, dans « Affichage ».")
+         "Coupe le mode présentation dans le menu « Affichage » pour la retrouver.")
 else:
     vue = choisir_vue({"sante": "Santé", "cotes": "Cotes OrbitX", "couverture": "Couverture OrbitX",
                        "explorer": "Exploration libre"}, "systeme")
