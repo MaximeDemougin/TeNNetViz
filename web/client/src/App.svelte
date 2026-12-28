@@ -52,5 +52,5 @@
 {/if}
 
 <style>
-  .panne { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 16px 36px; background: var(--plan); border-left: 6px solid var(--perte); font-weight: 600; }
+  .panne { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 16px 36px; background: var(--plan); border-left: 2px solid var(--perte); }
 </style>

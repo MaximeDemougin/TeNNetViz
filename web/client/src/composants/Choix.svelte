@@ -1,5 +1,5 @@
 <script>
-  // Un choix parmi quelques-uns. Ce qui est choisi : clair sur sombre ; en
+  // Un choix parmi quelques-uns : une pastille discrete glisse dessous ; en
   // `sobre`, un simple trait dessous.
   let { options, valeur, changer, nom, sobre = false } = $props();
   let boite = $state(), place = $state.raw({ x: 0, l: 0 }), x = 0;
@@ -36,13 +36,11 @@
 </div>
 
 <style>
-  .choix { position: relative; display: inline-flex; background: var(--creux); border-radius: 99px; padding: 4px; }
-  .curseur { position: absolute; left: 0; top: 4px; bottom: 4px; background: var(--encre); border-radius: 99px;
-    transition: transform 0.38s cubic-bezier(0.3, 1.3, 0.5, 1), width 0.3s; }
-  button { position: relative; border: 0; background: none; padding: 0 18px; min-height: 38px; font-weight: 600; color: var(--encre2); white-space: nowrap; border-radius: 99px; transition: color 0.2s; }
-  button:hover { color: var(--encre); }
-  button[aria-checked='true'], button[aria-checked='true']:hover { color: var(--fond); }
-  @media (max-width: 720px) { button { padding: 0 14px; min-height: 42px; } }
-  .sobre { background: none; padding: 0; gap: 22px; } .sobre button { padding: 0; border-radius: 0; } .sobre .curseur { top: auto; bottom: 3px; height: 3px; }
-  .sobre button[aria-checked='true'], .sobre button[aria-checked='true']:hover { color: var(--encre); }
+  .choix { position: relative; display: inline-flex; border-radius: 99px; padding: 3px; box-shadow: inset 0 0 0 1px var(--trait); }
+  .curseur { position: absolute; left: 0; top: 3px; bottom: 3px; background: var(--creux); border-radius: 99px;
+    transition: transform 0.38s cubic-bezier(0.3, 1.2, 0.5, 1), width 0.3s; }
+  button { position: relative; border: 0; background: none; padding: 0 16px; min-height: 34px; color: var(--encre2); white-space: nowrap; border-radius: 99px; transition: color 0.2s; }
+  button:hover, button[aria-checked='true'] { color: var(--encre); }
+  @media (max-width: 720px) { button { padding: 0 13px; min-height: 40px; } }
+  .sobre { box-shadow: none; padding: 0; gap: 22px; } .sobre button { padding: 0; border-radius: 0; } .sobre .curseur { top: auto; bottom: 3px; height: 1px; background: var(--encre); }
 </style>

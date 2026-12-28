@@ -9,7 +9,7 @@
   let { points, autres = [], circuit = null, surfaces, unites, survol = $bindable(null), choisirSurface, epure = false } = $props();
   let w = $state(1000), h = $state(440);
   const G = 4, HAUT = 22, N = 420;
-  const BARRES = $derived(epure ? 0 : 56), PIED = $derived(epure ? 26 : 62);
+  const BARRES = $derived(epure ? 0 : 44), PIED = $derived(epure ? 26 : 62);
 
   // A droite, la place d'ecrire le nom des circuits au bout de leur trait.
   const D = $derived(autres.length && w > 700 ? 86 : epure ? 12 : 30);
@@ -55,7 +55,7 @@
   const reperes = $derived(epure ? [0] : graduations(bas, haut, h < 380 ? 3 : 4));
 
   const borne = $derived.by(() => { const g = points.map((q) => Math.abs(q.g)).sort((a, b) => a - b); return g[Math.floor(g.length * 0.95)] || g.at(-1) || 1; });
-  const largeur = $derived(Math.max(1.2, Math.min(12, ((w - G - D) / Math.max(points.length, 1)) * 0.62)));
+  const largeur = $derived(Math.max(1, Math.min(4, ((w - G - D) / Math.max(points.length, 1)) * 0.4)));
   const barre = $derived((q) => (q.veille ? 0 : Math.max(1, Math.min(1, Math.abs(q.g) / borne) * (BARRES / 2))));
   const milieu = $derived(h - PIED - BARRES / 2);
 
@@ -112,14 +112,14 @@
     </g>
     {#if !epure}<line class="axe" x1="0" x2={w - D} y1={milieu} y2={milieu} />{/if}
     {#if points.length > 6}<text class="nom" x={w - D - 2} y={y(points.at(-1).ca) + (points.at(-1).ca >= points.at(-1).c ? -13 : 24)} text-anchor="end">attendu</text>{/if}
-    {#if survol !== null}<line class="viseur" x1={x(p.t)} x2={x(p.t)} y1={HAUT - 14} y2={h - PIED} /><circle class="noeud" cx={x(p.t)} cy={y(p.ca)} r="5" />{/if}
-    <circle class="bout" r="8" cx={survol === null ? w - D : x(p.t)} cy={survol === null ? HAUT + c.current[N - 1] * (sol - HAUT) : y(p.c)} />
+    {#if survol !== null}<line class="viseur" x1={x(p.t)} x2={x(p.t)} y1={HAUT - 14} y2={h - PIED} /><circle class="noeud" cx={x(p.t)} cy={y(p.ca)} r="3.5" />{/if}
+    <circle class="bout" r="5" cx={survol === null ? w - D : x(p.t)} cy={survol === null ? HAUT + c.current[N - 1] * (sol - HAUT) : y(p.c)} />
     {#if D > 60}{#each noms as o (o.nom)}<text class="bout-nom" data-circuit={o.nom} x={w - D + 12} y={o.y}>{o.nom}</text>{/each}{/if}
     {#each dates as d (d.nom + d.x)}<text class="date" x={d.x} y={h - 4}>{d.nom}</text>{/each}
   </svg>
   {#if !epure}<div class="ruban">
     {#each blocs as b, k (b.debut)}
-      <button type="button" style:left="{b.x0}px" style:width="{b.x1 - b.x0 - (k < blocs.length - 1 ? 3 : 0)}px" style:background={teinte(b.s)}
+      <button type="button" style:left="{b.x0}px" style:width="{b.x1 - b.x0 - (k < blocs.length - 1 ? 3 : 0)}px" style:--surface={teinte(b.s)}
         aria-label="Voir seulement : {b.s.toLowerCase()}, du {jour(new Date(b.a))} au {jour(new Date(b.b))}" onclick={() => choisirSurface(b)}>{#if b.x1 - b.x0 > b.s.length * 8 + 20}{b.s.toLowerCase()}{/if}</button>
     {/each}
   </div>{/if}
@@ -130,22 +130,24 @@
   svg { display: block; position: absolute; inset: 0; touch-action: pan-y; cursor: crosshair; outline-offset: 6px; border-radius: 4px; }
   .repere { stroke: var(--trait); stroke-width: 1; opacity: 0.55; }
   .zero { opacity: 1; stroke: var(--neutre); }
-  text { font: 500 14px/1 var(--texte); fill: var(--encre2); }
+  text { font: 400 14px/1 var(--texte); fill: var(--encre2); }
   .echelle { fill: var(--encre3); }
   .nom { fill: var(--encre2); }
   .courbe { --trait-courbe: var(--vert); } .courbe[data-circuit='ATP'], .courbe[data-circuit='WTA'], .courbe[data-circuit='Doubles'] { --trait-courbe: var(--teinte); }
-  .gains { fill: none; stroke: var(--trait-courbe); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
-  .attendu { fill: none; stroke: var(--encre2); stroke-width: 2; stroke-dasharray: 1 7; stroke-linecap: round; }
+  .gains { fill: none; stroke: var(--trait-courbe); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .attendu { fill: none; stroke: var(--encre2); stroke-width: 1.25; stroke-dasharray: 1 5; stroke-linecap: round; }
   .plus { fill: var(--encre2); } .moins { fill: var(--perte); }
-  rect { opacity: 0.72; } .vise { opacity: 1; stroke: var(--encre); stroke-width: 2; paint-order: stroke; }
+  rect { opacity: 0.72; } .vise { opacity: 1; stroke: var(--encre); stroke-width: 1; paint-order: stroke; }
   .axe { stroke: var(--neutre); }
-  .viseur { stroke: var(--encre); stroke-width: 1.5; }
-  .noeud { fill: var(--plan); stroke: var(--encre2); stroke-width: 2.5; }
-  .autre { fill: none; stroke: var(--teinte); stroke-width: 2.2; stroke-linecap: round; opacity: 0.95; } .bout-nom { fill: var(--teinte); font-weight: 700; }
-  .bout { fill: var(--trait-courbe); stroke: var(--plan); stroke-width: 4; }
+  .viseur { stroke: var(--encre); stroke-width: 1; }
+  .noeud { fill: var(--plan); stroke: var(--encre2); stroke-width: 1.5; }
+  .autre { fill: none; stroke: var(--teinte); stroke-width: 1.25; stroke-linecap: round; } .bout-nom { fill: var(--teinte); font-weight: 500; }
+  .bout { fill: var(--trait-courbe); stroke: var(--plan); stroke-width: 2; }
+  @media (max-width: 720px) { .gains { stroke-width: 1.5; } .autre { stroke-width: 1; } }
   .traces { animation: tracer 1.3s cubic-bezier(0.4, 0, 0.1, 1) backwards; }
   @keyframes tracer { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
   .ruban { position: absolute; left: 0; right: 0; bottom: 28px; height: 26px; }
-  .ruban button { position: absolute; top: 0; height: 26px; min-width: 4px; padding: 0 10px; border: 0; border-radius: 99px; color: var(--sur-surface); font-weight: 700; font-size: 14px; text-align: left; line-height: 26px; overflow: hidden; white-space: nowrap; transition: filter 0.2s; }
-  .ruban button:hover { filter: brightness(1.15); }
+  /* Un filet de couleur, son nom dessous ; toute la hauteur repond au doigt. */
+  .ruban button { position: absolute; top: 0; height: 26px; min-width: 4px; padding: 7px 0 0; border: 0; background: linear-gradient(var(--surface), var(--surface)) top / 100% 2px no-repeat; color: var(--encre2); font-size: 14px; text-align: left; line-height: 18px; overflow: hidden; white-space: nowrap; transition: color 0.2s; }
+  .ruban button:hover { color: var(--encre); background-size: 100% 3px; }
 </style>

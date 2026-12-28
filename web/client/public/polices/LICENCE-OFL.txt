@@ -1,13 +1,12 @@
-Quatre polices sous licence SIL Open Font License 1.1 :
+Trois polices sous licence SIL Open Font License 1.1 :
 
-- gabarito : Copyright 2023 The Gabarito Project Authors (https://github.com/naipefoundry/gabarito)
-- rubik : Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
+- outfit : Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+- urbanist : Copyright 2021 The Urbanist Project Authors (https://github.com/coreyhu/Urbanist)
 - nunito : Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
-- sora : Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-https://scripts.sil.org/OFL
+http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------

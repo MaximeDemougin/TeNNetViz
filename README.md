@@ -63,9 +63,10 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
   quitte le serveur.
 - `web/client/` : Svelte, des composants à nous. Deux règles, que les tests
   vérifient : **le fond est neutre et chaque couleur dit une chose** — bleu ATP, rose
-  WTA, jaune doubles, vert gagné, rouge perdu (plus le bouton principal, vert) ; **le logo apparaît une fois par page**. Les couleurs
+  WTA, jaune doubles, vert gagné, rouge perdu (plus le bouton principal, vert) ; **le logo apparaît une fois par page** ; **rien n'est
+  épais** (graisse 500 au plus, traits de 2 px au plus). Les couleurs
   sont dans `src/style.css`. `EssaiPolices.svelte` est provisoire : il part, avec
-  trois des quatre polices, dès que l'une est choisie.
+  deux des trois polices, dès que l'une est choisie.
 - Deux affichages, au choix et retenus par le navigateur : **Complet**, et **Épuré**
   (un total, une courbe, trois listes, rien d'encadré).
 - `python -m pytest web/tests -q`, dans un environnement **sans** Streamlit.

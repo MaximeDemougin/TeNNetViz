@@ -6,5 +6,6 @@
 <span data-circuit={circuit}>{circuit}</span>
 
 <style>
-  span { display: inline-block; background: var(--plein); color: var(--sur); font-weight: 700; font-size: 0.85rem; line-height: 1; padding: 5px 10px; border-radius: 99px; white-space: nowrap; }
+  span { display: flex; align-items: center; gap: 7px; color: var(--teinte); font-weight: 500; font-size: 0.95rem; line-height: 1; white-space: nowrap; }
+  span::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--plein); }
 </style>

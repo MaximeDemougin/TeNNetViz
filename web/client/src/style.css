@@ -1,14 +1,11 @@
-@font-face { font-family: 'Gabarito'; src: url('/polices/gabarito-latin.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
-@font-face { font-family: 'Gabarito'; src: url('/polices/gabarito-latin-ext.woff2') format('woff2'); font-weight: 400 900; font-display: swap;
+@font-face { font-family: 'Outfit'; src: url('/polices/outfit-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Outfit'; src: url('/polices/outfit-latin-ext.woff2') format('woff2'); font-weight: 100 900; font-display: swap;
   unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
-@font-face { font-family: 'Rubik'; src: url('/polices/rubik-latin.woff2') format('woff2'); font-weight: 300 900; font-display: swap; }
-@font-face { font-family: 'Rubik'; src: url('/polices/rubik-latin-ext.woff2') format('woff2'); font-weight: 300 900; font-display: swap;
+@font-face { font-family: 'Urbanist'; src: url('/polices/urbanist-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Urbanist'; src: url('/polices/urbanist-latin-ext.woff2') format('woff2'); font-weight: 100 900; font-display: swap;
   unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
 @font-face { font-family: 'Nunito'; src: url('/polices/nunito-latin.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
 @font-face { font-family: 'Nunito'; src: url('/polices/nunito-latin-ext.woff2') format('woff2'); font-weight: 200 1000; font-display: swap;
-  unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
-@font-face { font-family: 'Sora'; src: url('/polices/sora-latin.woff2') format('woff2'); font-weight: 100 800; font-display: swap; }
-@font-face { font-family: 'Sora'; src: url('/polices/sora-latin-ext.woff2') format('woff2'); font-weight: 100 800; font-display: swap;
   unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
 
 /* Un fond neutre, et des couleurs qui DISENT quelque chose :
@@ -16,31 +13,31 @@
    - vert et rouge : gagne et perdu, toujours avec leur signe.
    Pour certains daltoniens, le bleu et le rose de nuit restent proches : le nom
    du circuit est donc ecrit a cote, ou donne au survol dans l'affichage epure.
-   Les surfaces, elles, restent sourdes. */
+   Les surfaces, elles, restent sourdes.
+   Et tout est FIN : rien au-dessus de 500 en graisse, ni de 2 px en trait. */
 :root {
-  --police: 'Gabarito';
+  --police: 'Outfit';
   --texte: var(--police), system-ui, sans-serif;
-  --rond: 16px;
   color-scheme: dark;
   --fond: #15161b; --plan: #1f2127; --creux: #2d3038; --trait: #3b3f49;
   --encre: #f7f7f9; --encre2: #bfc3cc; --encre3: #9a9fab; --neutre: #757b88;
   --vert: #2bdc9f; --perte: #ff6b5e;
-  --atp: #5b95ff; --wta: #ec6fd2; --doubles: #f5cb3a; --doubles-plein: #f5cb3a; --sur-atp: #11131a; --sur-wta: #11131a; --sur-doubles: #11131a;
-  --dur: #48648f; --terre: #96563a; --gazon: #587434; --sur-surface: #ffffff;
+  --atp: #5b95ff; --wta: #ec6fd2; --doubles: #f5cb3a; --doubles-plein: #f5cb3a;
+  --dur: #7690bd; --terre: #c07c5f; --gazon: #86a35e;
   --bouton: #2bdc9f; --sur-bouton: #06231c;
 }
-:root[data-police='rubik'] { --police: 'Rubik'; } :root[data-police='nunito'] { --police: 'Nunito'; } :root[data-police='sora'] { --police: 'Sora'; }
+:root[data-police='urbanist'] { --police: 'Urbanist'; } :root[data-police='nunito'] { --police: 'Nunito'; }
 @media (prefers-color-scheme: light) { :root:not([data-theme='nuit']) { color-scheme: light;
   --fond: #f2f3f6; --plan: #ffffff; --creux: #e5e7ed; --trait: #d2d6de; --encre: #16171c; --encre2: #4b505c; --encre3: #5f6470;
-  --vert: #007a5c; --perte: #c4301f; --neutre: #8c929d; --atp: #1c62d0; --wta: #b0329f; --doubles: #856400; --doubles-plein: #f2c230; --sur-atp: #ffffff; --sur-wta: #ffffff; } }
+  --vert: #007a5c; --perte: #c4301f; --neutre: #8c929d; --atp: #1c62d0; --wta: #b0329f; --doubles: #856400; --doubles-plein: #f2c230; } }
 :root[data-theme='jour'] { color-scheme: light;
   --fond: #f2f3f6; --plan: #ffffff; --creux: #e5e7ed; --trait: #d2d6de; --encre: #16171c; --encre2: #4b505c; --encre3: #5f6470;
-  --vert: #007a5c; --perte: #c4301f; --neutre: #8c929d; --atp: #1c62d0; --wta: #b0329f; --doubles: #856400; --doubles-plein: #f2c230; --sur-atp: #ffffff; --sur-wta: #ffffff; }
+  --vert: #007a5c; --perte: #c4301f; --neutre: #8c929d; --atp: #1c62d0; --wta: #b0329f; --doubles: #856400; --doubles-plein: #f2c230; }
 /* La couleur d'un circuit se pose une fois sur l'element ; ses enfants s'en servent. */
-[data-circuit] { --teinte: var(--neutre); --plein: var(--neutre); --sur: #ffffff; }
-[data-circuit='ATP'] { --teinte: var(--atp); --plein: var(--atp); --sur: var(--sur-atp); }
-[data-circuit='WTA'] { --teinte: var(--wta); --plein: var(--wta); --sur: var(--sur-wta); }
-[data-circuit='Doubles'] { --teinte: var(--doubles); --plein: var(--doubles-plein); --sur: var(--sur-doubles); }
+[data-circuit] { --teinte: var(--neutre); --plein: var(--neutre); }
+[data-circuit='ATP'] { --teinte: var(--atp); --plein: var(--atp); }
+[data-circuit='WTA'] { --teinte: var(--wta); --plein: var(--wta); }
+[data-circuit='Doubles'] { --teinte: var(--doubles); --plein: var(--doubles-plein); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -50,9 +47,10 @@ button { cursor: pointer; }
 h1, h2, p, dl, dd, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 a { color: inherit; }
-:focus-visible { outline: 3px solid var(--encre); outline-offset: 3px; }
-h2 { font: 800 1.7rem/1.1 var(--texte); letter-spacing: -0.02em; }
-.chiffre { font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--encre); outline-offset: 3px; }
+h2 { font: 400 1.5rem/1.15 var(--texte); letter-spacing: -0.01em; }
+b { font-weight: 500; }
+.chiffre { font-weight: 400; line-height: 1.05; letter-spacing: -0.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .gain { color: var(--vert); }
 .perte { color: var(--perte); }
 .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

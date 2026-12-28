@@ -19,16 +19,14 @@
 </ul>
 
 <style>
-  ul { display: grid; gap: 6px; margin-top: 10px; }
-  li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 6.6rem; align-items: center; gap: 14px; padding: 11px 0 11px 18px; }
-  /* Le circuit : une barre ronde, le long des deux noms. */
-  li::before { content: ''; position: absolute; left: 0; top: 13px; bottom: 13px; width: 6px; border-radius: 99px; background: var(--plein); }
-  .score { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--sets), 27px); gap: 4px; align-items: center; }
+  ul { margin-top: 8px; }
+  li { display: grid; grid-template-columns: minmax(0, 1fr) 6.6rem; align-items: center; gap: 14px; padding: 12px 0 12px 16px; background: linear-gradient(var(--plein), var(--plein)) left / 2px calc(100% - 30px) no-repeat; }
+  .score { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--sets), 22px); gap: 3px 4px; align-items: center; }
   .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--encre2); }
-  .nom.notre { color: var(--encre); font-weight: 700; }
-  b { height: 27px; display: grid; place-items: center; font-weight: 600; line-height: 1; color: var(--encre3); border-radius: 9px; font-variant-numeric: tabular-nums; }
-  b.pris { color: var(--encre); font-weight: 800; background: var(--creux); }
+  .nom.notre { color: var(--encre); font-weight: 500; }
+  b { text-align: center; font-weight: 400; color: var(--encre3); font-variant-numeric: tabular-nums; }
+  b.pris { color: var(--encre); font-weight: 500; }
   .texte { color: var(--encre2); font-size: 0.9rem; }
-  .gagne { text-align: right; } .gagne .chiffre { display: block; font-size: 1.42rem; }
+  .gagne { text-align: right; } .gagne .chiffre { display: block; font-size: 1.25rem; }
   .gagne span:last-child { color: var(--encre2); font-size: 0.92rem; white-space: nowrap; }
 </style>

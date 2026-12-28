@@ -248,11 +248,7 @@ def test_tout_texte_se_lit_le_jour_et_la_nuit():
         for texte in ("encre", "encre2", "encre3", "vert", "perte", "atp", "wta", "doubles"):
             for fond in ("fond", "plan"):
                 assert _contraste(j[texte], j[fond]) >= 4.5, (nom, texte, fond)
-        for surface in ("dur", "terre", "gazon"):
-            assert _contraste(j["sur-surface"], j[surface]) >= 4.5, (nom, surface)
         assert _contraste(j["sur-bouton"], j["bouton"]) >= 4.5
-        for circuit, plein in (("atp", "atp"), ("wta", "wta"), ("doubles", "doubles-plein")):
-            assert _contraste(j[f"sur-{circuit}"], j[plein]) >= 4.5, (nom, circuit)
         # Le fond est NEUTRE : du vert sur du vert, et plus rien ne ressort.
         for fond in ("fond", "plan", "creux", "trait"):
             canaux = [int(j[fond][k:k + 2], 16) for k in (1, 3, 5)]
@@ -281,6 +277,18 @@ def test_le_logo_n_apparait_qu_UNE_fois_par_page(site):
     assert site.js("document.querySelectorAll('[data-logo]').length") == 1
     dehors(site)
     assert site.js("document.querySelectorAll('[data-logo]').length") == 1
+
+
+def test_rien_n_est_epais():
+    """Graisse 500 au plus, trait de 2 px au plus : quand tout est gras, rien ne ressort."""
+    for f in [*(CLIENT / "src").rglob("*.svelte"), CLIENT / "src" / "style.css"]:
+        if f.name == "Marque.svelte":
+            continue  # le logo a ses propres traits, a sa propre echelle
+        css = re.sub(r"@font-face \{.*?\}", "", f.read_text(encoding="utf-8"), flags=re.S)
+        graisses = [int(g) for g in re.findall(r"(?:font-weight: |font: )(\d{3})\b", css)]
+        traits = [float(t) for t in re.findall(r"stroke-width[:=]\"? ?([\d.]+)", css)]
+        bords = [float(t) for t in re.findall(r"border(?:-(?:top|right|bottom|left|width))?: ([\d.]+)px", css)]
+        assert max(graisses, default=0) <= 500 and max(traits + bords, default=0) <= 2, f.name
 
 
 def test_le_vert_ne_sert_qu_a_l_argent_gagne():

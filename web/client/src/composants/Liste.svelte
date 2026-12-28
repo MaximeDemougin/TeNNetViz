@@ -20,12 +20,12 @@
 {:else}<p>{vide}</p>{/if}
 
 <style>
-  h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; font-size: 1.25rem; margin-bottom: 12px; } h2 span { font-size: 1rem; font-weight: 500; letter-spacing: 0; color: var(--encre2); }
-  li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 4.6rem; align-items: center; gap: 13px; min-height: 44px; }
-  i { width: 10px; height: 10px; border-radius: 50%; background: var(--plein); }
-  b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; font-size: 1.2rem; margin-bottom: 10px; } h2 span { font-size: 1rem; letter-spacing: 0; color: var(--encre2); }
+  li { display: grid; grid-template-columns: 6px minmax(0, 1fr) auto 4.4rem; align-items: center; gap: 12px; min-height: 42px; }
+  i { width: 6px; height: 6px; border-radius: 50%; background: var(--plein); }
+  b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .quand { color: var(--encre2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .valeur { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  button { border: 0; background: none; padding: 0; min-height: 44px; margin-left: 23px; color: var(--encre2); font-weight: 600; } button:hover { color: var(--encre); }
+  .valeur { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  button { border: 0; background: none; padding: 0; min-height: 44px; margin-left: 18px; color: var(--encre2); } button:hover { color: var(--encre); }
   p { color: var(--encre2); padding: 10px 0; }
 </style>

@@ -46,24 +46,24 @@
 {/snippet}
 
 <style>
-  .tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 18px; }
-  h2 { margin: 0; } dl { display: flex; gap: 28px; text-align: right; } dt { color: var(--encre2); font-size: 0.95rem; } dd { font-weight: 800; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
-  ol { display: grid; gap: 8px; }
-  .ligne { display: grid; grid-template-columns: 5.4rem 4.9rem minmax(0, 1fr) 3.6rem minmax(0, 1.05fr); align-items: center; column-gap: 14px; min-height: 62px; padding: 8px 18px; border-radius: 20px; background: var(--plan); text-decoration: none; transition: background 0.2s, transform 0.2s cubic-bezier(0.3, 1.5, 0.5, 1); }
-  .ligne:hover, .ligne:focus-visible { background: color-mix(in srgb, var(--teinte) 16%, var(--plan)); transform: translateX(4px); }
-  .heure { font-weight: 600; font-variant-numeric: tabular-nums; } .commence { color: var(--teinte); font-weight: 800; }
-  .qui b, .qui span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; } .qui b { font-weight: 700; font-size: 1.08rem; } .qui span { color: var(--encre2); }
-  .cote { font-size: 1.32rem; text-align: right; }
-  .barre { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; gap: 10px; }
+  .tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 12px; }
+  h2 { margin: 0; } dl { display: flex; gap: 28px; text-align: right; } dt { color: var(--encre2); font-size: 0.95rem; } dd { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  li + li { border-top: 1px solid color-mix(in srgb, var(--trait) 60%, transparent); } li.maintenant, li.maintenant + li, li.jour, li.jour + li { border-top: 0; }
+  .ligne { display: grid; grid-template-columns: 5.2rem 4.9rem minmax(0, 1fr) 3.4rem minmax(0, 1.05fr); align-items: center; column-gap: 14px; min-height: 58px; padding: 7px 14px; margin: 0 -14px; border-radius: 12px; text-decoration: none; transition: background 0.2s; }
+  .ligne:hover, .ligne:focus-visible { background: color-mix(in srgb, var(--teinte) 9%, var(--fond)); }
+  .heure { color: var(--encre2); font-variant-numeric: tabular-nums; } .commence { color: var(--teinte); }
+  .qui b, .qui span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; } .qui span { color: var(--encre2); font-size: 0.95rem; }
+  .cote { font-size: 1.15rem; text-align: right; }
+  .barre { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; gap: 12px; }
   .mise { text-align: right; color: var(--encre2); font-variant-numeric: tabular-nums; }
-  .piste { display: flex; align-items: center; height: 16px; padding-right: 4.2rem; }
+  .piste { display: flex; align-items: center; height: 4px; padding-right: 4.2rem; }
   i { display: block; height: 100%; flex: none; }
-  .risque { background: var(--plein); border-radius: 99px 0 0 99px; }
-  .piste .gain { background: color-mix(in srgb, var(--plein) 32%, transparent); border-radius: 0 99px 99px 0; transition: background 0.2s; }
+  .risque { background: var(--plein); border-radius: 2px 0 0 2px; }
+  .piste .gain { background: color-mix(in srgb, var(--plein) 34%, transparent); border-radius: 0 2px 2px 0; transition: background 0.2s; }
   .ligne:hover .piste .gain, .ligne:focus-visible .piste .gain { background: color-mix(in srgb, var(--plein) 60%, transparent); }
-  .possible { margin-left: 9px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .maintenant { display: flex; align-items: center; margin: 4px 0; font-weight: 800; font-variant-numeric: tabular-nums; } .maintenant span { background: var(--encre); color: var(--fond); padding: 3px 12px; border-radius: 99px; } .maintenant::after { content: ''; flex: 1; height: 3px; border-radius: 0 3px 3px 0; background: var(--encre); }
-  .jour { font-weight: 800; font-size: 1.1rem; padding: 12px 0 2px; }
-  .suite { margin-top: 14px; border: 0; background: var(--creux); border-radius: 99px; min-height: 46px; padding: 0 22px; font-weight: 700; } .suite:hover { background: var(--trait); }
-  @media (max-width: 720px) { .ligne { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 8px; padding: 13px 16px; } .heure { order: 2; text-align: right; } .quoi { order: 1; } .cote { order: 5; } .qui { order: 4; grid-column: 1 / 3; } .barre { order: 6; grid-column: 1 / -1; grid-template-columns: 2.7rem minmax(0, 1fr); } .heure { grid-column: 2 / -1; } .mise { text-align: left; } dl { gap: 18px; } }
+  .possible { margin-left: 10px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .maintenant { display: flex; align-items: center; gap: 12px; margin: 2px 0; font-weight: 500; font-variant-numeric: tabular-nums; } .maintenant::after { content: ''; flex: 1; height: 1px; background: var(--encre); }
+  .jour { color: var(--encre2); padding: 18px 0 4px; }
+  .suite { margin-top: 8px; border: 0; background: none; padding: 0; min-height: 44px; color: var(--encre2); } .suite:hover { color: var(--encre); }
+  @media (max-width: 720px) { .ligne { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 7px; padding: 13px 14px; } .heure { order: 2; text-align: right; } .quoi { order: 1; } .cote { order: 5; } .qui { order: 4; grid-column: 1 / 3; } .barre { order: 6; grid-column: 1 / -1; grid-template-columns: 2.7rem minmax(0, 1fr); } .heure { grid-column: 2 / -1; } .mise { text-align: left; } dl { gap: 18px; } }
 </style>

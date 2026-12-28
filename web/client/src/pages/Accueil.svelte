@@ -112,26 +112,25 @@
   main { max-width: 1560px; margin: 0 auto; padding: 0 36px 90px; display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 56px 56px; }
   header, .saison, .occasions { grid-column: 1 / -1; }
   header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 30px; margin: 26px 0 -36px; }
-  h1 { font: 800 1.7rem/1.1 var(--texte); letter-spacing: -0.02em; }
+  h1 { font: 400 1.5rem/1.15 var(--texte); letter-spacing: -0.01em; }
   .droite { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
-  .alerte { display: flex; align-items: center; gap: 10px; font-weight: 600; background: var(--plan); border-radius: 99px; padding: 7px 18px 7px 8px; }
-  .alerte i { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--encre); color: var(--fond); font-style: normal; font-weight: 800; } .alerte.agir i { background: var(--perte); }
-  .saison { background: var(--plan); border-radius: 32px; padding: 24px 30px 22px; }
+  .alerte { display: flex; align-items: center; gap: 9px; }
+  .alerte i { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; border: 1px solid; font: 500 12px/1 var(--texte); } .alerte.agir i { color: var(--perte); }
+  .saison { background: var(--plan); border-radius: 22px; padding: 22px 28px 20px; }
   .tete { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
-  .titre { font-weight: 700; font-size: 1.2rem; }
+  .titre { font-size: 1.1rem; }
   .corps { display: grid; grid-template-columns: auto minmax(0, 46rem); justify-content: space-between; align-items: end; gap: 24px 48px; margin: 6px 0 18px; }
-  .geant { font-size: clamp(4.4rem, 8.6vw, 8.6rem); font-weight: 800; letter-spacing: -0.045em; margin-left: -5px; font-variant-numeric: normal; }
-  dl { display: flex; gap: 34px; margin-top: 12px; } dt { color: var(--encre2); } dd { font-weight: 700; font-size: 1.22rem; font-variant-numeric: tabular-nums; min-width: 4.8rem; }
+  .geant { font-size: clamp(4.4rem, 8.6vw, 8.6rem); font-weight: 250; letter-spacing: -0.035em; margin-left: -4px; font-variant-numeric: normal; }
+  dl { display: flex; gap: 34px; margin-top: 12px; } dt { color: var(--encre2); } dd { font-size: 1.2rem; font-variant-numeric: tabular-nums; min-width: 4.8rem; }
   .graphique { height: clamp(340px, 44vh, 440px); }
-  h2 { margin-bottom: 18px; }
+  h2 { margin-bottom: 14px; }
   .vide { color: var(--encre2); padding: 18px 0 30px; }
   @media (max-width: 1180px) { main { grid-template-columns: minmax(0, 1fr); } .corps { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 720px) { main { padding: 0 14px 60px; gap: 42px; } header { margin: 20px 0 -28px; } .saison { border-radius: 26px; padding: 18px 16px; margin-inline: -4px; }
+  @media (max-width: 720px) { main { padding: 0 14px 60px; gap: 42px; } header { margin: 20px 0 -28px; } .saison { border-radius: 20px; padding: 18px 16px; margin-inline: -4px; }
     .tete { flex-direction: column; align-items: flex-start; gap: 12px; } .geant { font-size: clamp(3.8rem, 19vw, 6rem); } dl { gap: 16px; justify-content: space-between; } dd { min-width: 0; font-size: 1.1rem; } .graphique { height: 350px; } }
   /* Epure : plus rien d'encadre. L'espace separe, un point dit le circuit. */
   .epure { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1320px; gap: 64px 64px; }
-  .epure header { margin: 34px 0 -30px; } .epure h1 { font-size: 1.15rem; font-weight: 600; color: var(--encre2); letter-spacing: 0; }
-  .epure .alerte { background: none; padding: 0; }
+  .epure header { margin: 34px 0 -30px; } .epure h1 { font-size: 1.1rem; color: var(--encre2); letter-spacing: 0; }
   .epure .saison { --plan: var(--fond); padding: 0; border-radius: 0; margin: 0; }
   .epure .corps { grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0 0 6px; }
   .epure .graphique { height: clamp(260px, 38vh, 380px); }

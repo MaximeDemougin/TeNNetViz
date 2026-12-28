@@ -26,18 +26,16 @@
 </ul>
 
 <style>
-  ul { display: grid; gap: 8px; }
-  li { display: grid; grid-template-columns: 4.9rem minmax(0, 14rem) minmax(0, 1fr) 6rem; align-items: center; gap: 22px; padding: 12px 20px; border-radius: 20px; background: var(--plan); }
-  .legende { background: none; padding-block: 0 4px; color: var(--encre2); }
-  .cles i { position: static; display: inline-block; vertical-align: -3px; margin: 0 8px 0 0; } .cles .plein { margin-left: 18px; }
-  .qui b, .qui > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; } .qui b { font-weight: 700; font-size: 1.08rem; } .qui > span { color: var(--encre2); }
-  .jauge { position: relative; height: 24px; background: linear-gradient(var(--creux), var(--creux)) center / 100% 8px no-repeat; border-radius: 99px; }
-  .ecart { position: absolute; top: 5px; height: 14px; background: var(--plein); transform-origin: left; animation: pousser 0.7s cubic-bezier(0.3, 1, 0.4, 1) backwards; animation-delay: calc(var(--n) * 60ms + 200ms); }
+  li { display: grid; grid-template-columns: 4.9rem minmax(0, 14rem) minmax(0, 1fr) 5rem; align-items: center; gap: 22px; padding: 12px 0; } li + li:not(:nth-child(2)) { border-top: 1px solid color-mix(in srgb, var(--trait) 60%, transparent); }
+  .legende { padding-block: 0 4px; color: var(--encre2); }
+  .cles i { position: static; display: inline-block; vertical-align: -1px; margin: 0 7px 0 0; } .cles .plein { margin-left: 18px; }
+  .qui b, .qui > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; } .qui > span { color: var(--encre2); font-size: 0.95rem; }
+  .jauge { position: relative; height: 24px; background: linear-gradient(var(--trait), var(--trait)) center / 100% 1px no-repeat; }
+  .ecart { position: absolute; top: 11px; height: 2px; background: var(--plein); transform-origin: left; animation: pousser 0.7s cubic-bezier(0.3, 1, 0.4, 1) backwards; animation-delay: calc(var(--n) * 60ms + 200ms); }
   @keyframes pousser { from { transform: scaleX(0); } }
-  .point { position: absolute; top: 2px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; border: 4px solid var(--teinte, var(--encre)); background: var(--plan); } .plein { background: var(--teinte, var(--encre)); }
+  .point { position: absolute; top: 7px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; border: 1.5px solid var(--teinte, var(--encre)); background: var(--fond); } .plein { background: var(--teinte, var(--encre)); }
   .legende .point { border-color: var(--encre2); } .legende .plein { background: var(--encre2); }
-  .val { position: absolute; top: 0; line-height: 24px; font-variant-numeric: tabular-nums; color: var(--encre2); font-weight: 600; background: var(--plan); padding: 0 7px; } .val.a { margin-right: 11px; } .val.b { margin-left: 11px; color: var(--encre); font-weight: 700; }
-  li > .chiffre { font-size: 1.42rem; text-align: right; }
-  @media (max-width: 720px) { li { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; padding: 13px 16px; } .jauge { grid-column: 1 / -1; order: 3; } .legende .cles { grid-column: 1 / -1; } .legende > span:empty { display: none; } .legende .cles { font-size: 0.92rem; white-space: nowrap; } .cles .plein { margin-left: 12px; }
-    .qui > span { white-space: normal; } .jauge .point { width: 14px; height: 14px; top: 5px; margin-left: -7px; border-width: 3px; } .ecart { top: 7px; height: 10px; } .val.a { margin-right: 7px; } .val.b { margin-left: 7px; } }
+  .val { position: absolute; top: 0; line-height: 24px; font-variant-numeric: tabular-nums; color: var(--encre2); background: var(--fond); padding: 0 7px; } .val.a { margin-right: 6px; } .val.b { margin-left: 6px; color: var(--encre); }
+  li > .chiffre { font-size: 1.25rem; text-align: right; }
+  @media (max-width: 720px) { li { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 14px; padding: 13px 0; } .jauge { grid-column: 1 / -1; order: 3; } .legende .cles { grid-column: 1 / -1; white-space: nowrap; font-size: 0.95rem; } .legende > span:empty { display: none; } .cles .plein { margin-left: 12px; } .qui > span { white-space: normal; } }
 </style>
