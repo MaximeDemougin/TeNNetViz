@@ -36,6 +36,6 @@
 </div>
 
 <style>
-  .vide2 { padding: 24px; color: var(--e2); } .gr { padding: 0 16px 0 8px; } .note { color: var(--e2); padding: 10px var(--bord) 22px; } .nom { display: grid; } .nom b { font-size: 17px; color: var(--c, var(--encre)); } .dit { display: inline-block; border-radius: 9px; padding: 4px 12px; color: var(--e3); } .ok { background: rgb(46 189 150 / 0.14); color: var(--vert); } .non { background: rgb(251 191 36 / 0.14); color: var(--ambre); } .lg { display: flex; align-items: center; gap: 8px; color: var(--e2); } .lg i { width: 12px; height: 12px; border-radius: 4px; background: var(--vert); } .lg s { width: 18px; border-top: 2.5px dashed var(--bleu); margin-left: 10px; }
+  .vide2 { padding: 24px; color: var(--e2); } .gr { padding: 0 16px 0 8px; } .note { color: var(--e2); padding: 10px var(--bord) 22px; } .nom { display: grid; } .nom b { font-size: 17px; color: var(--c, var(--encre)); } .dit { display: inline-block; border-radius: 9px; padding: 4px 12px; color: var(--e3); } .ok { background: color-mix(in srgb, var(--vert) 15%, transparent); color: var(--vert); } .non { background: color-mix(in srgb, var(--ambre) 15%, transparent); color: var(--ambre); } .lg { display: flex; align-items: center; gap: 8px; color: var(--e2); } .lg i { width: 12px; height: 12px; border-radius: 5px; background: var(--vert); } .lg s { width: 18px; border-top: 2.5px dashed var(--bleu); margin-left: 10px; }
   @media (max-width: 1100px) { .duo2 { grid-template-columns: minmax(0, 1fr); } }
 </style>

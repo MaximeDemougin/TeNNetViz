@@ -19,8 +19,8 @@
 </dialog>
 
 <style>
-  dialog { position: fixed; inset: 14px 14px 14px auto; width: min(500px, calc(100vw - 28px)); height: auto; max-height: none; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 20px; background: var(--carte); color: inherit; overflow-y: auto; overscroll-behavior: contain; outline: 0; animation: glisser 0.55s var(--souple); box-shadow: 0 30px 90px rgb(0 0 0 / 0.55); scrollbar-width: thin; }
-  dialog::backdrop { background: rgb(6 7 9 / 0.6); backdrop-filter: blur(3px); animation: voiler 0.35s ease; } @keyframes glisser { from { transform: translateX(70px); opacity: 0; } } @keyframes voiler { from { opacity: 0; } }
+  dialog { position: fixed; inset: 14px 14px 14px auto; width: min(500px, calc(100vw - 28px)); height: auto; max-height: none; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 20px; background: var(--carte); color: inherit; overflow-y: auto; overscroll-behavior: contain; outline: 0; animation: glisser 0.55s var(--souple); box-shadow: var(--ombre2); scrollbar-width: thin; }
+  dialog::backdrop { background: color-mix(in srgb, var(--fond) 66%, transparent); backdrop-filter: blur(3px); animation: voiler 0.35s ease; } @keyframes glisser { from { transform: translateX(70px); opacity: 0; } } @keyframes voiler { from { opacity: 0; } }
   .part { transform: translateX(70px); opacity: 0; transition: transform 0.23s ease-in, opacity 0.23s ease-in; } .part::backdrop { opacity: 0; transition: opacity 0.23s; }
   .dedans { position: relative; padding: 34px 34px 40px; } .serre { padding: 14px 6px 10px !important; } .serre :global(.corps > :first-child) { padding-right: 62px; } .serre .x { position: sticky; top: 14px; float: right; margin: 2px 14px -46px 0; } .poignee { display: none; } .x { position: absolute; top: 22px; right: 22px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--e2); background: var(--leve2); transition: color 0.2s, background 0.2s; z-index: 1; } .x:hover { color: var(--encre); background: var(--leve3); }
   @media (max-width: 700px) {

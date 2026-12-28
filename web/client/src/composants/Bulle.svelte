@@ -11,6 +11,6 @@
   {#if d.lignes?.length}<dl>{#each d.lignes as [n, v, t], i (i)}<dt>{n}</dt><dd class={t}>{v}</dd>{/each}</dl>{/if}</div></div>{/if}
 
 <style>
-  .infobulle { position: fixed; inset: 0 auto auto 0; z-index: 90; pointer-events: none; max-width: 320px; } .infobulle > div { background: #f3f4f6; color: #15171c; border-radius: 14px; padding: 11px 15px 12px; box-shadow: 0 14px 40px rgb(0 0 0 / 0.5); font-size: 15px; } .t { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; } .t i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); } .s { color: #5b616e; }
-  dl { display: grid; grid-template-columns: auto auto; gap: 3px 22px; margin-top: 7px; font-variant-numeric: tabular-nums; } dt { color: #5b616e; } dd { text-align: right; font-weight: 700; white-space: nowrap; } .v { color: #0b7d5f; } .r { color: #c4302f; }
+  .infobulle { position: fixed; inset: 0 auto auto 0; z-index: 90; pointer-events: none; max-width: 320px; } .infobulle > div { background: var(--b-fond); color: var(--b-encre); border-radius: 14px; padding: 11px 15px 12px; box-shadow: var(--ombre2); font-size: 15px; } .t { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; } .t i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); } .s { color: var(--b-e2); }
+  dl { display: grid; grid-template-columns: auto auto; gap: 3px 22px; margin-top: 7px; font-variant-numeric: tabular-nums; } dt { color: var(--b-e2); } dd { text-align: right; font-weight: 700; white-space: nowrap; } .v { color: var(--b-vert); } .r { color: var(--b-rouge); }
 </style>

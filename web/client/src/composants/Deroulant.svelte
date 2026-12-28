@@ -21,7 +21,7 @@
 
 <style>
   .d { position: relative; display: inline-block; } .mot { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; } .fl { display: grid; color: var(--e2); transition: rotate 0.3s var(--souple); } :global(.on) > .fl { color: inherit; } .la { rotate: 180deg; }
-  ul { position: absolute; z-index: 32; left: 0; top: calc(100% + 6px); min-width: 200px; max-height: 60vh; overflow: auto; padding: 6px; border-radius: 14px; background: var(--leve); box-shadow: 0 16px 44px rgb(0 0 0 / 0.55); font-size: 15.500px; font-weight: 600; letter-spacing: 0; }
-  li button { width: 100%; min-height: 40px; padding: 0 12px; border-radius: 9px; color: var(--e2); white-space: nowrap; } li button:hover, li button:focus-visible { background: var(--leve3); color: var(--encre); outline: 0; } [aria-selected='true'] button { color: var(--vert); }
+  ul { position: absolute; z-index: 32; left: 0; top: calc(100% + 6px); min-width: 200px; max-height: 60vh; overflow: auto; padding: 6px; border-radius: 14px; background: var(--leve); box-shadow: var(--ombre2); font-size: 15px; font-weight: 600; letter-spacing: 0; }
+  li button { width: 100%; min-height: 40px; padding: 0 12px; border-radius: 9px; color: var(--e2); white-space: nowrap; } li button:hover, li button:focus-visible { background: var(--leve3); color: var(--encre); outline: 0; } [aria-selected='true'] button { color: var(--encre); background: var(--leve2); }
   @media (max-width: 900px) { li button { min-height: 46px; } }
 </style>

@@ -5,6 +5,7 @@
   import Deroulant from './Deroulant.svelte';
   import Forme from './Forme.svelte';
   import Note from './Note.svelte';
+  import Part from './Part.svelte';
   import Onglets from './Onglets.svelte';
   import Table from './Table.svelte';
   import { MATCHS_MIN, regrouper } from '../lib/calculs.js';
@@ -13,11 +14,12 @@
   const VUS = [['Compétition', 'Compétition'], ['Surface', 'Surface'], ['Cote', 'Cote'], ['Mois', 'Mois'], ['Joueur', 'Joueur']], AUTRES = [['Marge', 'Marge'], ['Nom du tournoi', 'Tournoi'], ['Catégorie', 'Catégorie'], ['Tour', 'Tour'], ['Semaine', 'Semaine'], ['Jour de la semaine', 'Jour']];
   let dim = $state('Compétition'), tri = $state.raw(null);
   const G = $derived(regrouper(filtrer(etat.paris, etat.f, dim), dim)), autre = $derived(AUTRES.find(([k]) => k === dim)), choix = $derived(etat.f.filtres[dim]);
-  const colonnes = [{ cle: 'nom', nom: '', dessin: true, gauche: true }, { cle: 'forme', nom: 'Derniers paris', dessin: true, gauche: true, large: true }, { cle: 'taux', nom: 'Gagnés', val: (g) => g.taux, ecrire: (g) => pourcent(g.taux, 0, false), plus: true }, { cle: 'cote', nom: 'Cote moyenne', val: (g) => g.cote, ecrire: (g) => cote(g.cote), plus: true }, { cle: 'mise', nom: 'Mises', val: (g) => g.mise, ecrire: (g) => argent(g.mise, false, 0), plus: true }, { cle: 'attendu', nom: 'Attendu', val: (g) => g.attendu, ecrire: (g) => argent(g.attendu), plus: true }, { cle: 'gain', nom: 'Gains', val: (g) => g.gain, ecrire: (g) => argent(g.gain), ton: (g) => ton(g.gain), fort: true }, { cle: 'roi', nom: 'ROI', val: (g) => g.roi, dessin: true }];
+  const colonnes = [{ cle: 'nom', nom: '', dessin: true, gauche: true }, { cle: 'forme', nom: 'Derniers paris', dessin: true, gauche: true, large: true }, { cle: 'taux', nom: 'Gagnés', val: (g) => g.taux, ecrire: (g) => pourcent(g.taux, 0, false), plus: true }, { cle: 'cote', nom: 'Cote moyenne', val: (g) => g.cote, ecrire: (g) => cote(g.cote), plus: true }, { cle: 'mise', nom: 'Mises', val: (g) => g.mise, ecrire: (g) => argent(g.mise, false, 0), plus: true }, { cle: 'attendu', nom: 'Attendu', val: (g) => g.attendu, ecrire: (g) => argent(g.attendu), plus: true }, { cle: 'gain', nom: 'Gains', val: (g) => g.gain, dessin: true }, { cle: 'roi', nom: 'ROI', val: (g) => g.roi, dessin: true }];
+  const plus = $derived(G.reduce((m, g) => Math.max(m, Math.abs(g.gain)), 0));
   function ouvrir(k) { dim = k; tri = null; }
 </script>
 
-{#snippet dessin(k, g)}{#if k === 'nom'}<span class={['nom', { off: choix && !choix.includes(g.nom), on: choix?.includes(g.nom) }]}><b><Emo de={g.nom} />{g.nom}</b><small>{pluriel(g.paris, 'pari')}</small></span>{:else if k === 'forme'}<Forme paris={g.liste} />{:else}<Note v={g.roi} peu={g.paris < MATCHS_MIN} />{/if}{/snippet}
+{#snippet dessin(k, g)}{#if k === 'nom'}<span class={['nom', { off: choix && !choix.includes(g.nom), on: choix?.includes(g.nom) }]}><b><Emo de={g.nom} />{g.nom}</b><small>{pluriel(g.paris, 'pari')}</small></span>{:else if k === 'gain'}<Part v={g.gain} max={plus} />{:else if k === 'forme'}<Forme paris={g.liste} />{:else}<Note v={g.roi} peu={g.paris < MATCHS_MIN} />{/if}{/snippet}
 
 <div class="ct">
   <div class="tete"><Onglets nom="Découper par" options={VUS} valeur={dim} changer={ouvrir} /><Deroulant nom="Autres découpages" classe={autre ? 'pp on2' : 'pp'} fleche={14} valeur={dim} options={AUTRES} changer={ouvrir}>{autre?.[1] ?? 'Autres'}</Deroulant></div>

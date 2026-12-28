@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pytest
@@ -122,7 +123,8 @@ def propre(t):
 
 
 def ecrit(v, d=0, signe=True):
-    n = f"{abs(v):,.{d}f}".replace(",", " ").replace(".", ",")
+    # Une moitie pile s'arrondit vers le haut, comme dans le navigateur ; Python irait au pair.
+    n = f"{Decimal(abs(v)).quantize(Decimal(1).scaleb(-d), ROUND_HALF_UP):,.{d}f}".replace(",", " ").replace(".", ",")
     return ("−" if v < 0 else "+" if signe and float(n.replace(" ", "").replace(",", ".")) else "") + n + " €"
 
 
@@ -1070,11 +1072,33 @@ def _luminance(h):
     return .2126 * r + .7152 * v + .0722 * b
 
 
-def test_chaque_couleur_de_texte_se_lit_sur_chaque_fond():
-    css = (CLIENT / "src" / "style.css").read_text(encoding="utf-8")
-    j = dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6})", css))
-    # Les fonds reels : la page, le menu, une carte, un bouton.
-    for fond in (j["fond"], j["menu"], j["carte"], j["leve"]):
-        for texte in ("encre", "e2", "e3", "vert", "rouge", "ambre", "bleu", "atp", "wta", "dbl"):
-            a, b = sorted((_luminance(j[texte]), _luminance(fond)), reverse=True)
-            assert (a + .05) / (b + .05) >= 4.5, (texte, fond, round((a + .05) / (b + .05), 2))
+#: Chaque texte visible : sa couleur, et ou il est.
+NOEUDS = """(() => { const L = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) { const t = w.currentNode, e = t.parentElement; if (!t.data.trim() || e.closest('.cache, .bande, script, style')) continue;
+        const s = getComputedStyle(e); if (s.visibility === 'hidden') continue; const g = document.createRange(); g.selectNodeContents(t); const b = g.getBoundingClientRect();
+        if (b.width < 2 || b.top < 0 || b.left < 0 || b.bottom > innerHeight || b.right > innerWidth) continue; let o = 1; for (let q = e; q; q = q.parentElement) o *= +getComputedStyle(q).opacity; if (o < .05) continue;
+        const c = e.namespaceURI.includes('svg') ? s.fill : s.color, m = c.match(/[\\d.]+/g).map(Number); L.push([t.data.trim().slice(0, 24), c.startsWith('color(') ? m.slice(0, 3).map(v => v * 255) : m.slice(0, 3), (m[3] ?? 1) * o, b.x, b.y + b.height * .2, b.width, b.height * .6]); }
+    return L; })()"""
+LIRE = """(async () => { const L = %s, i = new Image(); i.src = 'data:image/png;base64,%s'; await i.decode(); const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0);
+    const lum = c => { const f = c.map(v => (v /= 255, v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+    return L.map(([t, c, a, X, Y, W, H]) => { const d = x.getImageData(X | 0, Y | 0, Math.max(1, W | 0), Math.max(1, H | 0)).data, R = [];
+        for (let n = 0; n < d.length; n += 28) { const f = [d[n], d[n + 1], d[n + 2]], p = lum(c.map((v, i) => v * a + f[i] * (1 - a))), q = lum(f); R.push((Math.max(p, q) + .05) / (Math.min(p, q) + .05)); }
+        return [t, R.sort((m, n) => m - n)[Math.floor(R.length * .1)]]; }).filter(([, r]) => r < 4.45).map(([t, r]) => t + ' ' + r.toFixed(2)); })()"""
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_le_contraste_REEL_sous_chaque_texte(site, page):
+    """Pas la couleur prevue : les pixels, degrades et teintes compris. La page est
+    photographiee sans ses textes, et on lit ce qu'il y a derriere chacun."""
+    dedans(site, page)
+    _souris(site, "mouseMoved", 2, 2)
+    time.sleep(1.2)
+    L = site.js(NOEUDS)
+    assert len(L) > 30
+    site.js("(() => { const s = document.createElement('style'); s.id = 'nu'; s.textContent = '* { color: transparent !important; transition: none !important; animation: none !important; } text { fill: transparent !important; stroke: transparent !important; } .emo { opacity: 0 !important; }'; document.head.append(s); })()")
+    time.sleep(0.15)
+    png = site.cdp("Page.captureScreenshot")["data"]
+    site.js("document.querySelector('#nu').remove()")
+    assert site.js(LIRE % (json.dumps(L), png)) == [], page
+
+

@@ -24,6 +24,6 @@
 <Poses sur={etat} />
 
 <style>
-  .haut { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 44px; transition: opacity 0.25s; } .charge { opacity: 0.55; } h1 { display: flex; align-items: center; gap: 12px; margin-right: auto; } h1 :global(.saison) { display: flex; align-items: center; gap: 9px; min-height: 40px; font: inherit; letter-spacing: inherit; } h1 :global(.petite) { font-size: 18px; font-weight: 400; color: var(--e2); } .filtres { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  .haut { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 44px; transition: opacity 0.25s; } .charge { opacity: 0.55; } h1 { display: flex; align-items: center; gap: 12px; margin-right: auto; } h1 :global(.saison) { display: flex; align-items: center; gap: 9px; min-height: 40px; font: inherit; letter-spacing: inherit; } h1 :global(.petite) { font-size: 17px; font-weight: 400; color: var(--e2); } .filtres { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
   @media (max-width: 900px) { h1 { width: 100%; } h1 :global(.saison) { min-height: 44px; } .filtres { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; width: calc(100% + 32px); } .filtres :global(> *) { flex: none; } .filtres :global(.p) { height: 44px; } }
 </style>

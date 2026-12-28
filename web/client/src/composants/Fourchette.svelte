@@ -12,6 +12,6 @@
 
 <style>
   .j { display: inline-block; position: relative; width: 120px; height: 16px; vertical-align: middle; } i { position: absolute; }
-  .z { left: 50%; top: 0; bottom: 0; width: 1px; background: var(--trait); } .f { top: 7px; height: 2px; border-radius: 2px; background: var(--e3); } .p { top: 4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--e2); } .a { top: 2px; bottom: 2px; width: 2px; margin-left: -1px; background: var(--bleu); }
+  .z { left: 50%; top: 0; bottom: 0; width: 1px; background: var(--trait); } .f { top: 7px; height: 2px; border-radius: 5px; background: var(--e3); } .p { top: 4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--e2); } .a { top: 2px; bottom: 2px; width: 2px; margin-left: -1px; background: var(--bleu); }
   .gagnant .f, .gagnant .p { background: var(--vert); } .perdant .f, .perdant .p { background: var(--rouge); } .peu { color: var(--e3); font-size: 15px; }
 </style>

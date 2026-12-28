@@ -68,8 +68,10 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
 - `web/client/` : Svelte. Les paris d'une saison arrivent en une fois ; les filtres,
   les regroupements et les fourchettes se calculent dans le navigateur
   (`src/lib/calculs.js`). `tests/test_calculs.py` compare chaque chiffre à `calculs.py`.
-- Couleurs, dans `src/style.css` : vert gagné, rouge perdu, ambre mise, bleu attendu ;
-  bleu, rose, violet pour ATP, WTA, doubles.
+- Couleurs : toutes dans `src/style.css`, une par sens. Vert, ce que ça rapporte ; rouge, ce que
+  ça coûte ; jaune, la mise ; bleu, l'attendu (le modèle, la marge, ce qui n'est pas joué) ;
+  la balle, ce qui se joue. Cyan, rose et violet pour ATP, WTA et doubles.
+  `web/tests/test_couleurs.py` mesure leurs écarts et leurs contrastes.
 - Au repos, l'essentiel ; le reste vient au survol (`src/lib/bulle.svelte.js`) et, au doigt,
   en touchant. Une colonne `plus: true` d'un `Table` ne se voit pas : la bulle la dit, et le
   « + » de l'en-tête l'ouvre. Rien sous 15 px, et un nombre de textes plafonné par page :

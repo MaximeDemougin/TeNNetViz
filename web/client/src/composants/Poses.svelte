@@ -13,5 +13,5 @@
 {#if L.length}<div class="poses" role="group" aria-label="Filtres posés">{#each L as p (p.t)}<button type="button" class="p" aria-label="Retirer {p.nom}" onclick={p.oter}>{p.t}<Icone nom="fermer" taille={11} trait={2.4} /></button>{/each}{#if plus}<button type="button" class="doux" onclick={() => sur.effacer()}>Tout effacer</button>{/if}</div>{/if}
 
 <style>
-  .poses { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -8px; } .p { height: 36px; background: rgb(46 189 150 / 0.14); color: #7fe0c4; } .p:hover { background: rgb(46 189 150 / 0.24); } .doux { min-height: 36px; padding: 0 10px; } @media (max-width: 900px) { .poses { margin-top: 0; } .p, .doux { height: 44px; } }
+  .poses { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -8px; } .p { height: 36px; background: var(--leve2); color: var(--encre); } .p:hover { background: var(--leve3); } .doux { min-height: 36px; padding: 0 10px; } @media (max-width: 900px) { .poses { margin-top: 0; } .p, .doux { height: 44px; } }
 </style>

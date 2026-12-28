@@ -14,4 +14,3 @@ export function enDirect(direct, p) {
   const l = m.joueurs.filter((j) => j.cash_out !== null && j.cash_out !== undefined);
   return { set: Math.max(1, m.joueurs[0].jeux.length), joueurs: [...m.joueurs].sort((a, b) => (b.nom === p.joueur) - (a.nom === p.joueur)), sortie: l.length ? l.reduce((a, j) => a + j.cash_out, 0) : null };
 }
-export const TERRAIN = { Dur: '#4a78e8', 'Terre battue': '#e0813c', Gazon: '#4fae5b' };

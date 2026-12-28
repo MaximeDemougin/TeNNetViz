@@ -11,6 +11,6 @@
 {/if}
 
 <style>
-  .avis { display: grid; gap: 11px; } p { display: flex; justify-content: space-between; gap: 10px; color: var(--e2); flex-wrap: wrap; } b { color: var(--encre); } .barre { position: relative; height: 10px; border-radius: 9px; background: var(--leve2); } i { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: var(--e3); transform-origin: 0 0; animation: pousser 0.8s var(--souple) 0.1s backwards; transition: width 0.6s var(--souple); } .bon { background: var(--vert); } @keyframes pousser { from { transform: scaleX(0); } }
-  em { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; border-radius: 3px; background: var(--encre); box-shadow: 0 0 0 3px var(--fond-ici, var(--leve)); transition: left 0.6s var(--souple); }
+  .avis { display: grid; gap: 11px; } p { display: flex; justify-content: space-between; gap: 10px; color: var(--e2); flex-wrap: wrap; } b { color: var(--encre); } .barre { position: relative; height: 10px; border-radius: 9px; background: var(--leve2); } i { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: var(--e3); transform-origin: 0 0; animation: pousser 0.8s var(--souple) 0.1s backwards; transition: width 0.6s var(--souple); } .bon { background: var(--bleu); } @keyframes pousser { from { transform: scaleX(0); } }
+  em { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; border-radius: 5px; background: var(--encre); box-shadow: 0 0 0 3px var(--fond-ici, var(--leve)); transition: left 0.6s var(--souple); }
 </style>
