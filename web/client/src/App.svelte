@@ -1,7 +1,7 @@
 <script>
   import { onMount, tick } from 'svelte';
   import Fiche from './composants/Fiche.svelte';
-  import Portes from './composants/Portes.svelte';
+  import Menu from './composants/Menu.svelte';
   import { session } from './lib/api.js';
   import { etat } from './lib/etat.svelte.js';
   import { calme } from './lib/mouvement.js';
@@ -9,36 +9,36 @@
   import AVenir from './pages/AVenir.svelte';
   import Calendrier from './pages/Calendrier.svelte';
   import Connexion from './pages/Connexion.svelte';
+  import Dashboard from './pages/Dashboard.svelte';
   import Direct from './pages/Direct.svelte';
   import EnJeu from './pages/EnJeu.svelte';
   import Joueurs from './pages/Joueurs.svelte';
   import Modele from './pages/Modele.svelte';
   import Paris from './pages/Paris.svelte';
-  import Plus from './pages/Plus.svelte';
   import Risque from './pages/Risque.svelte';
-  import Saison from './pages/Saison.svelte';
   import Sante from './pages/Sante.svelte';
 
-  const PAGES = { saison: Saison, 'en-jeu': EnJeu, 'a-venir': AVenir, direct: Direct, plus: Plus, paris: Paris, calendrier: Calendrier, joueurs: Joueurs, modele: Modele, risque: Risque, sante: Sante };
+  const PAGES = { dashboard: Dashboard, 'en-jeu': EnJeu, 'a-venir': AVenir, direct: Direct, paris: Paris, calendrier: Calendrier, joueurs: Joueurs, modele: Modele, risque: Risque, sante: Sante };
   const Page = $derived(PAGES[etat.page]), CADENCE = 60_000;
-  /** Le chemin parcouru voyage avec l'historique : « retour » remonte d'un cran. */
+  /** Les filtres voyagent avec l'historique : « retour » defait le dernier. */
   const noter = () => { try { history.replaceState($state.snapshot(etat.f), ''); } catch { /* cadre sans historique */ } };
   let visee = etat.page;
   function aller(e) {
-    if (e?.state?.chemin) etat.f = e.state; else noter();
-    const c = location.hash.slice(1), p = CLES.includes(c) ? c : 'saison';
+    if (e?.state?.filtres) etat.f = e.state; else noter();
+    const c = location.hash.slice(1), p = CLES.includes(c) ? c : 'dashboard';
     if (p === visee) return;
     visee = p;
     const passer = async () => { etat.page = p; etat.fiche = null; await tick(); scrollTo(0, 0); };
-    if (document.startViewTransition && !calme && !document.hidden && etat.acces === 'dedans') document.startViewTransition(passer).finished.catch(() => {}); else passer();
+    if (document.startViewTransition && !calme && !document.hidden && etat.acces === 'dedans') { const t = document.startViewTransition(passer); for (const p of [t.ready, t.finished]) p.catch(() => {}); } else passer();
   }
   onMount(() => {
     aller(); addEventListener('popstate', aller); addEventListener('hashchange', aller);
     session().then((s) => (s.connecte ? etat.entrer(s) : ((etat.demo = s.demo), (etat.acces = 'dehors')))).catch((x) => { etat.panne = x.message; etat.acces = 'panne'; });
     // Rien ne se recharge dans un onglet qu'on ne regarde pas.
-    const rythme = setInterval(() => etat.acces === 'dedans' && !document.hidden && etat.battre(), CADENCE), horloge = setInterval(() => etat.tic(), 20_000);
+    const rythme = setInterval(() => { if (etat.acces === 'dedans' && !document.hidden) { etat.battre(); etat.suivreDirect(); } }, CADENCE), horloge = setInterval(() => etat.tic(), 20_000);
     return () => { clearInterval(rythme); clearInterval(horloge); removeEventListener('popstate', aller); removeEventListener('hashchange', aller); };
   });
+  $effect(() => { if (etat.acces === 'dedans') etat.suivreDirect(); });
   $effect(() => { document.title = etat.acces === 'dedans' ? `${NOMS[etat.page]}, TeNNet` : 'TeNNet'; });
   const reessayer = () => (etat.acces === 'panne' ? location.reload() : etat.charger());
 </script>
@@ -46,15 +46,15 @@
 {#if etat.acces === 'dehors'}
   <Connexion />
 {:else if etat.acces !== 'attente'}
-  {#if etat.acces === 'dedans'}<Portes />{/if}
-  <main>
+  {#if etat.acces === 'dedans'}<Menu />{/if}
+  <main class={{ large: etat.page === 'dashboard', seule: etat.acces === 'panne' }}><div>
     {#if etat.panne}<p class="panne" role="alert">{etat.panne}<button type="button" class="bt" onclick={reessayer}>Réessayer</button></p>{/if}
     {#if etat.acces === 'dedans'}<Page />{#if etat.demo}<p class="demo">Joueurs, cotes et montants inventés</p>{/if}{/if}
-  </main>
+  </div></main>
   {#if etat.fiche}<Fiche sujet={etat.fiche} />{/if}
 {/if}
 
 <style>
-  main { max-width: 920px; margin: 0 auto; padding: 22px 36px 80px; } .panne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 14px 14px 22px; margin-bottom: 30px; background: rgb(244 125 118 / 0.13); border-radius: 20px; } .demo { color: var(--e3); text-align: center; margin-top: 64px; font-size: 15px; }
-  @media (max-width: 900px) { main { padding: 26px 22px calc(110px + env(safe-area-inset-bottom)); } .demo { margin-top: 44px; } }
+  main { margin-left: 222px; padding: 18px 22px; } main > div { max-width: 920px; margin: 0 auto; } .large > div { max-width: 1760px; } .seule { margin: 0; } .panne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 12px 12px 18px; margin-bottom: 14px; background: rgb(240 96 95 / 0.15); border-radius: 14px; font-weight: 600; } .demo { color: var(--e3); text-align: center; margin-top: 26px; font-size: 14px; }
+  @media (max-width: 900px) { main { margin: 0; padding: 12px 14px calc(92px + env(safe-area-inset-bottom)); } }
 </style>

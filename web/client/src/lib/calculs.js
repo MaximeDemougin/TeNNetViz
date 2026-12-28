@@ -23,7 +23,7 @@ export function lire({ colonnes, lignes }, unites = false) {
     const lundi = jour - ((x.getUTCDay() + 6) % 7), an = x.getUTCFullYear(), mois = x.getUTCMonth(), base = unites ? o.mise || 0 : 1;
     const marge = o.cote && o.juste ? (o.cote / o.juste - 1) * 100 : null, [a, b] = o.match.split(' - ');
     const g = { Compétition: o.circuit, 'Type de tournoi': o.niveau, Surface: o.surface, Tour: o.tour, Cote: tranche(o.cote, TRANCHES_COTE), Marge: tranche(marge, TRANCHES_MARGE),
-      Mois: `${MOIS[mois]} ${an}`, Semaine: `sem. du ${date(lundi)}`, Jour: date(jour, true), 'Jour de la semaine': JOURS[(x.getUTCDay() + 6) % 7] };
+      Mois: `${MOIS[mois]} ${an}`, Semaine: `sem. du ${date(lundi)}`, Jour: date(jour, true), 'Jour de la semaine': JOURS[(x.getUTCDay() + 6) % 7], Joueur: o.joueur };
     return { ...o, rang, t, jour, marge, adverse: o.joueur === a ? b : a, brut: { mise: o.mise ?? 0, gain: o.gain ?? 0, attendu: o.attendu ?? 0 },
       mise: unites ? 1 : o.mise ?? 0, gain: base ? (o.gain ?? 0) / base : 0, attendu: base ? (o.attendu ?? 0) / base : 0, g,
       periode: { Mois: [Date.UTC(an, mois, 1) / JOUR, Date.UTC(an, mois + 1, 0) / JOUR], Semaine: [lundi, lundi + 6], Jour: [jour, jour] },
@@ -89,6 +89,13 @@ export function regrouper(d, dimension) {
   const ordre = ORDRES[dimension], out = Array.from(G, ([nom, paris]) => ({ nom, liste: paris, debut: paris[0].periode[dimension]?.[0] ?? 0, ...synthese(paris) }));
   const rang = (n) => { const i = ordre.indexOf(n); return i < 0 ? 99 : i; };
   return out.sort((a, b) => (ordre ? rang(a.nom) - rang(b.nom) : TEMPS.includes(dimension) ? b.debut - a.debut : b.paris - a.paris));
+}
+/** Les groupes d'un pari pas encore regle : de quoi lui appliquer les memes filtres. */
+export const groupes = (o) => ({ Compétition: o.circuit, 'Type de tournoi': o.niveau, Surface: o.surface, Tour: o.tour, Cote: tranche(o.cote, TRANCHES_COTE), Marge: tranche(o.marge, TRANCHES_MARGE), Joueur: o.joueur });
+/** Des barres regulieres : par mois, sinon par semaine, sinon par jour. */
+export function tranches(d, max = 14) {
+  const n = (k) => new Set(d.map((o) => o.g[k])).size, dimension = n('Mois') > 3 && n('Mois') <= max * 2 ? 'Mois' : n('Semaine') > 3 ? 'Semaine' : 'Jour';
+  return regrouper(d, dimension).reverse();
 }
 /** Ce qui sort du hasard, toutes categories confondues -- et combien le hasard
     seul en ferait sortir : une liste de trouvailles sans ce chiffre ment. */

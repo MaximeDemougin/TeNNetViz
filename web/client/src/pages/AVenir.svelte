@@ -14,7 +14,7 @@
 </script>
 
 <div class="page">
-  <section><h1>À venir</h1>
+  <section><h1>Matchs à venir</h1>
     {#if etat.suivi.a_venir === null}<p class="phrase dessous">Les matchs à venir sont illisibles pour l’instant. Le reste du site n’est pas touché.</p>
     {:else}<p class="geant"><Nombre valeur={nombre(L.prendre.length)} /></p><p class="phrase">{L.prendre.length > 1 ? 'opportunités encore à prendre' : 'opportunité encore à prendre'}, cotes lues à {heure(instant(etat.suivi.cotes_maj))}.</p>{/if}</section>
   {#if M.length}<section>

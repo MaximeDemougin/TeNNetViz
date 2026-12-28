@@ -21,7 +21,7 @@
 </script>
 
 <div class="page">
-  <section><h1>Direct</h1>
+  <section><h1>En direct</h1>
     {#if erreur}<p class="phrase dessous" role="alert">{erreur}</p>{/if}
     {#if d}<p class="phrase dessous">{d.en_cours.length ? `${pluriel(d.en_cours.length, 'match')} en cours` : 'Aucun match en cours'}{#if miens.length && !etat.unites}, <b>{miens.length}</b> avec ton argent. En sortant maintenant : <b class={ton(cash)}>{nombre(cash, 2, true)}{NBSP}€</b>{/if}.</p>{:else if !erreur}<p class="phrase dessous">Lecture des matchs…</p>{/if}
     {#if d?.etat}<p class="etat {d.etat.niveau}" role="alert"><i></i><span>{d.etat.titre}<small>{d.etat.detail}</small></span></p>{/if}</section>
@@ -41,5 +41,5 @@
   .n { display: flex; align-items: center; gap: 10px; font-size: 19px; white-space: nowrap; } .n b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; } .n i { width: 8px; height: 8px; border-radius: 50%; flex: none; } .n .sert { background: #d9f24b; } .n em { color: var(--ambre); } .devant { color: var(--vert); }
   .jx { display: flex; font-size: 20px; } .jx b { width: 28px; text-align: center; font-weight: 400; color: var(--e2); border-radius: 8px; } .jx .la { color: var(--encre); font-weight: 600; } .jx .pt { width: 38px; color: var(--vert); font-weight: 600; } .k { text-align: right; color: var(--e2); border-radius: 8px; } .bas { grid-column: 1 / -1; color: var(--e2); font-size: 15px; padding-left: 18px; display: flex; gap: 7px; } .cash { margin-left: auto; font-size: 16px; }
   .neuf { animation: neuf 2.2s ease-out; } @keyframes neuf { 0%, 30% { background: rgb(243 194 91 / 0.4); color: #fff; } }
-  @media (max-width: 900px) { .match { gap: 4px 8px; grid-template-columns: minmax(0, 1fr) auto 48px; } .n { font-size: 17px; gap: 8px; } .jx { font-size: 18px; } .jx b { width: 21px; } .jx .pt { width: 30px; } .bas { flex-wrap: wrap; } .n em { font-size: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--ambre); flex: none; } }
+  @media (max-width: 900px) { .match { width: calc(100% + 28px); margin-inline: -14px; padding-inline: 14px; gap: 4px 8px; grid-template-columns: minmax(0, 1fr) auto 48px; } .n { font-size: 17px; gap: 8px; } .jx { font-size: 18px; } .jx b { width: 21px; } .jx .pt { width: 30px; } .bas { flex-wrap: wrap; } .n em { font-size: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--ambre); flex: none; } }
 </style>

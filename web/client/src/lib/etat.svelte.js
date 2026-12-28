@@ -5,13 +5,11 @@ import { lire, sansAccents } from './calculs.js';
 import { NBSP, borner, instant, jourDe, nombre } from './format.js';
 import { garder, lireGarde } from './garde.js';
 
-const vides = () => ({ per: null, chemin: [] });
-/** Ou l'on descend ensuite, quand on n'a rien choisi. */
-export const DESCENTE = ['Compétition', 'Surface', 'Cote', 'Mois', 'Tour', 'Type de tournoi', 'Marge', 'Jour de la semaine'];
+const vides = () => ({ per: null, filtres: {} });
 
 class Etat {
   acces = $state('attente'); demo = $state(false); nom = $state(''); panne = $state('');
-  page = $state('saison');
+  page = $state('dashboard'); direct = $state.raw(null);
   unites = $state(lireGarde('unites') === '1');
   brut = $state.raw(null); suivi = $state.raw(null); occupe = $state(false);
   f = $state(vides());
@@ -25,7 +23,7 @@ class Etat {
   enCours = $derived(this.saison !== null && this.saison === this.suivi?.saisons[0]);
   occasions = $derived((this.suivi?.a_venir ?? []).filter((m) => m.a.ok || m.b.ok));
   alertes = $derived((this.suivi?.points ?? []).filter((p) => p.niveau !== 'ok'));
-  circuit = $derived(this.f.chemin.find((c) => c.dimension === 'Compétition')?.nom ?? null);
+  filtre = $derived(this.f.per !== null || Object.keys(this.f.filtres).length > 0);
 
   async charger(saison = this.saison) {
     const moi = ++this.#demande;
@@ -47,26 +45,29 @@ class Etat {
       if (avant.size) { const p = await api.paris(this.saison); if (p.saison === this.saison) this.brut = p; }
     } catch (x) { this.#refuser(x); }
   }
+  /** Les scores : une lecture a part, une panne ici n'empeche rien d'autre. */
+  async suivreDirect() { try { this.direct = await api.direct(); } catch { /* le dernier etat reste affiche */ } }
   #date() { this.#recu = performance.now(); this.ecoule = 0; }
   tic() { this.ecoule = performance.now() - this.#recu; }
   #refuser(x) { if (x.statut === 401) this.sortir(false); else this.panne = x.message; }
   async entrer(s) { this.demo = s.demo; this.nom = s.nom ?? ''; await this.charger(); if (this.brut) this.acces = 'dedans'; else if (this.panne) this.acces = 'panne'; }
-  async sortir(prevenir = true) { if (prevenir) await api.deconnecter().catch(() => {}); this.brut = null; this.suivi = null; this.fiche = null; this.f = vides(); this.acces = 'dehors'; }
+  async sortir(prevenir = true) { if (prevenir) await api.deconnecter().catch(() => {}); this.brut = null; this.suivi = null; this.direct = null; this.fiche = null; this.f = vides(); this.acces = 'dehors'; }
 
-  /** Chaque pas laisse une trace : le bouton retour remonte d'un cran. */
-  aller(f) { this.f = { per: null, chemin: [], ...f }; try { history.pushState($state.snapshot(this.f), ''); } catch { /* cadre sans historique */ } }
+  /** Chaque choix laisse une trace : le bouton retour le defait. */
+  aller(f) { this.f = { ...vides(), ...f }; try { history.pushState($state.snapshot(this.f), ''); } catch { /* cadre sans historique */ } }
   effacer() { this.aller({}); }
-  choisirPeriode(per) { this.aller({ per, chemin: this.f.chemin }); }
+  choisirPeriode(per) { this.aller({ per, filtres: this.f.filtres }); }
+  poser(dimension, noms) { const { [dimension]: _, ...reste } = this.f.filtres; this.aller({ per: this.f.per, filtres: noms.length ? { ...reste, [dimension]: noms } : reste }); }
+  basculer(dimension, nom) { const l = this.f.filtres[dimension] ?? []; this.poser(dimension, l.includes(nom) ? l.filter((x) => x !== nom) : [...l, nom]); }
+  estFiltre(dimension, nom) { return this.f.filtres[dimension]?.includes(nom) ?? false; }
   basculerUnites() { this.unites = !this.unites; garder('unites', this.unites ? '1' : '0'); }
-  /** Descendre d'un cran : le chemin EST le filtre. */
-  plonger(dimension, nom) { this.aller({ per: this.f.per, chemin: [...this.f.chemin.filter((c) => c.dimension !== dimension), { dimension, nom }] }); }
-  remonter(rang) { this.aller({ per: this.f.per, chemin: this.f.chemin.slice(0, rang) }); }
   /** Les n derniers jours, aujourd'hui compris. */
   derniers(n) { const b = jourDe(this.maintenant); return [b - n + 1, b]; }
   /** Une periode est-elle « les n derniers jours » ? */
   dernierJours(p) { return [7, 30, 90].find((n) => this.derniers(n)[0] === p[0] && this.derniers(n)[1] === p[1]) ?? null; }
 }
-export const filtrer = (d, f) => d.filter((o) => (!f.per || (o.jour >= f.per[0] && o.jour <= f.per[1])) && f.chemin.every((c) => o.g[c.dimension] === c.nom));
+/** `sauf` : pour qu'un tableau montre tous ses groupes, meme quand l'un est choisi. */
+export const filtrer = (d, f, sauf = '') => { const F = Object.entries(f.filtres).filter(([k]) => k !== sauf); return d.filter((o) => (!f.per || (o.jour >= f.per[0] && o.jour <= f.per[1])) && F.every(([k, noms]) => noms.includes(o.g[k]))); };
 /** « Rosmark I. » cherche ce joueur-la ; « noumara dravik » cherche les deux mots. */
 export function chercher(d, q) {
   const t = sansAccents(q.trim());

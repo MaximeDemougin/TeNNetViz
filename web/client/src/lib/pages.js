@@ -1,9 +1,8 @@
-// Cinq portes, pas plus. Le reste se range derriere « Plus ».
-export const PORTES = [
-  { cle: 'saison', nom: 'Saison', icone: 'gain' }, { cle: 'en-jeu', nom: 'En jeu', icone: 'balle' }, { cle: 'a-venir', nom: 'À venir', icone: 'calendrier' },
-  { cle: 'direct', nom: 'Direct', icone: 'direct' }, { cle: 'plus', nom: 'Plus', icone: 'plus' }];
-export const DERRIERE = [
-  { cle: 'paris', nom: 'Tous les paris', dit: 'Un par un, avec la recherche' }, { cle: 'calendrier', nom: 'Calendrier', dit: 'Jour par jour, et contre la saison d’avant' }, { cle: 'joueurs', nom: 'Joueurs', dit: 'Ceux sur qui tu as parié' },
-  { cle: 'modele', nom: 'Modèle', dit: 'Ce qu’il annonce, ce qui arrive' }, { cle: 'risque', nom: 'Risque', dit: 'Les baisses, les séries, et la suite' }, { cle: 'sante', nom: 'Santé des machines', dit: 'Cotes, résultats, marchés OrbitX' }];
-export const CLES = [...PORTES, ...DERRIERE].map((p) => p.cle);
-export const NOMS = Object.fromEntries([...PORTES, ...DERRIERE].map((p) => [p.cle, p.nom]));
+/** Le menu de gauche. Les quatre premieres pages passent sous le pouce au telephone. */
+export const MENU = [
+  { nom: '', pages: [{ cle: 'dashboard', nom: 'Dashboard', icone: 'dashboard' }, { cle: 'en-jeu', nom: 'Paris en cours', court: 'En cours', icone: 'balle' }, { cle: 'a-venir', nom: 'Matchs à venir', court: 'À venir', icone: 'calendrier' }, { cle: 'direct', nom: 'En direct', court: 'Direct', icone: 'direct' }] },
+  { nom: 'Analyse', pages: [{ cle: 'paris', nom: 'Historique', icone: 'liste' }, { cle: 'calendrier', nom: 'Calendrier', icone: 'calendrier' }, { cle: 'joueurs', nom: 'Joueurs', icone: 'joueur' }, { cle: 'modele', nom: 'Calibration', icone: 'attendu' }, { cle: 'risque', nom: 'Bankroll et risque', icone: 'baisse' }] },
+  { nom: 'Machines', pages: [{ cle: 'sante', nom: 'Alertes', icone: 'sante' }] }];
+const TOUTES = MENU.flatMap((g) => g.pages);
+export const CLES = TOUTES.map((p) => p.cle);
+export const NOMS = Object.fromEntries(TOUTES.map((p) => [p.cle, p.nom]));

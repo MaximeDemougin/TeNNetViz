@@ -3,7 +3,7 @@
   import Graphe from '../composants/Graphe.svelte';
   import Pli from '../composants/Pli.svelte';
   import RangPari from '../composants/RangPari.svelte';
-  import Retour from '../composants/Retour.svelte';
+  import Tete from '../composants/Tete.svelte';
   import { paris as lireParis } from '../lib/api.js';
   import { lire, regrouper } from '../lib/calculs.js';
   import { argent, etat, filtrer } from '../lib/etat.svelte.js';
@@ -21,20 +21,20 @@
   // La saison d'avant, a la meme date : la seule comparaison qui dit si l'on est en avance.
   const precedente = $derived(etat.saison === 'Toutes' ? null : (etat.suivi.saisons[etat.suivi.saisons.indexOf(etat.saison) + 1] ?? null));
   $effect(() => { const s = precedente; avant = null; if (s) lireParis(s).then((r) => s === precedente && (avant = r)).catch(() => {}); });
-  const sujet = $derived({ per: null, chemin: etat.f.chemin }), autre = $derived(avant ? filtrer(lire(avant, etat.unites), sujet) : []), celle = $derived(filtrer(etat.paris, sujet));
+  const sujet = $derived({ per: null, filtres: etat.f.filtres }), autre = $derived(avant ? filtrer(lire(avant, etat.unites), sujet) : []), celle = $derived(filtrer(etat.paris, sujet));
   const suivre = (l, an) => { let c = 0; const z = jourDe(Date.UTC(an, 0, 1)), m = new Map([[0, 0]]); for (const o of l) m.set(o.jour - z, (c += o.gain)); return [...m].filter(([x]) => x >= 0 && x < 366); };
   const A = $derived(suivre(celle, +etat.saison)), B = $derived(suivre(autre, +precedente)), a = (S, x) => S.filter((p) => p[0] <= x).at(-1)?.[1] ?? 0, ici = $derived(A.at(-1)?.[0] ?? 0), avance = $derived(a(A, ici) - a(B, ici));
 </script>
 
 <div class="page">
-  <Retour titre="Calendrier" />
+  <Tete titre="Calendrier" />
   {#if !jours.length}<p class="vide">Aucun pari ici.</p>
   {:else}
     <section><p class="phrase haut"><b>{gagnants}</b> jours gagnants sur {jours.length}. Touche un jour pour l’ouvrir.</p>
       <div class="an">{#each mois as m (m.k)}<div><h2><span>{m.nom}</span><span class={ton(m.gain)}>{argent(m.gain)}</span></h2><div class="mois">{#each m.jours as j, i (j)}{#if J.has(j)}<button type="button" style:grid-column={i ? undefined : m.dec + 1} style:background={fond(J.get(j))} onclick={() => (choisi = j)}><span class="cache">{date(j)} : {argent(J.get(j).gain)}, {pluriel(J.get(j).paris, 'pari')}</span></button>{:else}<i style:grid-column={i ? undefined : m.dec + 1}></i>{/if}{/each}</div></div>{/each}</div></section>
     {#if A.length > 1 && B.length > 1}<Pli titre="Contre la saison {precedente}" aide="{argent(Math.abs(avance), false)} {avance < 0 ? 'de retard' : 'd’avance'} à la même date">
-      <Graphe nom="Gains cumulés des deux saisons" ecrireY={(v) => argent(v, false)} y0={Math.min(0, ...A.map((p) => p[1]), ...B.map((p) => p[1]))} series={[{ nom: precedente, points: B, couleur: '#7f8591', large: 1.5 }, { nom: etat.saison, points: A, couleur: '#3cc9a7' }]} reperesX={MOIS.map((m, i) => [i * 30.42, m])} lire={(x) => ({ x, texte: `${date(jourDe(Date.UTC(+etat.saison, 0, 1)) + Math.round(x))} : ${argent(a(A, x))} contre ${argent(a(B, x))}` })} />
-      <p class="leg"><span style:--t="#3cc9a7">{etat.saison}</span><span style:--t="#7f8591">{precedente}</span></p></Pli>{/if}
+      <Graphe nom="Gains cumulés des deux saisons" ecrireY={(v) => argent(v, false)} y0={Math.min(0, ...A.map((p) => p[1]), ...B.map((p) => p[1]))} series={[{ nom: precedente, points: B, couleur: '#858c9b', large: 1.5 }, { nom: etat.saison, points: A, couleur: '#2ebd96' }]} reperesX={MOIS.map((m, i) => [i * 30.42, m])} lire={(x) => ({ x, texte: `${date(jourDe(Date.UTC(+etat.saison, 0, 1)) + Math.round(x))} : ${argent(a(A, x))} contre ${argent(a(B, x))}` })} />
+      <p class="leg"><span style:--t="#2ebd96">{etat.saison}</span><span style:--t="#858c9b">{precedente}</span></p></Pli>{/if}
   {/if}
 </div>
 {#if g}<Feuille nom={long(choisi)} haut={choisi} fermer={() => (choisi = null)}><h2 class="titre">{long(choisi)}</h2><p class="somme {ton(g.gain)}">{argent(g.gain)}</p><p class="phrase">{pluriel(g.paris, 'pari')}, {nombre(g.gagnes)} gagné{g.gagnes > 1 ? 's' : ''}, {argent(g.mise, false, 0)} misés</p><div class="liste">{#each g.liste as o (o.rang)}<RangPari {o} />{/each}</div></Feuille>{/if}

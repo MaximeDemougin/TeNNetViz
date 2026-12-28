@@ -50,8 +50,8 @@
 </Feuille>
 
 <style>
-  h2 { font-size: 27px; padding-right: 48px; letter-spacing: -0.025em; } .vs { font-size: 18px; color: var(--e2); } .gros { font-size: 62px; font-weight: 500; letter-spacing: -0.055em; line-height: 1.1; margin: 22px 0 4px; white-space: nowrap; } .avis { margin: 28px 0 24px; --fond-ici: #15171b; } .ou { color: var(--e2); margin-bottom: 24px; }
+  h2 { font-size: 27px; padding-right: 48px; letter-spacing: -0.025em; } .vs { font-size: 18px; color: var(--e2); } .gros { font-size: 62px; font-weight: 500; letter-spacing: -0.055em; line-height: 1.1; margin: 22px 0 4px; white-space: nowrap; } .avis { margin: 28px 0 24px; --fond-ici: #181b22; } .ou { color: var(--e2); margin-bottom: 24px; }
   table { width: 100%; border-collapse: collapse; } th, td { text-align: right; padding: 9px 0; } th { font-weight: 400; color: var(--e2); padding-left: 12px; } td:first-child { text-align: left; color: var(--e2); }
-  .champ { width: 100%; margin-bottom: 12px; } .tete { display: flex; justify-content: space-between; color: var(--e2); } .m { padding: 10px 0; } .m p { display: flex; justify-content: space-between; gap: 12px; } .m span { color: var(--e2); } .m b { font-weight: 400; color: var(--e2); } .m .plus { color: var(--encre); font-weight: 600; } .m i { display: block; height: 5px; margin-top: 6px; border-radius: 9px; background: #2b2f37; overflow: hidden; } .m em { display: block; height: 100%; background: var(--e2); border-right: 3px solid #15171b; } .liens { margin-top: 26px; }
+  .champ { width: 100%; margin-bottom: 12px; } .tete { display: flex; justify-content: space-between; color: var(--e2); } .m { padding: 10px 0; } .m p { display: flex; justify-content: space-between; gap: 12px; } .m span { color: var(--e2); } .m b { font-weight: 400; color: var(--e2); } .m .plus { color: var(--encre); font-weight: 600; } .m i { display: block; height: 5px; margin-top: 6px; border-radius: 9px; background: #2b2f37; overflow: hidden; } .m em { display: block; height: 100%; background: var(--e2); border-right: 3px solid #181b22; } .liens { margin-top: 26px; }
   @media (max-width: 700px) { .gros { font-size: 54px; } }
 </style>

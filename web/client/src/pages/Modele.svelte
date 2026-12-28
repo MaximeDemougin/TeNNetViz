@@ -1,7 +1,7 @@
 <script>
   import Graphe from '../composants/Graphe.svelte';
   import Pli from '../composants/Pli.svelte';
-  import Retour from '../composants/Retour.svelte';
+  import Tete from '../composants/Tete.svelte';
   import Deroulant from '../composants/Deroulant.svelte';
   import { MATCHS_MIN, fiabilite, notes, pourLeModele, regrouper } from '../lib/calculs.js';
   import { etat } from '../lib/etat.svelte.js';
@@ -13,7 +13,7 @@
 </script>
 
 <div class="page">
-  <Retour titre="Le modèle voit-il juste ?" />
+  <Tete titre="Calibration" />
   {#if !n || F.length < 2}<p class="vide">Il faut plus de paris pour juger le modèle.</p>
   {:else}
     <section class="duel"><div><p class="geant">{nombre(n.annonce, 1)}<span> %</span></p><p class="discret">annoncés</p></div><div><p class="geant">{nombre(n.observe, 1)}<span> %</span></p><p class="discret">gagnés</p></div></section>

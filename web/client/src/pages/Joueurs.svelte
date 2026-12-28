@@ -1,7 +1,7 @@
 <script>
   import Fourchette from '../composants/Fourchette.svelte';
   import RangPari from '../composants/RangPari.svelte';
-  import Retour from '../composants/Retour.svelte';
+  import Tete from '../composants/Tete.svelte';
   import Segments from '../composants/Segments.svelte';
   import Suite from '../composants/Suite.svelte';
   import { fourchette, joueurs, sansAccents } from '../lib/calculs.js';
@@ -15,7 +15,7 @@
 </script>
 
 <div class="page">
-  <Retour titre="Joueurs" />
+  <Tete titre="Joueurs" />
   <section>
     <div class="outils"><input class="champ" type="search" placeholder="Parmi {nombre(J.length)} joueurs" aria-label="Chercher un joueur" bind:value={q} /><Segments nom="Ordre" options={[['paris', 'Plus joués'], ['haut', 'Meilleurs'], ['bas', 'Pires']]} valeur={ordre} changer={(v) => (ordre = v)} /></div>
     <ul>{#each V.slice(0, n) as j (j.nom)}<li class={j.circuit}><button type="button" class="rang" aria-expanded={ouvert === j.nom} onclick={() => (ouvert = ouvert === j.nom ? null : j.nom)}><i class="point"></i><span class="q">{j.nom}<small>{pluriel(j.paris, 'pari')}, {pluriel(j.gagnes, 'gagné')}</small></span><span class="g {ton(j.gain)}">{argent(j.gain)}</span></button>

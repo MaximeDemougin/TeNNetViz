@@ -15,9 +15,9 @@
 </script>
 
 <div class="page">
-  {#if !P.length}<section><h1>Rien en jeu</h1><p class="phrase dessous">Aucun pari en attente. <a href="#a-venir">Voir les matchs à venir</a></p></section>
+  {#if !P.length}<section><h1>Paris en cours</h1><p class="phrase dessous">Aucun pari en attente. <a href="#a-venir">Voir les matchs à venir</a></p></section>
   {:else}
-    <section><h1>En jeu</h1><p class="geant"><Nombre valeur={precis(som(P, 'm'), false)} /></p>
+    <section><h1>Paris en cours</h1><p class="geant"><Nombre valeur={precis(som(P, 'm'), false)} /></p>
       <p class="phrase">{pluriel(P.length, 'pari')}{#if engage !== null}, <b>{nombre(engage, 1)} %</b> de la bankroll{/if}.{#if suivant}{' '}Prochain : <b>{suivant.joueur}</b>, {dans(suivant.t - etat.maintenant)}.{/if}</p></section>
     {#each groupes as [nom, liste] (nom)}<section><h2>{nom}</h2><ul>{#each liste as p (p.cle)}<li class={p.circuit}>
       <button type="button" class="rang" aria-expanded={ouvert === p.cle} onclick={() => (ouvert = ouvert === p.cle ? null : p.cle)}><i class="point"></i><span class="q">{p.joueur}<small>contre {p.adverse}</small></span><span class="h">{p.commence ? '' : heure(p.t)}</span><span class="g">{precis(p.g)}</span></button>

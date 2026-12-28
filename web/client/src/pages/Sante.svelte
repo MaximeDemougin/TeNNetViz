@@ -1,6 +1,5 @@
 <script>
   import Pli from '../composants/Pli.svelte';
-  import Retour from '../composants/Retour.svelte';
   import Segments from '../composants/Segments.svelte';
   import Suite from '../composants/Suite.svelte';
   import * as api from '../lib/api.js';
@@ -17,7 +16,7 @@
 </script>
 
 <div class="page">
-  <Retour titre={etat.alertes.length ? `${pluriel(etat.alertes.length, 'point')} à vérifier` : 'Tout va bien'} chemin={false} />
+  <h1>Alertes</h1>
   {#if erreur}<p class="vide" role="alert">{erreur}</p>{/if}
   <ul>{#each points as p, i (i)}<li class={['etat', p.niveau]}><i></i><span>{p.titre}{#if p.detail && !(etat.unites && p.detail.includes('€'))}<small>{p.detail}</small>{/if}</span></li>{/each}</ul>
   <div>

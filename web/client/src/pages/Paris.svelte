@@ -1,6 +1,6 @@
 <script>
   import RangPari from '../composants/RangPari.svelte';
-  import Retour from '../composants/Retour.svelte';
+  import Tete from '../composants/Tete.svelte';
   import Segments from '../composants/Segments.svelte';
   import Suite from '../composants/Suite.svelte';
   import { synthese } from '../lib/calculs.js';
@@ -14,7 +14,7 @@
 </script>
 
 <div class="page">
-  <Retour titre="Tous les paris" />
+  <Tete titre="Historique" />
   <section>
     <div class="outils"><input class="champ" type="search" placeholder="Joueur, tournoi, score" aria-label="Chercher dans les paris" bind:value={q} /><Segments nom="Issue" options={[['tous', 'Tous'], ['gagnes', 'Gagnés'], ['perdus', 'Perdus']]} valeur={issue} changer={(v) => (issue = v)} /></div>
     <p class="phrase bilan">{pluriel(s.paris, 'pari')}, <b class={ton(s.gain)}>{argent(s.gain)}</b></p>
