@@ -14,8 +14,9 @@
 /* Un fond neutre, et des couleurs qui DISENT quelque chose :
    - bleu, rose, jaune : ATP, WTA, doubles, partout ou il y a un match ;
    - vert et rouge : gagne et perdu, toujours avec leur signe.
-   Les trois premieres se distinguent des deux autres et entre elles, daltonien
-   compris (controle fait). Les surfaces, elles, restent sourdes. */
+   Pour certains daltoniens, le bleu et le rose de nuit restent proches : le nom
+   du circuit est donc ecrit a cote, ou donne au survol dans l'affichage epure.
+   Les surfaces, elles, restent sourdes. */
 :root {
   --police: 'Gabarito';
   --texte: var(--police), system-ui, sans-serif;
