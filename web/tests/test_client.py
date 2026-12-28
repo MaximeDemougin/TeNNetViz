@@ -626,6 +626,19 @@ def test_une_carte_dit_ou_quand_qui_et_combien(site):
     fermer(site)
 
 
+def test_la_valeur_de_sortie_s_appelle_CASH_OUT(site):
+    """Le mot du site d'origine et de l'exchange : « en sortant » ne disait rien."""
+    s, _ = dedans(site)
+    if not any(o["commence"] for o in s["en_cours"]):
+        pytest.skip("aucun pari en direct a cette heure")
+    attendre(site, "document.querySelector('.liste .vif .f small')?.textContent === 'cash out'", "sur le dashboard")
+    aller(site, "en-jeu")
+    attendre(site, "document.querySelector('.billet.vif .pied span')?.textContent === 'Cash out'", "et sur la carte")
+    for page in ("dashboard", "en-jeu", "direct"):
+        aller(site, page)
+        assert "sortant" not in site.js("document.body.textContent"), page
+
+
 def test_la_serie_en_cours(site):
     _, p = dedans(site)
     n = next((i for i, o in enumerate(reversed(p)) if (o["gain"] > 0) != (p[-1]["gain"] > 0)), len(p))

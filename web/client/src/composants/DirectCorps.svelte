@@ -24,7 +24,7 @@
   <div class="affiche"><div class="deuxl">{#each match.joueurs as j, i (i)}<span class="gagne"><i class={{ sert: j.sert }}></i><b>{j.nom}</b></span>{/each}</div><div class="sets2 tab">{#each match.joueurs as j, i (i)}<span>{#each j.jeux as n, k (k)}<b class={{ w: k === j.jeux.length - 1 || +n > +match.joueurs[1 - i].jeux[k] }}>{n}</b>{/each}<b class="pt">{j.point}</b></span>{/each}</div></div>
   {#if erreur}<p class="note" role="alert">{erreur}</p>{:else if !d}<p class="note">Lecture…</p>{:else}
     {#if d.chance_a !== null}<div class="chance" role="img" aria-label="Le marché donne {nombre(d.chance_a * 100)} % à {noms[0]}"><p><b>{nombre(d.chance_a * 100)} %</b><b>{nombre(100 - d.chance_a * 100)} %</b></p><i><em style:width="{d.chance_a * 100}%"></em></i></div>{/if}
-    {#if miens.length}<p class="res {ton(sortie)}"><b>{euros(sortie)}</b><span>en sortant maintenant</span></p>{/if}{/if}
+    {#if miens.length}<p class="res {ton(sortie)}"><b>{euros(sortie)}</b><span>de cash out</span></p>{/if}{/if}
 </div>
 {#if d}
   <Onglets nom="Détail du match" options={[['cotes', 'Cotes'], ...(miens.length ? [['paris', 'Tes paris', miens.length]] : []), ...(d.jeux.length ? [['jeux', 'Jeux']] : []), ...(d.statistiques.length ? [['stats', 'Stats']] : [])]} valeur={vue} changer={(v) => (vue = v)} />

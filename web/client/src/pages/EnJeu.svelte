@@ -20,7 +20,7 @@
   const jour = (p) => { const j = jourDe(p.t), a = jourDe(etat.maintenant); return p.commence ? 'En ce moment' : Number.isNaN(j) ? 'Heure inconnue' : j === a ? 'Aujourd’hui' : j === a + 1 ? 'Demain' : date(j); };
   const groupes = $derived.by(() => { const de = ordre === 'circuit' ? (p) => p.circuit : jour, M = new Map(ordre === 'circuit' ? K.map((k) => [k, []]) : []); for (const p of V) { const k = de(p); if (!M.has(k)) M.set(k, []); M.get(k).push(p); } return [...M].filter(([, l]) => l.length); });
   const lignes = (p) => [['Pari sur', p.joueur, 'v'], ['Mise', precis(p.m, false), 'a'], ['Cote', cote(p.cote)], ['Prédiction', cote(p.juste)], ['Marge', p.e === null || p.e === undefined ? pourcent(p.marge) : `${precis(p.e)} (${pourcent(p.marge)})`, p.marge < 0 ? 'r' : 'b']];
-  const pied = (p) => [...(p.direct && p.direct.sortie !== null ? [['En sortant', precis(ramener(p.direct.sortie, p.mise)), ton(p.direct.sortie)]] : []), ['Gain potentiel', precis(p.pot), 'v']];
+  const pied = (p) => [...(p.direct && p.direct.sortie !== null ? [['Cash out', precis(ramener(p.direct.sortie, p.mise)), ton(p.direct.sortie)]] : []), ['Gain potentiel', precis(p.pot), 'v']];
 </script>
 
 <div class="tout">

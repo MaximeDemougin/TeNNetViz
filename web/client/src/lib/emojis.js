@@ -5,7 +5,7 @@ export const EMOJIS = {
   // circuits, terrains, tournois
   ATP: '🎾', WTA: '👩‍🦰', Doubles: '🤝', Dur: '🔵', 'Terre battue': '🟠', Gazon: '🟢', 'Grand Chelem': '🏆', 1000: '🥇', '250 et 500': '🥈', Challenger: '🥉', Finale: '🏆', '10 à 20 %': '🔥', '20 % et plus': '🔥',
   // l'argent
-  'Gains nets': '💸', 'Gains attendus': '📈', 'Mises totales': '💰', Paris: '📝', 'Pari sur': '🎾', Mise: '💰', Misé: '💰', Cote: '📊', Prédiction: '🔮', Marge: '📈', 'Marge, déjà parié': '📈', 'Marge trop faible': '😴', 'Gain potentiel': '💸', 'À gagner': '💸', 'En sortant': '🚪', Gagné: '✅', Perdu: '❌', Remboursé: '↩️', forte: '🔥',
+  'Gains nets': '💸', 'Gains attendus': '📈', 'Mises totales': '💰', Paris: '📝', 'Pari sur': '🎾', Mise: '💰', Misé: '💰', Cote: '📊', Prédiction: '🔮', Marge: '📈', 'Marge, déjà parié': '📈', 'Marge trop faible': '😴', 'Gain potentiel': '💸', 'À gagner': '💸', 'Cash out': '🚪', Gagné: '✅', Perdu: '❌', Remboursé: '↩️', forte: '🔥',
   // le meilleur, le pire, le hasard
   Meilleur: '👑', Pire: '💀', 'Dans le vert': '🌱', 'Jours gagnants': '✅', 'Pire baisse': '📉', 'Sous le sommet': '⛰️', 'Pire série': '🧊', Annoncés: '🔮', Gagnés: '🎯', Brier: '📐', 'Matchs trouvés': '🛰️',
   // les blocs
