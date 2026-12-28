@@ -18,4 +18,4 @@
 {:else}<p class="note"><b>{pluriel(T.sorties.length, 'groupe')}</b> sur {T.juges} {T.sorties.length > 1 ? 'sortent' : 'sort'} de ce que le hasard permet. À lui seul, il en ferait sortir environ {nombre(T.attendues)} : attends que ça se confirme avant de changer quoi que ce soit.</p>
   <Table {colonnes} lignes={T.sorties} cle={(g) => g.dimension + g.nom} {dessin} nom="ressort" titre="Ce qui sort du hasard" bulle={(g) => ({ titre: g.nom })} clic={(g) => garder([[g.dimension, g.nom]])} vide="Rien ne sort du hasard." />{/if}
 
-<style> .note { color: var(--e2); padding: 14px 24px; max-width: 74ch; } .note b { color: var(--encre); } </style>
+<style> .note { color: var(--e2); padding: 14px var(--bord); max-width: 74ch; } .note b { color: var(--encre); } </style>

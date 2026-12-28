@@ -139,13 +139,17 @@ class _Navigateur:
     """Un chrome pilote par le protocole DevTools, le temps d'une mesure."""
 
     def __init__(self, port):
+        # Sitot connecte avec « demo », Chrome ouvre sa boite « mot de passe compromis » :
+        # elle n'est pas dans la page, et plus aucun geste n'arrive. Le profil la refuse.
+        profil = Path(f"/tmp/chrome-test-{port}/Default")
+        profil.mkdir(parents=True, exist_ok=True)
+        (profil / "Preferences").write_text(json.dumps({
+            "credentials_enable_service": False,
+            "profile": {"password_manager_enabled": False, "password_manager_leak_detection": False}}))
         self.proc = subprocess.Popen(
             [CHROME, "--headless=new", "--disable-gpu", "--no-sandbox",
              f"--remote-debugging-port={port}", "--window-size=1400,900",
              f"--user-data-dir=/tmp/chrome-test-{port}",
-             # Par moments, plus aucun geste n'arrivait a la page. Cause probable, pas
-             # prouvee : la boite « mot de passe compromis » que Chrome ouvre pour
-             # « demo » quand Google repond. On coupe la question.
              "--enable-automation", "--disable-features=PasswordLeakDetection",
              # Sans ecran, Chrome se croit sans souris : :hover et (hover: hover) ne joueraient pas.
              "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",

@@ -57,6 +57,6 @@
 {/if}
 
 <style>
-  main { margin-left: 232px; padding: 22px 28px 34px; } main > div { max-width: 920px; margin: 0 auto; } .large > div { max-width: 1560px; } .seule { margin: 0; } .panne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 12px 12px 18px; margin-bottom: 14px; background: rgb(240 96 95 / 0.15); border-radius: 14px; font-weight: 600; } .demo { color: var(--e3); text-align: center; margin-top: 26px; font-size: 14px; }
-  @media (max-width: 900px) { main { margin: 0; padding: 12px 14px calc(92px + env(safe-area-inset-bottom)); } }
+  main { margin-left: 240px; padding: 28px 36px 48px; } main > div { max-width: 920px; margin: 0 auto; } .large > div { max-width: 1560px; } .seule { margin: 0; } .panne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 12px 12px 18px; margin-bottom: 14px; background: rgb(243 105 104 / 0.15); border-radius: 14px; font-weight: 600; } .demo { color: var(--e3); text-align: center; margin-top: 30px; font-size: 15px; }
+  @media (max-width: 900px) { main { margin: 0; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); } }
 </style>

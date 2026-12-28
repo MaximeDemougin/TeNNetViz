@@ -1,7 +1,7 @@
 <script>
   // Le modele annonce des chances : arrivent-elles ?
   import Barres from '../composants/Barres.svelte';
-  import Carte from '../composants/Carte.svelte';
+  import Faits from '../composants/Faits.svelte';
   import Graphe from '../composants/Graphe.svelte';
   import Onglets from '../composants/Onglets.svelte';
   import Table from '../composants/Table.svelte';
@@ -24,12 +24,7 @@
   <Tete titre="Calibration" />
   {#if !n || F.length < 2}<div class="ct vide2">Il faut plus de paris pour juger le modèle.</div>
   {:else}
-  <div class="k4">
-    <Carte teinte={n.juste ? 'vert' : 'rouge'} titre="Paris gagnés" valeur={pourcent(n.observe, 1, false)}>{pourcent(n.annonce, 1, false)} annoncés, {n.juste ? 'il voit juste' : n.observe > n.annonce ? 'trop prudent' : 'trop optimiste'}</Carte>
-    <Carte teinte="bleu" titre="Erreur de Brier" valeur={nombre(n.brier, 4)}>{contre(n.brier, n.brierMarche)}</Carte>
-    <Carte teinte="bleu" titre="Log loss" valeur={nombre(n.logloss, 4)}>{contre(n.logloss, n.loglossMarche)}</Carte>
-    <Carte teinte="ambre" titre="Écart moyen" valeur={pourcent(n.ece, 1, false)}>sur {nombre(n.paris)} paris</Carte>
-  </div>
+  <Faits faits={[{ avant: n.juste ? 'Il voit juste :' : n.observe > n.annonce ? 'Trop prudent :' : 'Trop optimiste :', v: pourcent(n.observe, 1, false), t: `gagnés pour ${pourcent(n.annonce, 1, false)} annoncés`, ton: n.juste ? 'v' : 'r', dit: { titre: `Sur ${nombre(n.paris)} paris`, lignes: [['Écart moyen', pourcent(n.ece, 1, false)]] } }, { avant: 'Brier', v: nombre(n.brier, 4), t: contre(n.brier, n.brierMarche) }, { avant: 'log loss', v: nombre(n.logloss, 4), t: contre(n.logloss, n.loglossMarche) }]} />
   <div class="duo2">
     <div class="ct"><header><h2>Annoncé contre arrivé</h2></header><div class="gr"><Graphe nom="Chances annoncées contre victoires observées" hauteur={300} diagonale ecrireY={pts} y0={Math.max(0, Math.min(...F.map((f) => Math.min(f.bas, f.annonce))) - 0.03)} y1={Math.min(1, Math.max(...F.map((f) => Math.max(f.haut, f.annonce))) + 0.03)} points={F.map((f) => ({ x: f.annonce, y: f.observe, bas: f.bas, haut: f.haut, titre: [['Annoncé', pts(f.annonce)], ['Gagné', pts(f.observe)], ['Paris', nombre(f.paris)]] }))} reperesX={[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map((v) => [v, pts(v)])} /></div>
       <p class="note">En dessous des tirets, il est trop optimiste.</p></div>
@@ -41,6 +36,6 @@
 </div>
 
 <style>
-  .vide2 { padding: 24px; color: var(--e2); } .gr { padding: 0 16px 0 8px; } .note { color: var(--e2); padding: 10px 24px 22px; } .nom { display: grid; } .nom b { font-size: 17px; color: var(--c, var(--encre)); } .dit { display: inline-block; border-radius: 9px; padding: 4px 12px; color: var(--e3); } .ok { background: rgb(46 189 150 / 0.14); color: var(--vert); } .non { background: rgb(251 191 36 / 0.14); color: var(--ambre); } .lg { display: flex; align-items: center; gap: 8px; color: var(--e2); } .lg i { width: 12px; height: 12px; border-radius: 4px; background: var(--vert); } .lg s { width: 18px; border-top: 2.5px dashed var(--bleu); margin-left: 10px; }
+  .vide2 { padding: 24px; color: var(--e2); } .gr { padding: 0 16px 0 8px; } .note { color: var(--e2); padding: 10px var(--bord) 22px; } .nom { display: grid; } .nom b { font-size: 17px; color: var(--c, var(--encre)); } .dit { display: inline-block; border-radius: 9px; padding: 4px 12px; color: var(--e3); } .ok { background: rgb(46 189 150 / 0.14); color: var(--vert); } .non { background: rgb(251 191 36 / 0.14); color: var(--ambre); } .lg { display: flex; align-items: center; gap: 8px; color: var(--e2); } .lg i { width: 12px; height: 12px; border-radius: 4px; background: var(--vert); } .lg s { width: 18px; border-top: 2.5px dashed var(--bleu); margin-left: 10px; }
   @media (max-width: 1100px) { .duo2 { grid-template-columns: minmax(0, 1fr); } }
 </style>

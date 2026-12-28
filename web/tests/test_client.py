@@ -381,7 +381,7 @@ def test_un_mois_gagnant_reste_VERT_quoi_qu_on_survole(site):
     mois = sorted({o["quand"][:7] for o in p})
     gains = [gain([o for o in p if o["quand"].startswith(m)]) for m in mois]
     couleurs = "[...document.querySelectorAll('.bars')[0].children].map(u => getComputedStyle(u, '::after').backgroundColor)"
-    vert, rouge = "rgb(46, 189, 150)", "rgb(240, 96, 95)"
+    vert, rouge = "rgb(46, 189, 150)", "rgb(243, 105, 104)"
     x, y, w = site.js("(() => { const b = document.querySelector('.bars').getBoundingClientRect(); return [b.x, b.y, b.width]; })()")
     pire = gains.index(min(gains))
     assert gains[pire] < 0 < max(gains)
@@ -410,8 +410,7 @@ def test_au_doigt_rien_ne_se_perd(site):
         ecran(site, 1440, 900)
 
 
-@pytest.mark.parametrize("page,quoi", [("en-jeu", "tbody tr.clic"), ("a-venir", "tbody tr.clic"), ("paris", "tbody tr.clic"),
-                                       ("calendrier", ".mois button"), ("joueurs", "main circle[role=presentation]"), ("modele", "circle.pt"), ("risque", ".se")])
+@pytest.mark.parametrize("page,quoi", [("paris", "tbody tr.clic"), ("calendrier", ".mois button"), ("joueurs", "main circle[role=presentation]"), ("modele", "circle.pt"), ("risque", ".se")])
 def test_chaque_page_repond_au_survol(site, page, quoi):
     dedans(site, page)
     attendre(site, f"document.querySelectorAll({json.dumps(quoi)}).length > 2", "de quoi survoler")
@@ -530,7 +529,8 @@ def test_un_pari_s_ouvre_sur_place_puis_en_entier(site):
 
 
 def tuiles(nav):
-    return [propre(x) for x in nav.js("[...document.querySelectorAll('.k .n .cache')].map(e => e.textContent)")]
+    """Les chiffres de la ligne sous le titre."""
+    return [propre(x) for x in nav.js("[...document.querySelectorAll('main .faits:not(.petit) b')].map(e => e.textContent)")]
 
 
 def chercher(nav, texte):
@@ -542,31 +542,76 @@ TOUT_LU = ("document.body.innerText + [...document.querySelectorAll('[title],[ar
 PANNEAU = "document.querySelector('.panneau')"
 
 
-def test_les_paris_en_cours_et_la_fiche_du_pari_choisi(site):
+def test_les_quatre_cartes_du_haut_ne_sont_que_sur_le_DASHBOARD(site):
+    dedans(site)
+    assert site.js("document.querySelectorAll('.k4 .k').length") == 4
+    for page in PAGES[1:]:
+        aller(site, page)
+        assert not site.js("!!document.querySelector('.k4')"), page
+
+
+def test_un_pari_en_cours_est_une_CARTE_comme_sur_le_site_d_origine(site):
     s, _ = dedans(site, "en-jeu")
     e = s["en_cours"]
-    assert tuiles(site) == [ecrit(sum(o["possible"] for o in e), 2), ecrit(sum(o["attendu"] for o in e), 2),
-                            ecrit(sum(o["mise"] for o in e), 2, False), str(len(e))]
-    noms = site.js("[...document.querySelectorAll('tbody tr.clic .moi')].map(q => q.textContent)")
-    assert sorted(noms) == sorted(o["joueur"] for o in e)
-    site.js("document.querySelectorAll('tbody tr.clic')[3].click()")
-    attendre(site, f"{PANNEAU}.querySelector('.moi').textContent === {json.dumps(noms[3])}", noms[3])
-    lui = next(o for o in e if o["joueur"] == noms[3])
-    assert propre(site.js(PANNEAU + ".querySelector('.res b').textContent")) == ecrit(lui["possible"], 2)
-    site.js("document.querySelector('.circuit.WTA').click()")
-    attendre(site, f"{PANNEAU} && document.querySelectorAll('tbody tr.clic').length === {sum(o['circuit'] == 'WTA' for o in e)}", "la WTA seule")
+    assert tuiles(site) == [str(len(e)), ecrit(sum(o["mise"] for o in e), 2, False), ecrit(sum(o["possible"] for o in e), 2),
+                            ecrit(sum(o["attendu"] for o in e), 2)]
+    vues = site.js("[...document.querySelectorAll('.billet')].map(b => [b.querySelector('.moi').textContent, [...b.querySelectorAll('dl div')].map(d => [...d.children].map(x => x.textContent)), b.querySelector('.pied:last-child b').textContent])")
+    assert sorted(v[0] for v in vues) == sorted(o["joueur"] for o in e)
+    for nom, lignes_, gain_ in vues:
+        o = next(o for o in e if o["joueur"] == nom)
+        l = {k: propre(v) for k, v in lignes_}
+        assert list(l) == ["Pari sur", "Mise", "Cote", "Prédiction", "Marge"], "toujours les memes, au meme endroit"
+        assert l["Pari sur"] == nom and l["Mise"] == ecrit(o["mise"], 2, False) and l["Cote"] == f"{o['cote']:.2f}"
+        assert l["Marge"].startswith(ecrit(o["attendu"], 2) + " (") and propre(gain_) == ecrit(o["possible"], 2)
+
+
+def test_les_cartes_se_rangent_par_circuit_ou_par_heure(site):
+    s, _ = dedans(site, "en-jeu")
+    e = s["en_cours"]
+    assert site.js("[...document.querySelectorAll('.groupe h2')].map(h => [...h.childNodes].find(n => n.nodeType === 3 && n.data.trim()).data.trim())") == \
+        [k for k in ("ATP", "WTA", "Doubles") if any(o["circuit"] == k for o in e)]
+    mises = [propre(x) for x in site.js("[...document.querySelectorAll('.groupe .faits')].map(f => f.querySelector('b').textContent)")]
+    assert mises == [ecrit(sum(o["mise"] for o in e if o["circuit"] == k), 2, False) for k in ("ATP", "WTA", "Doubles")]
+    site.js("[...document.querySelectorAll('[role=radio]')].find(b => b.textContent === 'Par heure').click()")
+    attendre(site, "/Aujourd’hui|Demain|En ce moment/.test(document.querySelector('.groupe h2').textContent)", "les jours")
+    site.js("document.querySelector('.rangee .WTA').click()")
+    attendre(site, f"document.querySelectorAll('.billet').length === {sum(o['circuit'] == 'WTA' for o in e)}", "la WTA seule")
+    dedans(site, "en-jeu")
+    assert site.js("document.querySelector('[role=radio][aria-checked=true]').textContent") == "Par heure", "le choix dure"
+    site.js("localStorage.clear()")
+
+
+def test_une_carte_ouvre_sa_fiche(site):
+    s, _ = dedans(site, "en-jeu")
+    nom = site.js("(() => { const b = document.querySelectorAll('.billet button')[3]; b.click(); return b.querySelector('.moi').textContent; })()")
+    attendre(site, f"document.querySelector('dialog .corps .moi')?.textContent === {json.dumps(nom)}", nom)
+    lui = next(o for o in s["en_cours"] if o["joueur"] == nom)
+    assert propre(site.js("document.querySelector('dialog .res b').textContent")) == ecrit(lui["possible"], 2)
+    fermer(site)
+
+
+@pytest.mark.parametrize("page", ["en-jeu", "a-venir"])
+def test_une_carte_se_souleve_sous_la_souris(site, page):
+    dedans(site, page)
+    attendre(site, "document.querySelectorAll('.billet').length > 2", "les cartes")
+    _sur(site, ".billet", 1)
+    attendre(site, "getComputedStyle(document.querySelectorAll('.billet')[1]).translate === '0px -4px'", "elle se souleve")
+    assert site.js("getComputedStyle(document.querySelectorAll('.billet')[0]).translate") == "none"
 
 
 def test_la_fiche_garde_son_onglet_quand_la_minute_passe(site):
     dedans(site, "en-jeu")
-    site.js("[...document.querySelectorAll('.panneau [role=tab]')].at(-1).click()")
-    attendre(site, "document.querySelectorAll('.panneau .m').length > 3", "les mesures du modele")
+    site.js("document.querySelectorAll('.billet button')[2].click()")
+    attendre(site, "!!document.querySelector('dialog [role=tab]')", "la fiche")
+    site.js("[...document.querySelectorAll('dialog [role=tab]')].at(-1).click()")
+    attendre(site, "document.querySelectorAll('dialog .m').length > 3", "les mesures du modele")
     lus = "performance.getEntriesByType('resource').filter(e => e.name.includes('/api/suivi')).length"
     avant = site.js(lus)
     attendre(site, f"{lus} > {avant + 1}", "deux actualisations")
-    assert site.js("document.querySelectorAll('.panneau .m').length") > 3
+    assert site.js("document.querySelectorAll('dialog .m').length") > 3
     # Et sans jamais s'etre videe entre-temps : relue a chaque minute, elle clignotait.
     assert site.js("performance.getEntriesByType('resource').filter(e => e.name.includes('/api/fiche')).length") == 1
+    fermer(site)
 
 
 def test_deux_lignes_identiques_ne_figent_RIEN(site):
@@ -575,9 +620,9 @@ def test_deux_lignes_identiques_ne_figent_RIEN(site):
     site.js("""const vraie = window.fetch; window.fetch = async (u, o) => { const r = await vraie(u, o); if (!String(u).includes('/api/suivi')) return r;
         const d = await r.json(); d.en_cours.push({...d.en_cours[0]}); d.a_venir.push({...d.a_venir[0]});
         return new Response(JSON.stringify(d), {status: 200, headers: {'content-type': 'application/json'}}); }""")
-    attendre(site, f"document.querySelectorAll('tbody tr.clic').length === {len(s['en_cours']) + 1}", "le pari en double")
+    attendre(site, f"document.querySelectorAll('.billet').length === {len(s['en_cours']) + 1}", "le pari en double")
     aller(site, "a-venir")
-    assert propre(site.js("document.querySelector('.k .s').textContent")) == f"sur {len(s['a_venir']) + 1} matchs"
+    assert f"sur {len(s['a_venir']) + 1} matchs" in propre(site.js("document.querySelector('.faits').textContent"))
     aller(site, "dashboard")
     assert site.js("__erreurs") == []
 
@@ -589,11 +634,11 @@ def test_les_opportunites_sont_celles_du_ROBOT(site):
     assert tuiles(site)[:2] == [str(len(bons)), str(len(libres))]
     for k, l in ((0, bons), (1, libres)):
         site.js(f"document.querySelectorAll('main [role=radio]')[{k}].click()")
-        attendre(site, f"document.querySelectorAll('tbody tr.clic').length === {len(l)}", f"{len(l)} matchs")
+        attendre(site, f"document.querySelectorAll('.billet').length === {len(l)}", f"{len(l)} matchs")
     fort = max(libres, key=lambda m: max(m["a"]["marge"], m["b"]["marge"]))
     choisir_dans(site, "Ranger", "Par marge")
     meilleur = max((fort["a"], fort["b"]), key=lambda c: c["marge"])["nom"]
-    attendre(site, f"document.querySelector('tbody tr.clic .gagne').textContent === {json.dumps(meilleur)}", meilleur)
+    attendre(site, f"document.querySelector('.billet .moi').textContent === {json.dumps(meilleur)}", meilleur)
 
 
 def test_le_direct_montre_chaque_match_et_l_ouvre_a_cote(site):
@@ -681,7 +726,7 @@ def test_la_calibration_dit_les_notes_de_PYTHON(site):
     s, _ = dedans(site, "modele")
     n = notes_du_modele(pour_le_modele(preparer(data._prepare_bets_data_cached(1, True, s["saisons"][0]))))
     assert tuiles(site) == [f"{n['observe']:.1f} %".replace(".", ","), f"{n['brier']:.4f}".replace(".", ","),
-                            f"{n['logloss']:.4f}".replace(".", ","), f"{n['ece'] * 100:.1f} %".replace(".", ",")]
+                            f"{n['logloss']:.4f}".replace(".", ",")]
 
 
 def test_le_risque_retrouve_la_pire_baisse(site):
@@ -713,10 +758,11 @@ def test_les_machines_onglet_par_onglet(site):
     fermer(site)
     site.js("[...document.querySelectorAll('[role=tab]')].at(-1).click()")
     j = lire(site, "couverture?debut=2026-01-01")["joueurs"]
-    attendre(site, f"document.querySelectorAll('.k .n .cache').length === 4 && document.querySelectorAll('.k .n .cache')[2].textContent === '{sum(not x['trouves'] for x in j)}'", "les joueurs jamais trouves")
+    attendre(site, f"document.querySelector('.ct [role=radio] small')?.textContent === '{sum(not x['trouves'] for x in j)}'", "les joueurs jamais trouves")
+    assert tuiles(site)[0] == str(len(j))
 
 
-@pytest.mark.parametrize("page,rang", [("en-jeu", "tbody tr.clic"), ("a-venir", "tbody tr.clic"), ("direct", ".match"),
+@pytest.mark.parametrize("page,rang", [("en-jeu", ".billet button"), ("a-venir", ".billet button"), ("direct", ".match"),
                                        ("paris", "tbody tr.clic"), ("calendrier", ".mois button"), ("joueurs", "tbody tr.clic")])
 def test_au_telephone_la_fiche_glisse_par_dessus(site, page, rang):
     try:

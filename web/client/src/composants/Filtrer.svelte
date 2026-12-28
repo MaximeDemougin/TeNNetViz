@@ -15,6 +15,6 @@
 </div>
 
 <style>
-  .d { position: relative; } .d > .p b { min-width: 22px; text-align: center; border-radius: 99px; background: var(--vert); color: #0c1512; font-size: 14px; } .volet { position: absolute; z-index: 32; right: 0; top: calc(100% + 8px); width: 340px; padding: 18px; border-radius: 20px; background: #1f232c; box-shadow: 0 20px 60px rgb(0 0 0 / 0.55); } .volet > div { display: flex; flex-wrap: wrap; gap: 6px; } .volet .p:not([aria-pressed='true']) { background: var(--leve2); } h3 { font-size: 16px; font-weight: 450; color: var(--e2); margin-bottom: 9px; } h3:not(:first-child) { margin-top: 18px; }
+  .d { position: relative; } .d > .p b { min-width: 22px; text-align: center; border-radius: 99px; background: var(--vert); color: #0c1512; font-size: 14px; } .volet { position: absolute; z-index: 32; right: 0; top: calc(100% + 8px); width: 340px; padding: 18px; border-radius: 20px; background: var(--leve); box-shadow: 0 20px 60px rgb(0 0 0 / 0.55); } .volet > div { display: flex; flex-wrap: wrap; gap: 6px; } .volet .p:not([aria-pressed='true']) { background: var(--leve2); } h3 { font-size: 16px; font-weight: 400; color: var(--e2); margin-bottom: 9px; } h3:not(:first-child) { margin-top: 18px; }
   @media (max-width: 900px) { .d { position: static; } .volet { position: fixed; inset: auto 14px calc(76px + env(safe-area-inset-bottom)); width: auto; } .volet .p { height: 44px; } }
 </style>

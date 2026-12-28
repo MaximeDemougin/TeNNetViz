@@ -17,7 +17,7 @@
   <Tete />
   <div class="k4">
     <Carte teinte={s.gain < 0 ? 'rouge' : 'vert'} titre="Gains nets" signe valeur={argent(s.gain)} barres={barres((g) => g.gain, argent)}>ROI <b class={ton(s.roi)}>{pourcent(s.roi)}</b></Carte>
-    <Carte teinte="bleu" titre="Gains attendus" valeur={argent(s.attendu)} barres={barres((g) => g.attendu, argent)}>{s.paris ? `tu es ${argent(Math.abs(ecart), false)} ${ecart < 0 ? 'en dessous' : 'au-dessus'}${h ? (h.etat === 'normal' ? ', normal' : ', rare') : ''}` : 'aucun pari'}</Carte>
+    <Carte teinte="bleu" titre="Gains attendus" valeur={argent(s.attendu)} barres={barres((g) => g.attendu, argent)}>{s.paris ? `écart ${argent(ecart)}${h ? (h.etat === 'normal' ? ', normal' : ', rare') : ''}` : 'aucun pari'}</Carte>
     <Carte teinte="ambre" titre="Mises totales" valeur={argent(s.mise, false, 0)} barres={barres((g) => g.mise, (v) => argent(v, false, 0))}>{s.paris ? `${argent(s.mise / s.paris, false, 1)} par pari` : 'rien de misé'}</Carte>
     <Carte teinte="encre" titre="Paris" valeur={nombre(s.paris)} barres={barres((g) => g.paris, nombre)}>{s.paris ? `${pourcent(s.taux, 0, false)} gagnés` : 'aucun réglé'}</Carte>
   </div>
@@ -25,6 +25,6 @@
 </div>
 
 <style>
-  .bas { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px; } .gauche { display: grid; gap: 18px; align-content: start; grid-template-columns: minmax(0, 1fr); }
-  @media (max-width: 1240px) { .bas { grid-template-columns: minmax(0, 1fr) 360px; } } @media (max-width: 1100px) { .bas { grid-template-columns: minmax(0, 1fr); } .gauche { display: contents; } .bas > :global(.liste) { order: 1; } .gauche > :global(.ct:nth-child(2)) { order: 2; } } @media (max-width: 900px) { .bas { gap: 10px; } }
+  .bas { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: var(--ecart); } .gauche { display: grid; gap: var(--ecart); align-content: start; grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 1240px) { .bas { grid-template-columns: minmax(0, 1fr) 360px; } } @media (max-width: 1100px) { .bas { grid-template-columns: minmax(0, 1fr); } .gauche { display: contents; } .bas > :global(.liste) { order: 1; } .gauche > :global(.ct:nth-child(2)) { order: 2; } } @media (max-width: 900px) { .bas { gap: 12px; } }
 </style>

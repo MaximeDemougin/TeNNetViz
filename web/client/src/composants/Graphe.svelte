@@ -49,7 +49,7 @@
 </div>
 
 <style>
-  .g { position: relative; } svg { display: block; position: absolute; inset: 0; touch-action: pan-y; } text { fill: var(--e3); font-size: 15px; font-weight: 450; } line { stroke: #20242d; } .zero { stroke: #343a46; }
+  .g { position: relative; } svg { display: block; position: absolute; inset: 0; touch-action: pan-y; } text { fill: var(--e3); font-size: 15px; font-weight: 400; } line { stroke: var(--grille); } .zero { stroke: var(--zero); }
   .s { fill: none; stroke-linejoin: round; } .zone { fill: rgb(60 201 167 / 0.13); } .diag { stroke: var(--encre); stroke-dasharray: 6 6; stroke-width: 1.2; } .fo { stroke: var(--vert); stroke-width: 2; opacity: 0.55; } circle { fill: var(--vert); stroke: var(--fond); stroke-width: 3; transition: transform 0.3s var(--souple); transform-box: fill-box; transform-origin: center; } .pt:hover { transform: scale(1.5); } .doigt { fill: #fff; pointer-events: none; } .vise { stroke: rgb(255 255 255 / 0.4); }
-  .bulle { position: absolute; top: 0; transform: translateX(-50%); background: var(--encre); color: #14151a; border-radius: 99px; padding: 5px 14px; white-space: nowrap; pointer-events: none; }
+  .bulle { position: absolute; top: 0; transform: translateX(-50%); background: var(--encre); color: var(--carte); border-radius: 99px; padding: 5px 14px; white-space: nowrap; pointer-events: none; }
 </style>

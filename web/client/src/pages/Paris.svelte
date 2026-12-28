@@ -33,6 +33,6 @@
 </div>
 
 <style>
-  .bilan { margin-right: auto; color: var(--e2); } .champ { width: 150px !important; transition: width 0.35s var(--souple), background 0.2s; } .champ:focus { width: 230px !important; } .jour { display: flex; justify-content: space-between; padding: 18px 12px 6px; color: var(--e2); } .jour b:first-child { font-weight: 450; } .deuxl { font-size: 17px; } .sets2 { font-size: 17px; }
+  .bilan { margin-right: auto; color: var(--e2); } .champ { width: 150px !important; transition: width 0.35s var(--souple), background 0.2s; } .champ:focus { width: 230px !important; } .jour { display: flex; justify-content: space-between; padding: 18px 12px 6px; color: var(--e2); } .jour b:first-child { font-weight: 400; } .deuxl { font-size: 17px; } .sets2 { font-size: 17px; }
   @media (max-width: 900px) { .bilan { width: 100%; } .champ { flex: 1 1 100%; } }
 </style>
