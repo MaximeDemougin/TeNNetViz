@@ -1,6 +1,7 @@
 <script>
-  // Un choix parmi quelques-uns. Ce qui est choisi : clair sur sombre.
-  let { options, valeur, changer, nom } = $props();
+  // Un choix parmi quelques-uns. Ce qui est choisi : clair sur sombre ; en
+  // `sobre`, un simple trait dessous.
+  let { options, valeur, changer, nom, sobre = false } = $props();
   let boite = $state(), place = $state.raw({ x: 0, l: 0 }), x = 0;
   const actif = $derived(options.findIndex((o) => o.v === valeur));
   function mesurer() {
@@ -11,7 +12,7 @@
     place = { x, l: b ? b.offsetWidth : 0 };
   }
   $effect(() => {
-    actif; mesurer();
+    actif; sobre; mesurer();
     const o = new ResizeObserver(mesurer);
     o.observe(boite);
     document.fonts?.ready.then(mesurer);
@@ -27,7 +28,7 @@
   }
 </script>
 
-<div class="choix" role="radiogroup" aria-label={nom} tabindex="-1" bind:this={boite} onkeydown={clavier}>
+<div class={['choix', { sobre }]} role="radiogroup" aria-label={nom} tabindex="-1" bind:this={boite} onkeydown={clavier}>
   <span class="curseur" style:transform="translateX({place.x}px)" style:width="{place.l}px"></span>
   {#each options as o, i (o.v)}
     <button type="button" role="radio" aria-checked={i === actif} tabindex={i === Math.max(actif, 0) ? 0 : -1} onclick={() => changer(o.v)}>{o.nom}</button>
@@ -42,4 +43,6 @@
   button:hover { color: var(--encre); }
   button[aria-checked='true'], button[aria-checked='true']:hover { color: var(--fond); }
   @media (max-width: 720px) { button { padding: 0 14px; min-height: 42px; } }
+  .sobre { background: none; padding: 0; gap: 22px; } .sobre button { padding: 0; border-radius: 0; } .sobre .curseur { top: auto; bottom: 3px; height: 3px; }
+  .sobre button[aria-checked='true'], .sobre button[aria-checked='true']:hover { color: var(--encre); }
 </style>

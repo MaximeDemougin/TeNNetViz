@@ -3,7 +3,7 @@
   import { argent, pluriel } from '../lib/format.js';
   import { adoucir } from '../lib/serie.js';
   import Etiquette from './Etiquette.svelte';
-  let { tuiles, choisi, choisir, unites } = $props();
+  let { tuiles, choisi, choisir, unites, sobre = false } = $props();
   const L = 180, H = 44;
   function trait(points) {
     if (points.length < 2) return '';
@@ -12,12 +12,12 @@
   }
 </script>
 
-<div class="tuiles" role="group" aria-label="Compétitions">
+<div class={['tuiles', { sobre }]} role="group" aria-label="Compétitions">
   {#each tuiles as t (t.nom)}
     <button type="button" data-circuit={t.nom} aria-pressed={choisi === t.nom} onclick={() => choisir(choisi === t.nom ? null : t.nom)}>
-      <span class="haut"><Etiquette circuit={t.nom} /><span class="n">{pluriel(t.paris, 'pari')}</span></span>
+      {#if sobre}<i></i><span>{t.nom}</span><b>{argent(t.gain, unites, true)}</b>{:else}<span class="haut"><Etiquette circuit={t.nom} /><span class="n">{pluriel(t.paris, 'pari')}</span></span>
       <span class="chiffre">{argent(t.gain, unites, true)}</span>
-      <svg viewBox="0 0 {L} {H}" preserveAspectRatio="none" aria-hidden="true"><path d={trait(t.points)} /></svg>
+      <svg viewBox="0 0 {L} {H}" preserveAspectRatio="none" aria-hidden="true"><path d={trait(t.points)} /></svg>{/if}
     </button>
   {/each}
 </div>
@@ -33,4 +33,9 @@
   button[aria-pressed='true'] { background: var(--plein); color: var(--sur); } [aria-pressed='true'] .n { color: var(--sur); } [aria-pressed='true'] path { stroke: var(--sur); }
   [aria-pressed='true'] :global(span[data-circuit]) { background: var(--sur); color: var(--plein); }
   @media (max-width: 720px) { .tuiles { gap: 8px; } button { padding: 12px; border-radius: 18px; } .n, svg { display: none; } .chiffre { font-size: 1.22rem; } }
+  .sobre { display: flex; flex-wrap: wrap; gap: 6px 34px; }
+  .sobre button, .sobre button[aria-pressed='true'], .sobre button:not([aria-pressed='true']):hover { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; background: none; border-radius: 6px; color: var(--encre); transform: none; font-size: 1.08rem; }
+  .sobre i { width: 12px; height: 12px; border-radius: 50%; background: var(--plein); } .sobre span { color: var(--encre2); } .sobre b { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sobre button:hover span, .sobre [aria-pressed='true'] span { color: var(--encre); } .sobre [aria-pressed='true'] span { text-decoration: underline; text-decoration-color: var(--teinte); text-decoration-thickness: 3px; text-underline-offset: 7px; }
+  @media (max-width: 720px) { .sobre { gap: 0 10px; justify-content: space-between; } .sobre button, .sobre button[aria-pressed='true'] { gap: 6px; font-size: 0.95rem; } .sobre i { width: 10px; height: 10px; } }
 </style>

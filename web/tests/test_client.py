@@ -184,11 +184,36 @@ def test_sans_euros_il_n_en_reste_AUCUN_et_le_choix_dure(site):
     site.js("localStorage.clear()")
 
 
+def afficher(nav, nom):
+    nav.js(f"[...document.querySelectorAll('[role=radio]')].find(b => b.textContent === '{nom}').click()")
+    attendre(nav, f"!!document.querySelector('main.epure') === {'true' if nom == 'Épuré' else 'false'}", f"l'affichage {nom}")
+
+
+def test_l_affichage_epure_dit_les_MEMES_chiffres_et_se_retient(site):
+    r = dedans(site)
+    try:
+        afficher(site, "Épuré")
+        assert site.js(GEANT) == ecrit(r["bilan"]["gain"])
+        assert site.js("document.querySelectorAll('.ruban, .ligne, .forme, rect').length") == 0, "rien de l'autre"
+        listes = site.js("""[...document.querySelectorAll('.liste')].map(s => [...s.querySelectorAll('li')]
+            .map(l => [l.dataset.circuit, l.querySelector('.valeur').textContent]))""")
+        assert listes[0] == [[x["circuit"], ecrit(x["possible"])] for x in r["en_jeu"][:6]]
+        assert listes[1] == [[x["circuit"], ecrit(x["gain"])] for x in r["resultats"][:6]]
+        site.cdp("Page.reload")
+        time.sleep(0.4)
+        attendre(site, "!!document.querySelector('main.epure')", "l'affichage epure, encore")
+    finally:
+        afficher(site, "Complet")
+        site.js("localStorage.clear()")
+
+
+@pytest.mark.parametrize("affichage", ["Complet", "Épuré"])
 @pytest.mark.parametrize("largeur", [360, 390, 768, 1024, 1440, 1920])
-def test_rien_ne_deborde_et_tout_se_touche(site, largeur):
+def test_rien_ne_deborde_et_tout_se_touche(site, largeur, affichage):
     try:
         ecran(site, largeur, 860)
         dedans(site)
+        afficher(site, affichage)
         time.sleep(0.5)
         assert site.js("document.documentElement.scrollWidth") <= largeur
         if largeur < 600:
@@ -196,6 +221,8 @@ def test_rien_ne_deborde_et_tout_se_touche(site, largeur):
                 .map(b => [b.innerText.slice(0, 20), b.getBoundingClientRect().height]).filter(x => x[1] && x[1] < 36)""")
             assert petits == []
     finally:
+        afficher(site, "Complet")
+        site.js("localStorage.clear()")
         ecran(site, 1440, 900)
 
 

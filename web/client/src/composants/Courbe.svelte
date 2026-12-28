@@ -4,13 +4,15 @@
   import { argent, jour, mois, nombre, teinte } from '../lib/format.js';
   import { adoucir, graduations } from '../lib/serie.js';
 
-  // `autres` : les circuits, en traits fins derriere le total.
-  let { points, autres = [], circuit = null, surfaces, unites, survol = $bindable(null), choisirSurface } = $props();
+  // `autres` : les circuits, en traits fins derriere le total. `epure` : la
+  // courbe et ses mois, sans les barres de chaque jour ni les surfaces.
+  let { points, autres = [], circuit = null, surfaces, unites, survol = $bindable(null), choisirSurface, epure = false } = $props();
   let w = $state(1000), h = $state(440);
-  const G = 4, HAUT = 22, BARRES = 56, PIED = 62, N = 420;
+  const G = 4, HAUT = 22, N = 420;
+  const BARRES = $derived(epure ? 0 : 56), PIED = $derived(epure ? 26 : 62);
 
   // A droite, la place d'ecrire le nom des circuits au bout de leur trait.
-  const D = $derived(autres.length && w > 700 ? 86 : 30);
+  const D = $derived(autres.length && w > 700 ? 86 : epure ? 12 : 30);
   const t0 = $derived(points[0].t), t1 = $derived(points.at(-1).t);
   const x = $derived((t) => (t1 > t0 ? G + ((t - t0) / (t1 - t0)) * (w - G - D) : (w - D) / 2));
   const tousLes = $derived([...points.flatMap((p) => [p.c, p.ca]), ...autres.flatMap((o) => o.points.map((p) => p.c))]);
@@ -50,7 +52,7 @@
 
   const i = $derived(survol ?? points.length - 1);
   const p = $derived(points[Math.min(i, points.length - 1)]);
-  const reperes = $derived(graduations(bas, haut, h < 380 ? 3 : 4));
+  const reperes = $derived(epure ? [0] : graduations(bas, haut, h < 380 ? 3 : 4));
 
   const borne = $derived.by(() => { const g = points.map((q) => Math.abs(q.g)).sort((a, b) => a - b); return g[Math.floor(g.length * 0.95)] || g.at(-1) || 1; });
   const largeur = $derived(Math.max(1.2, Math.min(12, ((w - G - D) / Math.max(points.length, 1)) * 0.62)));
@@ -104,23 +106,23 @@
       {#each autres as o (o.nom)}<path class="autre" data-circuit={o.nom} d={exact('c', o.points)} />{/each}
       <path class="attendu" d={pose ? exact('ca') : chemin(ca.current)} />
       <path class="gains" d={pose ? exact('c') : chemin(c.current)} />
-      {#each points as q, k (q.j)}
+      {#if !epure}{#each points as q, k (q.j)}
         <rect rx={Math.min(largeur / 2, 3)} class={[q.g >= 0 ? 'plus' : 'moins', { vise: k === survol }]} x={x(q.t) - largeur / 2} width={largeur} y={q.g >= 0 ? milieu - barre(q) : milieu} height={barre(q)} />
-      {/each}
+      {/each}{/if}
     </g>
-    <line class="axe" x1="0" x2={w - D} y1={milieu} y2={milieu} />
+    {#if !epure}<line class="axe" x1="0" x2={w - D} y1={milieu} y2={milieu} />{/if}
     {#if points.length > 6}<text class="nom" x={w - D - 2} y={y(points.at(-1).ca) + (points.at(-1).ca >= points.at(-1).c ? -13 : 24)} text-anchor="end">attendu</text>{/if}
     {#if survol !== null}<line class="viseur" x1={x(p.t)} x2={x(p.t)} y1={HAUT - 14} y2={h - PIED} /><circle class="noeud" cx={x(p.t)} cy={y(p.ca)} r="5" />{/if}
     <circle class="bout" r="8" cx={survol === null ? w - D : x(p.t)} cy={survol === null ? HAUT + c.current[N - 1] * (sol - HAUT) : y(p.c)} />
     {#if D > 60}{#each noms as o (o.nom)}<text class="bout-nom" data-circuit={o.nom} x={w - D + 12} y={o.y}>{o.nom}</text>{/each}{/if}
     {#each dates as d (d.nom + d.x)}<text class="date" x={d.x} y={h - 4}>{d.nom}</text>{/each}
   </svg>
-  <div class="ruban">
+  {#if !epure}<div class="ruban">
     {#each blocs as b, k (b.debut)}
       <button type="button" style:left="{b.x0}px" style:width="{b.x1 - b.x0 - (k < blocs.length - 1 ? 3 : 0)}px" style:background={teinte(b.s)}
         aria-label="Voir seulement : {b.s.toLowerCase()}, du {jour(new Date(b.a))} au {jour(new Date(b.b))}" onclick={() => choisirSurface(b)}>{#if b.x1 - b.x0 > b.s.length * 8 + 20}{b.s.toLowerCase()}{/if}</button>
     {/each}
-  </div>
+  </div>{/if}
 </div>
 
 <style>

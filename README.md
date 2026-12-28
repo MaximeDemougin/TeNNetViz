@@ -66,6 +66,8 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
   WTA, jaune doubles, vert gagné, rouge perdu (plus le bouton principal, vert) ; **le logo apparaît une fois par page**. Les couleurs
   sont dans `src/style.css`. `EssaiPolices.svelte` est provisoire : il part, avec
   trois des quatre polices, dès que l'une est choisie.
+- Deux affichages, au choix et retenus par le navigateur : **Complet**, et **Épuré**
+  (un total, une courbe, trois listes, rien d'encadré).
 - `python -m pytest web/tests -q`, dans un environnement **sans** Streamlit.
 
 ## Tests
