@@ -209,3 +209,5 @@ __marimo__/
 credentials.yml
 .vscode
 secrets.toml
+# Le code du nouveau site, pas une bibliotheque installee.
+!web/client/src/lib/
