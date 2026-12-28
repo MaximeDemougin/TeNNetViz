@@ -375,6 +375,21 @@ def test_survoler_un_mois_change_le_chiffre_de_la_carte(site):
     cartes(site, p)
 
 
+def test_un_mois_gagnant_reste_VERT_quoi_qu_on_survole(site):
+    """Survoler un mois perdant ne repeint pas les autres : seul le grand chiffre change."""
+    _, p = dedans(site)
+    mois = sorted({o["quand"][:7] for o in p})
+    gains = [gain([o for o in p if o["quand"].startswith(m)]) for m in mois]
+    couleurs = "[...document.querySelectorAll('.bars')[0].children].map(u => getComputedStyle(u, '::after').backgroundColor)"
+    vert, rouge = "rgb(46, 189, 150)", "rgb(240, 96, 95)"
+    x, y, w = site.js("(() => { const b = document.querySelector('.bars').getBoundingClientRect(); return [b.x, b.y, b.width]; })()")
+    pire = gains.index(min(gains))
+    assert gains[pire] < 0 < max(gains)
+    _souris(site, "mouseMoved", x + w * (pire + 0.5) / len(mois), y + 20)
+    attendre(site, f"getComputedStyle(document.querySelector('.k .n')).color === {json.dumps(rouge)}", "le chiffre en rouge")
+    assert site.js(couleurs) == [rouge if g < 0 else vert for g in gains]
+
+
 def test_survoler_un_pari_le_montre_sur_la_courbe(site):
     dedans(site)
     _sur(site, ".liste .bloc:has(.cachees) .m", 0)

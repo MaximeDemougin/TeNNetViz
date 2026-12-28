@@ -16,7 +16,7 @@
 <div class="tout">
   <Tete />
   <div class="k4">
-    <Carte teinte={s.gain < 0 ? 'rouge' : 'vert'} titre="Gains nets" valeur={argent(s.gain)} barres={barres((g) => g.gain, argent)}>ROI <b class={ton(s.roi)}>{pourcent(s.roi)}</b></Carte>
+    <Carte teinte={s.gain < 0 ? 'rouge' : 'vert'} titre="Gains nets" signe valeur={argent(s.gain)} barres={barres((g) => g.gain, argent)}>ROI <b class={ton(s.roi)}>{pourcent(s.roi)}</b></Carte>
     <Carte teinte="bleu" titre="Gains attendus" valeur={argent(s.attendu)} barres={barres((g) => g.attendu, argent)}>{s.paris ? `tu es ${argent(Math.abs(ecart), false)} ${ecart < 0 ? 'en dessous' : 'au-dessus'}${h ? (h.etat === 'normal' ? ', normal' : ', rare') : ''}` : 'aucun pari'}</Carte>
     <Carte teinte="ambre" titre="Mises totales" valeur={argent(s.mise, false, 0)} barres={barres((g) => g.mise, (v) => argent(v, false, 0))}>{s.paris ? `${argent(s.mise / s.paris, false, 1)} par pari` : 'rien de misé'}</Carte>
     <Carte teinte="encre" titre="Paris" valeur={nombre(s.paris)} barres={barres((g) => g.paris, nombre)}>{s.paris ? `${pourcent(s.taux, 0, false)} gagnés` : 'aucun réglé'}</Carte>
