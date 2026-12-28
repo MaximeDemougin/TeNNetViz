@@ -1,12 +1,12 @@
 <script>
+  import Agenda from '../composants/Agenda.svelte';
   import Chiffre from '../composants/Chiffre.svelte';
   import Choix from '../composants/Choix.svelte';
   import Courbe from '../composants/Courbe.svelte';
   import Forme from '../composants/Forme.svelte';
   import Occasions from '../composants/Occasions.svelte';
-  import Reseau from '../composants/Reseau.svelte';
   import Resultats from '../composants/Resultats.svelte';
-  import { argent, dateLongue, jour, nombre, pluriel, pourcent } from '../lib/format.js';
+  import { argent, dateLongue, jour, nombre, pourcent } from '../lib/format.js';
   import { bilan, cumuler, ilYA } from '../lib/serie.js';
 
   let { vue } = $props();
@@ -24,7 +24,6 @@
   const p = $derived(survol === null ? null : points[Math.min(survol, points.length - 1)]);
   const titre = $derived(p ? `${jour(new Date(p.t))}, ${(p.s || 'surface inconnue').toLowerCase()}`
     : surface ? `Saison ${vue.saison}, ${surface.s.toLowerCase()}` : periode === 'saison' ? (vue.saison ? `Saison ${vue.saison}` : 'Nouvelle saison') : `Les ${periode} derniers jours`);
-  const engages = $derived(vue.en_jeu);
 </script>
 
 <main>
@@ -58,8 +57,7 @@
   </section>
 
   <section class="jeu">
-    <h2>En jeu</h2>
-    {#if engages.length}<Reseau paris={engages} unites={u} maintenant={vue.maintenant} />{:else}<p class="vide">Rien en jeu.</p>{/if}
+    {#if vue.en_jeu.length}<Agenda paris={vue.en_jeu} unites={u} maintenant={vue.maintenant} />{:else}<h2>En jeu</h2><p class="vide">Rien en jeu.</p>{/if}
   </section>
 
   <section class="resultats">
@@ -79,8 +77,8 @@
   header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 30px; margin: 24px 0 -38px; }
   h1 { font: 700 1.35rem/1.2 var(--texte); color: var(--encre2); }
   .alerte { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-  .alerte i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--alerte); } .alerte.agir i { border-color: var(--perte); background: var(--perte); }
-  .saison { background: var(--plan); border-radius: 8px 72px 72px 8px; padding: 24px 34px 20px; }
+  .alerte i { width: 11px; height: 11px; border-radius: 50%; background: var(--alerte); } .alerte.agir i { background: var(--perte); }
+  .saison { background: var(--plan); border-radius: 14px; padding: 24px 34px 20px; }
   .tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
   .titre { font-weight: 600; font-size: 1.12rem; }
   .geant { font-size: clamp(5rem, 11vw, 10.4rem); font-weight: 800; letter-spacing: -0.012em; margin: 4px 0 0 -4px; }
@@ -88,7 +86,7 @@
   .graphique { height: clamp(340px, 44vh, 440px); }
   h2 { margin-bottom: 20px; }
   .vide { color: var(--encre2); padding: 18px 0 30px; }
-  @media (max-width: 1080px) { main { grid-template-columns: minmax(0, 1fr); } .saison { border-radius: 8px 44px 44px 8px; } }
+  @media (max-width: 1080px) { main { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 720px) { main { padding: 0 16px 60px; gap: 44px; } header { margin: 20px 0 -28px; } .saison { margin: 0 -16px; border-radius: 0; padding: 20px 16px; }
     .tete { flex-direction: column; gap: 14px; } .geant { font-size: clamp(4.6rem, 25vw, 7.5rem); } dl { gap: 18px; justify-content: space-between; } dd { min-width: 0; font-size: 1.1rem; } .graphique { height: 360px; } }
 </style>

@@ -214,5 +214,37 @@ def test_tout_texte_se_lit_le_jour_et_la_nuit():
                 assert _contraste(j[texte], j[fond]) >= 4.5, (nom, texte, fond)
         for surface in ("dur", "terre", "gazon"):
             assert _contraste(j["sur-surface"], j[surface]) >= 4.5, (nom, surface)
-        for bout in ("logo-haut", "logo-bas"):
-            assert _contraste(j["sur-logo"], j[bout]) >= 4.5, bout
+        assert _contraste(j["sur-bouton"], j["bouton"]) >= 4.5
+        # Le fond est NEUTRE : du vert sur du vert, et plus rien ne ressort.
+        for fond in ("fond", "plan", "creux", "trait"):
+            canaux = [int(j[fond][k:k + 2], 16) for k in (1, 3, 5)]
+            assert max(canaux) - min(canaux) <= 14, (nom, fond, "a une couleur")
+
+
+def test_le_logo_n_apparait_qu_UNE_fois_par_page(site):
+    dedans(site)
+    assert site.js("document.querySelectorAll('[data-logo]').length") == 1
+    dehors(site)
+    assert site.js("document.querySelectorAll('[data-logo]').length") == 1
+
+
+def test_le_vert_ne_sert_qu_a_l_argent_gagne():
+    """Une couleur qui sert a tout ne dit plus rien."""
+    permis = ("gain", "bout", ".haut i", ".ecart", ".possible")
+    for f in (CLIENT / "src").rglob("*.svelte"):
+        for selecteur in re.findall(r"([^{}\n;]*)\{[^{}]*var\(--vert\)[^{}]*\}", f.read_text(encoding="utf-8")):
+            assert any(p in selecteur for p in permis), f"{f.name} : {selecteur.strip()}"
+
+
+def test_les_paris_en_cours_disent_risque_et_gain_a_la_meme_echelle(site):
+    r = dedans(site)
+    large = site.js("""[...document.querySelectorAll('.ligne')].map(l => [l.querySelector('.risque'), l.querySelector('.piste .gain')]
+        .map(e => e.getBoundingClientRect().width))""")
+    p = r["en_jeu"][:len(large)]
+    unite = large[0][0] / p[0]["mise"]
+    for (risque, gain), x in zip(large, p):
+        assert risque == pytest.approx(x["mise"] * unite, abs=1) and gain == pytest.approx(x["possible"] * unite, abs=1)
+    avant = len(large)
+    site.js("document.querySelector('.suite').click()")
+    attendre(site, f"document.querySelectorAll('.ligne').length === {len(r['en_jeu'])}", f"les {len(r['en_jeu'])} paris")
+    assert len(r["en_jeu"]) > avant

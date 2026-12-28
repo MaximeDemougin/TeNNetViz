@@ -21,8 +21,8 @@
   .traits { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 92px; background: linear-gradient(var(--neutre), var(--neutre)) center / 100% 1px no-repeat; }
   span { position: relative; }
   i { position: absolute; left: 14%; right: 14%; transition: filter 0.15s; }
-  .haut i { bottom: 50%; background: var(--vert); border-radius: 99px 99px 0 0; }
-  .sous i { top: 50%; background: var(--perte); border-radius: 0 0 99px 99px; }
+  .haut i { bottom: 50%; background: var(--vert); border-radius: 2px 2px 0 0; }
+  .sous i { top: 50%; background: var(--perte); border-radius: 0 0 2px 2px; }
   .traits:hover span:not(.vise) i { opacity: 0.45; }
   p { min-height: 1.5em; margin-top: 6px; color: var(--encre2); } b { font-weight: 700; }
 </style>

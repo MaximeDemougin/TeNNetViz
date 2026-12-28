@@ -61,9 +61,10 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
   `occasions.py` sans charger Streamlit (`memoire.py` en prend le relais). En mode
   « sans euros », les montants partent déjà divisés par leur mise : aucun euro ne
   quitte le serveur.
-- `web/client/` : Svelte, des composants à nous. Les formes viennent du logo : la
-  **demi-balle** pour ce qui se choisit, les **nœuds et circuits** pour ce qui se
-  relie. Les couleurs aussi (`src/style.css`).
+- `web/client/` : Svelte, des composants à nous. Deux règles, que les tests
+  vérifient : **le fond est neutre et le vert ne dit que « argent gagné »** (plus
+  le bouton principal) ; **le logo apparaît une fois par page**. Les couleurs
+  sont dans `src/style.css`.
 - `python -m pytest web/tests -q`, dans un environnement **sans** Streamlit.
 
 ## Tests

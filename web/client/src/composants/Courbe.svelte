@@ -5,7 +5,6 @@
   import { graduations } from '../lib/serie.js';
 
   let { points, surfaces, unites, survol = $bindable(null), choisirSurface } = $props();
-  const uid = $props.id();
   let w = $state(1000), h = $state(440);
   const G = 4, D = 34, HAUT = 22, BARRES = 56, PIED = 62, N = 420;
 
@@ -86,16 +85,13 @@
   <svg width={w} height={h} role="slider" tabindex="0" aria-label="Parcourir les gains jour par jour" aria-valuemin="1" aria-valuemax={points.length - 1} aria-valuenow={i}
     aria-valuetext="{jour(new Date(p.t))} : {argent(p.c, unites, true)}, attendu {argent(p.ca, unites, true)}"
     onpointermove={viser} onpointerdown={viser} onpointerleave={() => (survol = null)} onkeydown={clavier} onblur={() => (survol = null)}>
-    <defs>
-      <linearGradient id="{uid}v" x1="0" y1={HAUT} x2="0" y2={sol} gradientUnits="userSpaceOnUse"><stop stop-color="var(--logo-haut)" /><stop offset="1" stop-color="var(--logo-bas)" /></linearGradient>
-    </defs>
     {#each reperes as r (r)}
       <line class={['repere', { zero: r === 0 }]} x1="0" x2={w} y1={y(r)} y2={y(r)} />
       <text class="echelle" x={r === 0 ? w : 2} y={y(r) + (r === 0 ? 17 : -6)} text-anchor={r === 0 ? 'end' : 'start'}>{nombre(r)}{'\u00a0'}{unites ? 'u' : '€'}</text>
     {/each}
     <g class="traces">
       <path class="attendu" d={pose ? exact('ca') : chemin(ca.current)} />
-      <path class="gains" stroke="url(#{uid}v)" d={pose ? exact('c') : chemin(c.current)} />
+      <path class="gains" d={pose ? exact('c') : chemin(c.current)} />
       {#each points as q, k (q.j)}
         <rect class={[q.g >= 0 ? 'plus' : 'moins', { vise: k === survol }]} x={x(q.t) - largeur / 2} width={largeur} y={q.g >= 0 ? milieu - barre(q) : milieu} height={barre(q)} />
       {/each}
@@ -103,14 +99,13 @@
     <line class="axe" x1="0" x2={w - D} y1={milieu} y2={milieu} />
     {#if points.length > 6}<text class="nom" x={w - D - 2} y={y(points.at(-1).ca) + (points.at(-1).ca >= points.at(-1).c ? -12 : 22)} text-anchor="end">attendu</text>{/if}
     {#if survol !== null}<line class="viseur" x1={x(p.t)} x2={x(p.t)} y1={HAUT - 14} y2={h - PIED} /><circle class="noeud" cx={x(p.t)} cy={y(p.ca)} r="5" />{/if}
-    <g class={['balle', { suit: survol !== null }]} style:transform="translate({x(p.t)}px, {y(p.c)}px)"><path fill="url(#{uid}b)" d="M-1-12Q-1-15 3-15A15 15 0 0 1 3 15Q-1 15-1 12Z" /></g>
-    <defs><linearGradient id="{uid}b" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--logo-haut)" /><stop offset="1" stop-color="var(--logo-bas)" /></linearGradient></defs>
+    <circle class="bout" r="8" cx={survol === null ? w - D : x(p.t)} cy={survol === null ? HAUT + c.current[N - 1] * (sol - HAUT) : y(p.c)} />
     {#each dates as d (d.nom + d.x)}<text class="date" x={d.x} y={h - 4}>{d.nom}</text>{/each}
   </svg>
   <div class="ruban">
     {#each blocs as b, k (b.debut)}
-      <button type="button" style:left="{b.x0}px" style:width="{b.x1 - b.x0 + (k < blocs.length - 1 ? 13 : 0)}px" style:padding-left="{k ? 24 : 12}px" style:z-index={blocs.length - k} style:background={teinte(b.s)}
-        aria-label="Voir seulement : {b.s.toLowerCase()}, du {jour(new Date(b.a))} au {jour(new Date(b.b))}" onclick={() => choisirSurface(b)}>{#if b.x1 - b.x0 > b.s.length * 8 + 26}{b.s.toLowerCase()}{/if}</button>
+      <button type="button" style:left="{b.x0}px" style:width="{b.x1 - b.x0 - (k < blocs.length - 1 ? 3 : 0)}px" style:background={teinte(b.s)}
+        aria-label="Voir seulement : {b.s.toLowerCase()}, du {jour(new Date(b.a))} au {jour(new Date(b.b))}" onclick={() => choisirSurface(b)}>{#if b.x1 - b.x0 > b.s.length * 8 + 20}{b.s.toLowerCase()}{/if}</button>
     {/each}
   </div>
 </div>
@@ -123,18 +118,17 @@
   text { font: 500 14px var(--texte); fill: var(--encre2); }
   .echelle { fill: var(--encre3); }
   .nom { fill: var(--encre2); }
-  .gains { fill: none; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+  .gains { fill: none; stroke: var(--vert); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
   .attendu { fill: none; stroke: var(--encre2); stroke-width: 2; stroke-dasharray: 1 7; stroke-linecap: round; }
-  .plus { fill: var(--vert); } .moins { fill: var(--perte); }
+  .plus { fill: var(--encre2); } .moins { fill: var(--perte); }
   rect { opacity: 0.72; } .vise { opacity: 1; stroke: var(--encre); stroke-width: 2; paint-order: stroke; }
   .axe { stroke: var(--neutre); }
   .viseur { stroke: var(--encre); stroke-width: 1.5; }
   .noeud { fill: var(--plan); stroke: var(--encre2); stroke-width: 2.5; }
-  .balle { transition: transform 0.62s cubic-bezier(0.33, 1, 0.68, 1); }
-  .balle.suit { transition: none; }
+  .bout { fill: var(--vert); stroke: var(--plan); stroke-width: 4; }
   .traces { animation: tracer 1.3s cubic-bezier(0.4, 0, 0.1, 1) backwards; }
   @keyframes tracer { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
   .ruban { position: absolute; left: 0; right: 0; bottom: 28px; height: 26px; }
-  .ruban button { position: absolute; top: 0; height: 26px; min-width: 10px; padding: 0 12px; border: 0; border-radius: 3px 13px 13px 3px; box-shadow: 2.5px 0 0 var(--plan); color: var(--sur-surface); font-weight: 700; font-size: 14px; text-align: left; line-height: 26px; overflow: hidden; white-space: nowrap; transition: filter 0.2s; }
+  .ruban button { position: absolute; top: 0; height: 26px; min-width: 4px; padding: 0 10px; border: 0; border-radius: 3px; color: var(--sur-surface); font-weight: 700; font-size: 14px; text-align: left; line-height: 26px; overflow: hidden; white-space: nowrap; transition: filter 0.2s; }
   .ruban button:hover { filter: brightness(1.15); }
 </style>

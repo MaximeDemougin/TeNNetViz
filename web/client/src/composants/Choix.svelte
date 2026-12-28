@@ -1,5 +1,5 @@
 <script>
-  // Un choix parmi quelques-uns. Le curseur est une demi-balle qui glisse.
+  // Un choix parmi quelques-uns. Ce qui est choisi : clair sur sombre.
   let { options, valeur, changer, nom } = $props();
   let boite = $state(), place = $state.raw({ x: 0, l: 0 }), x = 0;
   const actif = $derived(options.findIndex((o) => o.v === valeur));
@@ -35,11 +35,11 @@
 </div>
 
 <style>
-  .choix { position: relative; display: inline-flex; background: var(--creux); border-radius: var(--demi); padding: 4px; }
-  .curseur { position: absolute; left: 0; top: 4px; bottom: 4px; background: linear-gradient(var(--logo-haut), var(--logo-bas)); border-radius: var(--demi);
-    transition: transform 0.38s cubic-bezier(0.3, 1.25, 0.4, 1), width 0.3s; }
-  button { position: relative; border: 0; background: none; padding: 0 18px; min-height: 38px; font-weight: 600; color: var(--encre2); white-space: nowrap; border-radius: var(--demi); transition: color 0.2s; }
+  .choix { position: relative; display: inline-flex; background: var(--creux); border-radius: var(--rond); padding: 4px; }
+  .curseur { position: absolute; left: 0; top: 4px; bottom: 4px; background: var(--encre); border-radius: 6px;
+    transition: transform 0.38s cubic-bezier(0.3, 1, 0.4, 1), width 0.3s; }
+  button { position: relative; border: 0; background: none; padding: 0 18px; min-height: 38px; font-weight: 600; color: var(--encre2); white-space: nowrap; border-radius: 6px; transition: color 0.2s; }
   button:hover { color: var(--encre); }
-  button[aria-checked='true'] { color: var(--sur-logo); }
+  button[aria-checked='true'], button[aria-checked='true']:hover { color: var(--fond); }
   @media (max-width: 720px) { button { padding: 0 14px; min-height: 42px; } }
 </style>

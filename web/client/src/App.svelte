@@ -7,7 +7,7 @@
   import Accueil from './pages/Accueil.svelte';
   import Connexion from './pages/Connexion.svelte';
 
-  let arrivee = $state(false), etat = $state('attente'), demo = $state(false), vue = $state.raw(null), panne = $state('');
+  let etat = $state('attente'), demo = $state(false), vue = $state.raw(null), panne = $state('');
   let reglages = { saison: null, unites: lireGarde('unites') === '1' };
   let theme = $state(document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'jour' : 'nuit'));
   const CADENCE = 60_000;
@@ -26,7 +26,7 @@
       if (x.statut === 401) { etat = 'dehors'; vue = null; } else panne = x.message;
     }
   }
-  async function entrer(s) { demo = s.demo; arrivee = etat === 'dehors'; await charger(); etat = 'dedans'; scrollTo(0, 0); }
+  async function entrer(s) { demo = s.demo; await charger(); etat = 'dedans'; scrollTo(0, 0); }
   async function sortir() { await deconnecter().catch(() => {}); vue = null; etat = 'dehors'; }
   function changerTheme() {
     theme = theme === 'jour' ? 'nuit' : 'jour';
@@ -47,12 +47,8 @@
   <Barre {vue} {demo} {theme} changer={charger} {changerTheme} {sortir} />
   {#if panne}<div class="panne" role="alert"><p>{panne}</p><Bouton onclick={() => charger()}>Réessayer</Bouton></div>{/if}
   {#if vue}<Accueil {vue} />{/if}
-  <!-- La balle a rempli l'ecran : elle s'efface sur la page. -->
-  {#if arrivee}<div class="voile" aria-hidden="true" onanimationend={() => (arrivee = false)}></div>{/if}
 {/if}
 
 <style>
-  .voile { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0; background: linear-gradient(var(--logo-haut), var(--logo-bas)); animation: effacer 0.55s ease-out; }
-  @keyframes effacer { from { opacity: 1; } to { opacity: 0; } }
   .panne { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 16px 36px; background: var(--plan); border-left: 6px solid var(--perte); font-weight: 600; }
 </style>
