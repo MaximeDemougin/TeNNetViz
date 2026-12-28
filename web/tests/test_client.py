@@ -1048,6 +1048,76 @@ def test_l_actualisation_garde_les_filtres_et_ce_qui_est_ouvert(site):
     fermer(site)
 
 
+def _posee(nav):
+    """Attendre que la page ne glisse plus sur son elan ; rend ou elle est."""
+    y = nav.js("scrollY")
+    for _ in range(40):
+        time.sleep(0.12)
+        y, avant = nav.js("scrollY"), y
+        if y == avant:
+            break
+    return y
+
+
+def _doigt(nav, x, y, dy):
+    """Un vrai glissement du doigt, point par point. Rend de combien la PAGE a bouge."""
+    avant = _posee(nav)
+    nav.cdp("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": x, "y": y}])
+    for i in range(1, 11):
+        nav.cdp("Input.dispatchTouchEvent", type="touchMove", touchPoints=[{"x": x, "y": y + dy * i / 10}])
+        time.sleep(0.012)
+    nav.cdp("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+    return _posee(nav) - avant
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_la_page_defile_AU_DOIGT_ou_qu_on_le_pose(site, page):
+    """La page se bloquait sous « Mes paris », et aucun test ne le voyait : ils
+    faisaient defiler par le code, jamais par le doigt."""
+    try:
+        ecran(site, 390, 844)
+        dedans(site, page)
+        time.sleep(0.8)
+        reste = "document.documentElement.scrollHeight - innerHeight - scrollY"
+        assert site.js(reste) > 100, "de quoi defiler"
+        # Du haut, puis la ou la page finit : dessous, ce n'est jamais le meme bloc.
+        for depart in (0, max(0, site.js("document.documentElement.scrollHeight") - 2400)):
+            site.js(f"scrollTo(0, {depart})")
+            time.sleep(0.15)
+            for _ in range(5):
+                if site.js(reste) < 60:
+                    break
+                quoi = site.js("(() => { const e = document.elementFromPoint(195, 560); return (e.closest('section, .ct, table, article')?.className ?? '') + ' ' + e.className; })()")
+                assert _doigt(site, 195, 560, -260) > min(100, site.js(reste)), f"bloque sur : {quoi}"
+        assert _doigt(site, 195, 300, 260) < -100, "et on remonte"
+    finally:
+        ecran(site, 1440, 900)
+
+
+def test_apres_une_fiche_ou_le_volet_la_page_defile_encore(site):
+    try:
+        ecran(site, 390, 844)
+        dedans(site)
+        site.js("document.querySelector('.liste .m').click()")
+        attendre(site, "!!document.querySelector('dialog[open] .corps')", "la fiche")
+        site.js("document.querySelector('dialog .x').click()")
+        attendre(site, "!document.querySelector('dialog')", "refermee")
+        site.js("scrollTo(0, 0)")
+        assert _doigt(site, 195, 600, -260) > 100, "apres la fiche"
+        site.js("scrollTo(0, 0)")
+        volet(site)
+        time.sleep(0.3)
+        haut = site.js("document.querySelector('.lignes').scrollTop")
+        _doigt(site, 60, 600, -200)
+        assert site.js("document.querySelector('.lignes').scrollTop") > haut, "le volet defile, lui aussi"
+        site.js("document.querySelector('.volet .voir').click()")
+        attendre(site, "!document.querySelector('.volet')", "le volet referme")
+        site.js("scrollTo(0, 0)")
+        assert _doigt(site, 195, 600, -260) > 100, "apres le volet"
+    finally:
+        ecran(site, 1440, 900)
+
+
 def test_au_telephone_on_atteint_le_tableau(site):
     """La liste des paris ne se rallonge pas toute seule : sinon, rien dessous n'existe."""
     try:

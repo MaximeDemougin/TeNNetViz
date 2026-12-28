@@ -82,3 +82,10 @@ def test_peu_de_tailles_et_peu_d_arrondis():
     assert {float(x) for x in re.findall(r"font-size: ([\d.]+)px", tout)} <= {13, 15, 16, 17, 20, 24, 30, 40}
     ronds = {float(x) for bloc in re.findall(r"border-radius: ([^;}]+)", tout) for x in re.findall(r"([\d.]+)px", bloc)}
     assert ronds <= {5, 9, 14, 20, 99}, ronds
+
+
+def test_aucun_degrade():
+    """Des aplats. Un seul motif admis : le trait du zero, un pixel net au milieu d'une barre."""
+    for f in [SRC / "style.css", *FICHIERS]:
+        for g in re.findall(r"(?:linear|radial|conic)-gradient\([^;]*", f.read_text(encoding="utf-8")):
+            assert "calc(50% - 0.5px), var(--zero) 0 calc(50% + 0.5px)" in g, (f.name, g[:80])

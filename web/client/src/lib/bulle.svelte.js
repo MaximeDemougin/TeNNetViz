@@ -20,8 +20,3 @@ export const survol = (f, entrer = null, sortir = null, ou = '') => (el) => {
   el.addEventListener('click', clic); el.addEventListener('pointerenter', ici); el.addEventListener('pointermove', va); el.addEventListener('pointerleave', part);
   return () => { el.removeEventListener('click', clic); el.removeEventListener('pointerenter', ici); el.removeEventListener('pointermove', va); el.removeEventListener('pointerleave', part); if (porteur === el) part(); };
 };
-/** Une lumiere douce sous la souris, dans une carte. */
-export const lueur = (el) => {
-  const va = (e) => { const r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`); };
-  el.addEventListener('pointermove', va); return () => el.removeEventListener('pointermove', va);
-};
