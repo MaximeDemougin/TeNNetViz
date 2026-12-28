@@ -9,7 +9,7 @@
   import { MATCHS_MIN, regrouper } from '../lib/calculs.js';
   import { argent, etat, filtrer } from '../lib/etat.svelte.js';
   import { cote, nombre, pluriel, pourcent, ton } from '../lib/format.js';
-  const VUS = [['Compétition', 'Compétition'], ['Surface', 'Surface'], ['Cote', 'Cote'], ['Mois', 'Mois'], ['Joueur', 'Joueur']], AUTRES = [['Marge', 'Marge'], ['Type de tournoi', 'Tournoi'], ['Tour', 'Tour'], ['Semaine', 'Semaine'], ['Jour de la semaine', 'Jour']];
+  const VUS = [['Compétition', 'Compétition'], ['Surface', 'Surface'], ['Cote', 'Cote'], ['Mois', 'Mois'], ['Joueur', 'Joueur']], AUTRES = [['Marge', 'Marge'], ['Nom du tournoi', 'Tournoi'], ['Catégorie', 'Catégorie'], ['Tour', 'Tour'], ['Semaine', 'Semaine'], ['Jour de la semaine', 'Jour']];
   let dim = $state('Compétition'), tri = $state.raw(null);
   const G = $derived(regrouper(filtrer(etat.paris, etat.f, dim), dim)), autre = $derived(AUTRES.find(([k]) => k === dim)), choix = $derived(etat.f.filtres[dim]);
   const colonnes = [{ cle: 'nom', nom: '', dessin: true, gauche: true }, { cle: 'forme', nom: 'Derniers paris', dessin: true, gauche: true, large: true }, { cle: 'taux', nom: 'Gagnés', val: (g) => g.taux, ecrire: (g) => pourcent(g.taux, 0, false), plus: true }, { cle: 'cote', nom: 'Cote moyenne', val: (g) => g.cote, ecrire: (g) => cote(g.cote), plus: true }, { cle: 'mise', nom: 'Mises', val: (g) => g.mise, ecrire: (g) => argent(g.mise, false, 0), plus: true }, { cle: 'attendu', nom: 'Attendu', val: (g) => g.attendu, ecrire: (g) => argent(g.attendu), plus: true }, { cle: 'gain', nom: 'Gains', val: (g) => g.gain, ecrire: (g) => argent(g.gain), ton: (g) => ton(g.gain), fort: true }, { cle: 'roi', nom: 'ROI', val: (g) => g.roi, dessin: true }];

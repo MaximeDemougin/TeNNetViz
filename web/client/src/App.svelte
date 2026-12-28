@@ -5,6 +5,7 @@
   import Menu from './composants/Menu.svelte';
   import { session } from './lib/api.js';
   import { etat } from './lib/etat.svelte.js';
+  import { vides } from './lib/filtre.svelte.js';
   import { calme } from './lib/mouvement.js';
   import { CLES, NOMS } from './lib/pages.js';
   import AVenir from './pages/AVenir.svelte';
@@ -25,7 +26,7 @@
   const noter = () => { try { history.replaceState($state.snapshot(etat.f), ''); } catch { /* cadre sans historique */ } };
   let visee = etat.page;
   function aller(e) {
-    if (e?.state?.filtres) etat.f = e.state; else noter();
+    if (e?.state?.filtres) etat.f = { ...vides(), ...e.state }; else noter();
     const c = location.hash.slice(1), p = CLES.includes(c) ? c : 'dashboard';
     if (p === visee) return;
     visee = p;

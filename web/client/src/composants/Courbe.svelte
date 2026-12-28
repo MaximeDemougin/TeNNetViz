@@ -4,27 +4,32 @@
   // liste ; glisser a la souris choisit une periode.
   import { Tween } from 'svelte/motion';
   import { cubicOut } from 'svelte/easing';
-  import { creux, regrouper } from '../lib/calculs.js';
+  import { Z90, bande, creux, regrouper } from '../lib/calculs.js';
   import { bulle, cacher, montrer, survol } from '../lib/bulle.svelte.js';
   import { argent, etat, precis } from '../lib/etat.svelte.js';
   import { MOIS, borner, cote, date, nombre, ton } from '../lib/format.js';
+  import { garder, lireGarde } from '../lib/garde.js';
   import { calme } from '../lib/mouvement.js';
   let { paris, choisir, periode } = $props();
-  let L = $state(0), svg = $state(), geste = $state.raw(null), vise = $state.raw(null), attendu = $state(true), baisses = $state(false), detail = $state(false);
+  let L = $state(0), svg = $state(), geste = $state.raw(null), vise = $state.raw(null), attendu = $state(true), cone = $state(lireGarde('cone') !== '0'), baisses = $state(false), detail = $state(false);
   const G = 56, D = 16, H = 340, HAUT = 14, BAS = 30, N = 900, W = $derived(Math.max(0, L - 24)), uid = $props.id();
 
   // Peu de paris : on part de zero, sinon un seul pari ne dessine rien.
   const off = $derived(paris.length < 40 ? 1 : 0), cumul = $derived.by(() => { let c = 0, a = 0; const C = off ? [0] : [], A = off ? [0] : []; for (const o of paris) { C.push((c += o.gain)); A.push((a += o.attendu)); } return { C, A }; });
+  /** Le cone de chance : autour de l'attendu, la zone ou l'on se trouve neuf fois
+      sur dix SI le modele voit juste ; une fois sur deux, dans sa partie foncee. */
+  const demi = $derived(cone ? [...(off ? [0] : []), ...bande(paris)] : []), MOITIE = 0.6745 / Z90;
   /** Le groupe vise dans le tableau, pose sur la meme echelle : sa part de la courbe. */
   const fantome = $derived.by(() => { const v = etat.vise; if (!v || etat.estFiltre(v.dimension, v.nom)) return null; let c = 0, k = 0; const F = off ? [0] : []; for (const o of paris) { if (o.g[v.dimension] === v.nom) { c += o.gain; k++; } F.push(c); } return k ? { C: F, fin: c, nom: v.nom, couleur: { ATP: 'var(--atp)', WTA: 'var(--wta)', Doubles: 'var(--dbl)' }[v.nom] ?? '#fff' } : null; });
   const cible = $derived.by(() => {
     const { C, A } = cumul, prendre = (v) => Array.from({ length: N }, (_, i) => { const x = (i / (N - 1)) * Math.max(0, v.length - 1), k = Math.floor(x); return (v[k] ?? 0) + ((v[k + 1] ?? v[k] ?? 0) - (v[k] ?? 0)) * (x - k); });
-    const tout = [0, ...C, ...(attendu ? A : []), ...(fantome?.C ?? [])], b = tout.reduce((m, v) => Math.max(m, v), 0), a = tout.reduce((m, v) => Math.min(m, v), 0), e = (b - a || 1) * 0.05;
-    return { c: prendre(C), a: prendre(A), hi: b + e, lo: a - e };
+    const tout = [0, ...C, ...(attendu || cone ? A : []), ...(cone ? A.flatMap((v, i) => [v - demi[i], v + demi[i]]) : []), ...(fantome?.C ?? [])], b = tout.reduce((m, v) => Math.max(m, v), 0), a = tout.reduce((m, v) => Math.min(m, v), 0), e = (b - a || 1) * 0.05;
+    return { c: prendre(C), a: prendre(A), d: cone ? prendre(demi) : new Array(N).fill(0), hi: b + e, lo: a - e };
   });
-  const T = Tween.of(() => cible, { duration: calme ? 0 : 620, easing: cubicOut, interpolate: (p, q) => (u) => { const m = (x, y) => y.map((v, i) => x[i] + (v - x[i]) * u); return { c: m(p.c, q.c), a: m(p.a, q.a), hi: p.hi + (q.hi - p.hi) * u, lo: p.lo + (q.lo - p.lo) * u }; } });
+  const T = Tween.of(() => cible, { duration: calme ? 0 : 620, easing: cubicOut, interpolate: (p, q) => (u) => { const m = (x, y) => y.map((v, i) => x[i] + (v - x[i]) * u); return { c: m(p.c, q.c), a: m(p.a, q.a), d: m(p.d, q.d), hi: p.hi + (q.hi - p.hi) * u, lo: p.lo + (q.lo - p.lo) * u }; } });
   const place = (i) => G + (i / Math.max(1, paris.length - 1 + off)) * (W - G - D), X = (i) => place(i + off), Y = $derived((v) => HAUT + ((T.current.hi - v) / (T.current.hi - T.current.lo)) * (H - HAUT - BAS));
   const px = $derived((i) => (G + (i / (N - 1)) * (W - G - D)).toFixed(1)), trace = (v, deb = 'M') => v.map((y, i) => `${i ? 'L' : deb}${px(i)} ${Y(y).toFixed(1)}`).join('');
+  const zone = (k) => { const { a, d } = T.current; return `${trace(a.map((v, i) => v + d[i] * k))}${a.map((v, i) => `L${px(N - 1 - i)} ${Y(a[N - 1 - i] - d[N - 1 - i] * k).toFixed(1)}`).join('')}Z`; };
   const ligne = $derived(W ? trace(T.current.c) : ''), haut = $derived.by(() => { let m = 0; return T.current.c.map((v) => (m = Math.max(m, v))); });
   const gradues = $derived.by(() => { const e = cible.hi - cible.lo, p = 10 ** Math.floor(Math.log10(e / 4)), pas = [1, 2.5, 5, 10].map((k) => k * p).find((q) => e / q <= 4) ?? e, out = []; for (let k = Math.ceil(cible.lo / pas); k * pas <= cible.hi; k++) out.push(k * pas); return out; });
   const sommet = $derived.by(() => { let k = -1, m = 0; cumul.C.forEach((v, i) => { if (v > m) { m = v; k = i; } }); return k < 0 ? null : { k, v: m, texte: `Sommet ${nombre(m, m < 20 ? 1 : 0)}` }; });
@@ -43,11 +48,12 @@
 
   const spectre = $derived(fantome && W ? fantome.C.map((v, i) => `${i ? 'L' : 'M'}${place(i).toFixed(1)} ${Y(v).toFixed(1)}`).join('') : '');
   const pointe = $derived.by(() => { if (etat.pointe === null || vise !== null) return null; const i = paris.findIndex((o) => o.rang === etat.pointe); return i < 0 ? null : { x: X(i), y: Y(cumul.C[i + off]) }; });
-  const dire = (o, c) => ({ classe: o.circuit, titre: o.joueur, sous: `contre ${o.adverse}, ${date(o.jour)}`, lignes: [[o.gain > 0 ? 'Gagné' : 'Perdu', precis(o.gain), ton(o.gain)], ['Cote', cote(o.cote)], ['Total ce jour-là', argent(c), ton(c)]] });
+  const chance = (i) => (cone ? [['9 fois sur 10', `${argent(cumul.A[i] - demi[i])} à ${argent(cumul.A[i] + demi[i])}`]] : []);
+  const dire = (o, c, i) => ({ classe: o.circuit, titre: o.joueur, sous: `contre ${o.adverse}, ${date(o.jour)}`, lignes: [[o.gain > 0 ? 'Gagné' : 'Perdu', precis(o.gain), ton(o.gain)], ['Cote', cote(o.cote)], ['Total ce jour-là', argent(c), ton(c)], ...chance(i)] });
   const pres = (x) => borner(Math.round(((x - G) / (W - G - D)) * Math.max(1, paris.length - 1 + off)) - off, 0, paris.length - 1), ou = (e) => borner(e.clientX - svg.getBoundingClientRect().left, G, W - D);
   $effect(() => { paris; vise = null; });
   function poser(e) { if (!paris.length) return; svg.setPointerCapture(e.pointerId); geste = { a: ou(e), b: ou(e), d: 0, souris: e.pointerType === 'mouse' }; vise = pres(ou(e)); }
-  function bouger(e) { if (!paris.length) return; const x = ou(e); if (geste) geste = { ...geste, b: x, d: Math.max(geste.d, Math.abs(x - geste.a)) }; vise = pres(x); if (geste?.d >= 6 && geste.souris) cacher(svg); else if (e.pointerType === 'mouse') montrer(svg, dire(paris[vise], cumul.C[vise + off]), e); }
+  function bouger(e) { if (!paris.length) return; const x = ou(e); if (geste) geste = { ...geste, b: x, d: Math.max(geste.d, Math.abs(x - geste.a)) }; vise = pres(x); if (geste?.d >= 6 && geste.souris) cacher(svg); else if (e.pointerType === 'mouse') montrer(svg, dire(paris[vise], cumul.C[vise + off], vise + off), e); }
   function lever() { const g = geste; geste = null; if (!g) return; if (g.d < 6) { if (vise !== null) choisir(paris[vise]); } else if (g.souris) { const [a, b] = [pres(g.a), pres(g.b)].sort((m, n) => m - n); periode([paris[a].jour, paris[b].jour]); } if (!g.souris) vise = null; }
   const quitter = () => { vise = null; geste = null; cacher(svg); };
   function clavier(e) {
@@ -58,16 +64,16 @@
 </script>
 
 <div class="ct">
-  <header><h2>Évolution des gains</h2><button type="button" class="pp" aria-pressed={attendu} onclick={() => (attendu = !attendu)}><s class="t"></s>Attendu</button><button type="button" class="pp" aria-pressed={baisses} onclick={() => (baisses = !baisses)}><s class="b"></s>Baisses</button><button type="button" class="pp" aria-pressed={detail} onclick={() => (detail = !detail)}>{{ Jour: 'Par jour', Semaine: 'Par semaine', Mois: 'Par mois' }[barres.dim]}</button></header>
+  <header><h2>Évolution des gains</h2><button type="button" class="pp" aria-pressed={attendu} onclick={() => (attendu = !attendu)}><s class="t"></s>Attendu</button><button type="button" class="pp" aria-pressed={cone} onclick={() => { cone = !cone; garder('cone', cone ? '1' : '0'); }} {@attach survol(() => ({ titre: 'Cône de chance', sous: 'Si le modèle voit juste, tu es dedans neuf fois sur dix.' }), null, null, 'dessus')}><s class="k"></s>Cône</button><button type="button" class="pp" aria-pressed={baisses} onclick={() => (baisses = !baisses)}><s class="b"></s>Baisses</button><button type="button" class="pp" aria-pressed={detail} onclick={() => (detail = !detail)}>{{ Jour: 'Par jour', Semaine: 'Par semaine', Mois: 'Par mois' }[barres.dim]}</button></header>
   <div class="cadre" bind:clientWidth={L}>
     {#if W && paris.length}
       <svg bind:this={svg} class={{ ailleurs: fantome, lu: vise !== null }} width={W} height={H} tabindex="0" role="slider" aria-label="Parcourir les paris. Entrée ouvre le pari." aria-valuemin="1" aria-valuemax={paris.length} aria-valuenow={(vise ?? paris.length - 1) + 1} aria-valuetext={vise === null ? 'dernier pari' : `${paris[vise].joueur}, ${date(paris[vise].jour)}`} onpointerdown={poser} onpointermove={bouger} onpointerup={lever} onpointercancel={quitter} onpointerleave={quitter} onblur={quitter} onkeydown={clavier}>
         <defs><linearGradient id="{uid}z" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--vert)" stop-opacity="0.26" /><stop offset="1" stop-color="var(--vert)" stop-opacity="0" /></linearGradient><clipPath id="{uid}c"><rect x="0" y="-20" width={vise === null ? W + 20 : X(vise)} height={H + 20} /></clipPath></defs>
         {#each gradues as v (v)}<g class="gr" style:transform="translateY({Y(v)}px)"><line x1={G} x2={W - D} class={{ zero: Math.abs(v) < 1e-9 }} /><text x={G - 12} y="5" text-anchor="end">{nombre(v, Math.abs(gradues[1] - gradues[0]) < 1 ? 1 : 0)}</text></g>{/each}
         {#each reperes as [x, t], i (i)}<text {x} y={H - 6}>{t}</text>{/each}
-        <g class="fondu"><g clip-path="url(#{uid}c)"><path class="aire" d="{ligne}L{W - D} {Y(0)}L{G} {Y(0)}Z" fill="url(#{uid}z)" /></g>
+        <g class="fondu">{#if cone}<path class="cone" d={zone(1)} /><path class="cone" d={zone(MOITIE)} />{/if}<g clip-path="url(#{uid}c)"><path class="aire" d="{ligne}L{W - D} {Y(0)}L{G} {Y(0)}Z" fill="url(#{uid}z)" /></g>
           {#if baisses}<path class="creux" d="{trace(haut)}{trace([...T.current.c].reverse()).replace(/[ML]([\d.]+)/g, (_, x) => `L${(G + (W - D) - x).toFixed(1)}`)}Z" />{/if}
-          {#if attendu}<path class="attendu" d={trace(T.current.a)} />{/if}
+          {#if attendu || cone}<path class="attendu" d={trace(T.current.a)} />{/if}
           {#if vise !== null}<path class="gains apres" d={ligne} />{/if}<g clip-path="url(#{uid}c)"><path class="gains trait" pathLength="1" d={ligne} /></g>
           {#if vise === null}<circle class="onde" cx={W - D} cy={Y(T.current.c[N - 1])} r="6" /><circle cx={W - D} cy={Y(T.current.c[N - 1])} r="6" />{/if}
           {#if pilule && vise === null && !fantome}{#if sommet.k < cumul.C.length - 1}<circle cx={place(sommet.k)} cy={pilule.v} r="5" />{/if}<g class="pilule" style:transform="translate({pilule.x}px, {pilule.y}px)"><text x={pilule.l / 2} y="18" text-anchor="middle">{sommet.texte}</text></g>{/if}
@@ -86,9 +92,9 @@
 </div>
 
 <style>
-  s { width: 14px; border-top: 2.5px solid var(--rouge); text-decoration: none; } s.t { border-top: 2.5px dashed #c3c8d2; } [aria-pressed='false'] s { opacity: 0.45; }
+  s { width: 14px; border-top: 2.5px solid var(--rouge); text-decoration: none; } s.t { border-top: 2.5px dashed #c3c8d2; } s.k { height: 13px; border: 0; background: var(--bleu); clip-path: polygon(0 50%, 100% 0, 100% 100%); } [aria-pressed='false'] s { opacity: 0.45; }
   .cadre { position: relative; padding: 0 16px 16px 8px; min-height: 356px; } .vide { display: grid; place-items: center; height: 340px; } svg { display: block; touch-action: pan-y; cursor: crosshair; outline-offset: -2px; overflow: visible; } .sem { margin-top: 6px; }
-  text { font-size: 15px; font-weight: 400; fill: var(--e3); } line { stroke: var(--grille); } .zero { stroke: var(--zero); } .gains { fill: none; stroke: var(--vert); stroke-width: 2.6; stroke-linejoin: round; } .trait { stroke-dasharray: 1; animation: tirer 1.3s var(--souple) backwards; } @keyframes tirer { from { stroke-dashoffset: 1; stroke-dasharray: 1; } } .aire { animation: poindre 0.9s ease 0.5s backwards; } @keyframes poindre { from { opacity: 0; } } .apres { opacity: 0.22; } .attendu { fill: none; stroke: var(--e3); stroke-width: 1.6; stroke-dasharray: 5 7; } .creux { fill: rgb(243 105 104 / 0.2); animation: poindre 0.4s; } .pire { fill: #ff8d8b; font-weight: 600; }
+  text { font-size: 15px; font-weight: 400; fill: var(--e3); } line { stroke: var(--grille); } .zero { stroke: var(--zero); } .gains { fill: none; stroke: var(--vert); stroke-width: 2.6; stroke-linejoin: round; } .trait { stroke-dasharray: 1; animation: tirer 1.3s var(--souple) backwards; } @keyframes tirer { from { stroke-dashoffset: 1; stroke-dasharray: 1; } } .aire { animation: poindre 0.9s ease 0.5s backwards; } @keyframes poindre { from { opacity: 0; } } .apres { opacity: 0.22; } .attendu { fill: none; stroke: var(--e3); stroke-width: 1.6; stroke-dasharray: 5 7; } .cone { fill: var(--bleu); opacity: 0.13; } .creux { fill: rgb(243 105 104 / 0.2); animation: poindre 0.4s; } .pire { fill: #ff8d8b; font-weight: 600; }
   .fondu { transition: opacity 0.3s; } .ailleurs .fondu { opacity: 0.2; } .spectre { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 1; animation: tirer 0.6s var(--souple); } .nomf text { font-size: 17px; font-weight: 700; paint-order: stroke; stroke: var(--carte); stroke-width: 6; animation: poindre 0.35s; } .nomf circle { stroke: var(--carte); }
   circle { fill: var(--vert); stroke: var(--carte); stroke-width: 3; } .doigt { fill: #fff; } .onde { stroke: none; opacity: 0; transform-box: fill-box; transform-origin: center; animation: onde 2.4s ease-out infinite; } .cible .onde { fill: #fff; animation-duration: 1.1s; } @keyframes onde { 0% { opacity: 0.5; transform: scale(1); } 80%, 100% { opacity: 0; transform: scale(3.4); } } .cible { transition: transform 0.35s var(--souple); }
   .fil { stroke: rgb(255 255 255 / 0.28); } .choix { fill: rgb(255 255 255 / 0.1); } .pilule text { fill: var(--vert); font-weight: 600; paint-order: stroke; stroke: var(--carte); stroke-width: 6; } .pilule { transition: transform 0.6s var(--souple); } .sem rect:not(.x) { fill: var(--vert); opacity: 0.6; cursor: pointer; transition: opacity 0.2s; animation: monter 0.5s var(--souple) calc(var(--i) * 8ms) backwards; transform-origin: 0 39px; } @keyframes monter { from { transform: scaleY(0); } } .sem .moins { fill: var(--rouge) !important; } .sem rect:hover { opacity: 1; }

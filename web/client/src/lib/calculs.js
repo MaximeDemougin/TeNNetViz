@@ -8,11 +8,13 @@ const TRANCHES_COTE = [[0, 1.5, 'moins de 1.50'], [1.5, 2, '1.50 à 2.00'], [2, 
 const TRANCHES_MARGE = [[-Infinity, 0, 'négative'], [0, 2, '0 à 2 %'], [2, 5, '2 à 5 %'], [5, 10, '5 à 10 %'], [10, 20, '10 à 20 %'], [20, Infinity, '20 % et plus']];
 const tranche = (v, T) => T.find(([a, b]) => v >= a && v < b)?.[2] ?? null;
 export const DIMENSIONS = ['Compétition', 'Type de tournoi', 'Surface', 'Cote', 'Marge', 'Tour', 'Mois', 'Semaine', 'Jour', 'Jour de la semaine'];
+/** « ATP, Challenger », « WTA 500 », « Doubles, Grand Chelem » : la categorie, sans le circuit. */
+const CATEGORIES = [[/chelem/i, 'Grand Chelem'], [/1000/, '1000'], [/250|500/, '250 et 500'], [/challenger/i, 'Challenger']], categorie = (n) => (n ? CATEGORIES.find(([r]) => r.test(n))?.[1] ?? 'Autres' : null);
 export const TEMPS = ['Mois', 'Semaine', 'Jour', 'Jour de la semaine'];
 export const ORDRES = {
   Compétition: ['ATP', 'WTA', 'Doubles'], Surface: ['Dur', 'Terre battue', 'Gazon'],
   Tour: ['Round Robin', '64es de finale', '32es de finale', '16es de finale', '8es de finale', 'Quart de finale', 'Demi-finale', 'Finale'],
-  Cote: TRANCHES_COTE.map((t) => t[2]), Marge: TRANCHES_MARGE.map((t) => t[2]), 'Jour de la semaine': JOURS,
+  Cote: TRANCHES_COTE.map((t) => t[2]), Marge: TRANCHES_MARGE.map((t) => t[2]), Catégorie: [...CATEGORIES.map((c) => c[1]), 'Autres'], 'Jour de la semaine': JOURS,
 };
 
 /** Les lignes du serveur, en objets. Les montants bruts restent dans `€` ; ce
@@ -22,7 +24,7 @@ export function lire({ colonnes, lignes }, unites = false) {
     const o = Object.fromEntries(colonnes.map((c, i) => [c, l[i]])), t = instant(o.quand), jour = jourDe(t), x = new Date(t);
     const lundi = jour - ((x.getUTCDay() + 6) % 7), an = x.getUTCFullYear(), mois = x.getUTCMonth(), base = unites ? o.mise || 0 : 1;
     const marge = o.cote && o.juste ? (o.cote / o.juste - 1) * 100 : null, [a, b] = o.match.split(' - ');
-    const g = { Compétition: o.circuit, 'Type de tournoi': o.niveau, Surface: o.surface, Tour: o.tour, Cote: tranche(o.cote, TRANCHES_COTE), Marge: tranche(marge, TRANCHES_MARGE),
+    const g = { Compétition: o.circuit, 'Type de tournoi': o.niveau, Catégorie: categorie(o.niveau), 'Nom du tournoi': o.tournoi, Surface: o.surface, Tour: o.tour, Cote: tranche(o.cote, TRANCHES_COTE), Marge: tranche(marge, TRANCHES_MARGE),
       Mois: `${MOIS[mois]} ${an}`, Semaine: `sem. du ${date(lundi)}`, Jour: date(jour, true), 'Jour de la semaine': JOURS[(x.getUTCDay() + 6) % 7], Joueur: o.joueur };
     return { ...o, rang, t, jour, marge, adverse: o.joueur === a ? b : a, brut: { mise: o.mise ?? 0, gain: o.gain ?? 0, attendu: o.attendu ?? 0 },
       mise: unites ? 1 : o.mise ?? 0, gain: base ? (o.gain ?? 0) / base : 0, attendu: base ? (o.attendu ?? 0) / base : 0, g,
@@ -91,7 +93,7 @@ export function regrouper(d, dimension) {
   return out.sort((a, b) => (ordre ? rang(a.nom) - rang(b.nom) : TEMPS.includes(dimension) ? b.debut - a.debut : b.paris - a.paris));
 }
 /** Les groupes d'un pari pas encore regle : de quoi lui appliquer les memes filtres. */
-export const groupes = (o) => ({ Compétition: o.circuit, 'Type de tournoi': o.niveau, Surface: o.surface, Tour: o.tour, Cote: tranche(o.cote, TRANCHES_COTE), Marge: tranche(o.marge, TRANCHES_MARGE), Joueur: o.joueur });
+export const groupes = (o) => ({ Compétition: o.circuit, 'Type de tournoi': o.niveau, Catégorie: categorie(o.niveau), 'Nom du tournoi': o.tournoi, Surface: o.surface, Tour: o.tour, Cote: tranche(o.cote, TRANCHES_COTE), Marge: tranche(o.marge, TRANCHES_MARGE), Joueur: o.joueur });
 /** Ce qui sort du hasard, toutes categories confondues -- et combien le hasard
     seul en ferait sortir : une liste de trouvailles sans ce chiffre ment. */
 export function trouvailles(d) {

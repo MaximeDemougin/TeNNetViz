@@ -3,15 +3,19 @@
   // prix du marche, et la marge dans le cadre. L'autre camp est dans la fiche.
   import Billet from '../composants/Billet.svelte';
   import Deroulant from '../composants/Deroulant.svelte';
+  import Filtrer from '../composants/Filtrer.svelte';
+  import Poses from '../composants/Poses.svelte';
   import Segments from '../composants/Segments.svelte';
   import Suite from '../composants/Suite.svelte';
-  import { sansAccents } from '../lib/calculs.js';
+  import { groupes as situer, sansAccents } from '../lib/calculs.js';
   import { etat } from '../lib/etat.svelte.js';
+  import { Filtre, filtrer } from '../lib/filtre.svelte.js';
   import { cote, heure, instant, pourcent, quand, uniques } from '../lib/format.js';
   const K = ['ATP', 'WTA', 'Doubles'];
-  let garde = $state.raw([]), vue = $state('ok'), ordre = $state('tournoi'), mini = $state(-99), q = $state(''), n = $state(30);
-  const M = $derived(uniques(etat.suivi.a_venir ?? [], (m) => m.id).map((m) => { const [x, y] = (m.a.marge ?? -99) >= (m.b.marge ?? -99) ? [m.a, m.b] : [m.b, m.a]; return { ...m, x, y, t: instant(m.quand), marge: x.marge ?? -99, ok: m.a.ok || m.b.ok, texte: sansAccents(`${m.a.nom} ${m.b.nom} ${m.tournoi}`) }; }));
-  const base = $derived(M.filter((m) => (!garde.length || garde.includes(m.circuit)) && m.texte.includes(sansAccents(q.trim())) && m.marge >= mini)), O = $derived(base.filter((m) => m.ok)), libres = $derived(O.filter((m) => !m.parie)), V = $derived({ prendre: libres, ok: O, tous: base }[vue]);
+  const choix = new Filtre();
+  let vue = $state('ok'), ordre = $state('tournoi'), q = $state(''), n = $state(30);
+  const M = $derived(uniques(etat.suivi.a_venir ?? [], (m) => m.id).map((m) => { const [x, y] = (m.a.marge ?? -99) >= (m.b.marge ?? -99) ? [m.a, m.b] : [m.b, m.a]; return { ...m, x, y, g: situer({ ...m, joueur: x.nom, cote: x.prix, marge: x.marge }), cote: x.prix, t: instant(m.quand), marge: x.marge ?? -99, ok: m.a.ok || m.b.ok, texte: sansAccents(`${m.a.nom} ${m.b.nom} ${m.tournoi}`) }; }));
+  const base = $derived(filtrer(M, choix.f).filter((m) => m.texte.includes(sansAccents(q.trim())))), O = $derived(base.filter((m) => m.ok)), libres = $derived(O.filter((m) => !m.parie)), V = $derived({ prendre: libres, ok: O, tous: base }[vue]);
   const tournoi = (m) => m.tournoi + m.circuit, rang = $derived(new Map([...V].reverse().map((m) => [tournoi(m), m.t || 9e15])));
   const L = $derived(ordre === 'marge' ? [...V].sort((a, b) => b.marge - a.marge) : ordre === 'heure' ? V : [...V].sort((a, b) => rang.get(tournoi(a)) - rang.get(tournoi(b)) || tournoi(a).localeCompare(tournoi(b)) || a.t - b.t));
   $effect.pre(() => { V; n = 30; });
@@ -19,9 +23,9 @@
 </script>
 
 <div class="tout">
-  <div class="nav2"><h1>Matchs à venir</h1><div class="rangee">{#each K as k (k)}<button type="button" class="p {k}" aria-pressed={garde.includes(k)} onclick={() => (garde = garde.includes(k) ? garde.filter((x) => x !== k) : [...garde, k])}><i></i>{k}</button>{/each}
-    <Deroulant nom="Marge minimum" classe={mini > -99 ? 'p on' : 'p'} fleche={14} valeur={mini} options={[[-99, 'Toutes les marges'], [0, 'Marge positive'], [2, '2 % et plus'], [5, '5 % et plus'], [10, '10 % et plus']]} changer={(v) => (mini = v)}>{mini > -99 ? (mini ? `${mini} % et plus` : 'Positive') : 'Marge'}</Deroulant>
-    <Deroulant nom="Ranger" classe="p" fleche={14} valeur={ordre} options={[['tournoi', 'Par tournoi'], ['heure', 'Par heure'], ['marge', 'Par marge']]} changer={(v) => (ordre = v)}>{{ tournoi: 'Par tournoi', heure: 'Par heure', marge: 'Par marge' }[ordre]}</Deroulant></div></div>
+  <div class="nav2"><h1>Matchs à venir</h1><div class="rangee">{#each K as k (k)}<button type="button" class="p {k}" aria-pressed={choix.estFiltre('Compétition', k)} onclick={() => choix.basculer('Compétition', k)}><i></i>{k}</button>{/each}
+    <Deroulant nom="Ranger" classe="p" fleche={14} valeur={ordre} options={[['tournoi', 'Par tournoi'], ['heure', 'Par heure'], ['marge', 'Par marge']]} changer={(v) => (ordre = v)}>{{ tournoi: 'Par tournoi', heure: 'Par heure', marge: 'Par marge' }[ordre]}</Deroulant><Filtrer sur={choix} liste={M} quoi="match" /></div></div>
+  <Poses sur={choix} />
   {#if etat.suivi.a_venir === null}<div class="ct rien"><p>Les matchs à venir sont illisibles pour l’instant. Le reste du site n’est pas touché.</p></div>
   {:else}
     <div class="rangee outils"><Segments nom="Matchs" options={[['ok', 'Opportunités', O.length], ['prendre', 'À prendre', libres.length], ['tous', 'Tous', base.length]]} valeur={vue} changer={(v) => (vue = v)} /><span class="discret maj">cotes de {heure(instant(etat.suivi.cotes_maj))}</span><input class="champ" type="search" placeholder="Joueur ou tournoi" aria-label="Chercher un joueur ou un tournoi" bind:value={q} /></div>

@@ -77,6 +77,10 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
 - « Paris en cours » et « Matchs à venir » sont en cartes (`Billet.svelte`), à l'ossature du
   site d'origine. Les quatre cartes de chiffres ne sont que sur le Dashboard ; ailleurs,
   trois chiffres au plus, sur une ligne (`Faits.svelte`). Police : Figtree (OFL).
+- Filtres (`src/lib/filtre.svelte.js`) : circuits et période dans la barre ; le volet ajoute
+  un joueur, un tournoi, des dates, des plages exactes de cote, de marge et de mise. On
+  compare au chiffre affiché. « En cours » et « À venir » ont chacune leur jeu.
+- Le cône de la courbe est `bande_du_hasard` : si le modèle voit juste, on y est neuf fois sur dix.
 - « Masquer les euros » les retire de l'**écran**, pas de la réponse du serveur :
   c'est fait pour montrer son site, pas pour donner un accès à quelqu'un.
 - Non repris : la page « Exploration » (PyGWalker), remplacée par le tableau croisé et

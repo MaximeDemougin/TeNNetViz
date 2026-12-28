@@ -217,10 +217,131 @@ def test_les_filtres_s_additionnent_et_RETOUR_les_defait(site):
     site.js("history.back()")
     cartes(site, wta)
     filtrer(site, "Gazon")
-    pastille(site, "Effacer")
+    site.js("[...document.querySelectorAll('.poses button')].find(b => b.textContent === 'Tout effacer').click()")
     cartes(site, p)
-    assert not site.js("[...document.querySelectorAll('.filtres button')].some(b => b.textContent.trim() === 'Effacer')")
+    assert not site.js("!!document.querySelector('.poses')")
 
+
+def volet(nav):
+    nav.js("document.querySelector('[aria-haspopup=dialog]').click()")
+    attendre(nav, "!!document.querySelector('.volet')", "le volet")
+
+
+def ecrire(nav, nom, valeur):
+    """Taper dans un champ du volet, puis en sortir."""
+    nav.js(f"(() => {{ const c = document.querySelector('.volet input:not([type=range])[aria-label={json.dumps(nom)}]'); c.value = {json.dumps(valeur)}; c.dispatchEvent(new Event('change', {{bubbles: true}})); }})()")
+
+
+def marge(o):
+    return round((o["cote"] / o["juste"] - 1) * 100, 1)
+
+
+def test_une_plage_EXACTE_de_cote_et_de_marge(site):
+    """Le site d'origine les avait, au centieme : les tranches toutes faites ne suffisent pas."""
+    _, p = dedans(site)
+    volet(site)
+    ecrire(site, "Cote, au moins", "2,15")
+    ecrire(site, "Cote, au plus", "2.85")
+    l = [o for o in p if 2.15 <= round(o["cote"], 2) <= 2.85]
+    cartes(site, l)
+    ecrire(site, "Marge, au moins", "5")
+    l = [o for o in l if marge(o) >= 5]
+    cartes(site, l)
+    assert propre(site.js("document.querySelector('.volet footer b').textContent")) == f"{len(l)} paris"
+    assert [propre(x) for x in site.js("[...document.querySelectorAll('.poses .p')].map(b => b.textContent)")] == ["Cote 2.15 à 2.85", "Marge dès 5 %"]
+    aller(site, "joueurs")
+    assert propre(site.js("[...document.querySelectorAll('h2 small')].at(-1).textContent")) == str(len({o["joueur"] for o in l})), "et sur les autres pages"
+    aller(site, "dashboard")
+    site.js("document.querySelector('[aria-label=\"Retirer marge\"]').click()")
+    cartes(site, [o for o in p if 2.15 <= round(o["cote"], 2) <= 2.85])
+
+
+def test_le_curseur_se_glisse_au_clavier_et_la_page_suit(site):
+    _, p = dedans(site)
+    volet(site)
+    site.js("document.querySelector('.volet [type=range][aria-label=\"Cote, au plus\"]').focus()")
+    for _ in range(4):
+        touche(site, "ArrowLeft", 37)
+    haut = float(site.js("document.querySelector('.volet .n[aria-label=\"Cote, au plus\"]').value"))
+    assert haut < max(o["cote"] for o in p)
+    cartes(site, [o for o in p if round(o["cote"], 2) <= haut])
+
+
+def test_des_dates_et_un_joueur(site):
+    _, p = dedans(site)
+    volet(site)
+    ecrire(site, "Du", "2026-04-01")
+    ecrire(site, "Au", "2026-06-30")
+    l = [o for o in p if "2026-04-01" <= o["quand"][:10] <= "2026-06-30"]
+    cartes(site, l)
+    nom = max({o["joueur"] for o in l}, key=lambda n: sum(o["joueur"] == n for o in l))
+    site.js(f"(() => {{ const c = document.querySelector('.volet [type=search]'); c.value = {json.dumps(nom.split()[0].lower())}; c.dispatchEvent(new Event('input', {{bubbles: true}})); }})()")
+    attendre(site, f"[...document.querySelectorAll('.volet li b')].some(b => b.textContent === {json.dumps(nom)})", nom)
+    site.js(f"[...document.querySelectorAll('.volet li button')].find(b => b.querySelector('b').textContent === {json.dumps(nom)}).click()")
+    cartes(site, [o for o in l if o["joueur"] == nom])
+
+
+@pytest.mark.parametrize("page", ["en-jeu", "a-venir"])
+def test_les_paris_en_cours_et_a_venir_ont_les_memes_filtres(site, page):
+    s, _ = dedans(site, page)
+    if page == "a-venir":
+        site.js("[...document.querySelectorAll('[role=radio]')].at(-1).click()")
+    volet(site)
+    ecrire(site, "Cote, au moins", "2")
+    haut = lambda m: m["a"] if (m["a"]["marge"] or -99) >= (m["b"]["marge"] or -99) else m["b"]
+    n = sum(round(o["cote"], 2) >= 2 for o in s["en_cours"]) if page == "en-jeu" else sum(round(haut(m)["prix"] or 0, 2) >= 2 for m in s["a_venir"])
+    attendre(site, f"document.querySelector('.volet footer b').textContent.replace(/\\D/g, '') === '{n}'", f"{n} restent")
+    if page == "en-jeu":
+        assert site.js("document.querySelectorAll('.billet').length") == n
+    aller(site, "dashboard")
+    assert not site.js("!!document.querySelector('.poses')"), "chacun les siens"
+
+
+@pytest.mark.parametrize("largeur", [1440, 1080, 390])
+def test_le_volet_tient_dans_l_ecran(site, largeur):
+    try:
+        ecran(site, largeur, 800)
+        for page in ("dashboard", "en-jeu", "a-venir"):
+            dedans(site, page)
+            volet(site)
+            time.sleep(0.3)
+            g, h, d, b = site.js("(() => { const r = document.querySelector('.volet').getBoundingClientRect(); return [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom]; })()")
+            assert min(g, h, d, b) >= -0.5, (page, g, h, d, b)
+            assert site.js("(() => { const l = document.querySelector('.lignes'); return l.scrollWidth - l.clientWidth; })()") <= 0, page
+    finally:
+        ecran(site, 1440, 900)
+
+
+# ── Le cone de chance ────────────────────────────────────────────────
+
+
+def test_le_cone_de_chance_est_celui_de_PYTHON(site):
+    from calculs import bande_du_hasard, preparer
+    s, p = dedans(site)
+    os.environ["TENNETVIZ_DEMO"] = "1"
+    from web.serveur import donnees  # noqa: F401 -- avant `data`
+    import data
+    b = bande_du_hasard(preparer(data._prepare_bets_data_cached(1, True, s["saisons"][0])))
+    x, y, w = _boite(site)
+    _souris(site, "mouseMoved", x + w * .5, y + 100)
+    attendre(site, "document.querySelector('.infobulle')?.innerText.includes('9 fois sur 10')", "le cone dans la bulle")
+    vu = propre(site.js("[...document.querySelectorAll('.infobulle dd')].at(-1).textContent"))
+    k = round(.5 * (len(p) - 1))
+    assert vu in [f"{ecrit(b['bas'].iloc[i])} à {ecrit(b['haut'].iloc[i])}" for i in range(k - 2, k + 3)], vu
+
+
+def test_le_cone_s_enleve_et_le_choix_dure(site):
+    dedans(site)
+    assert site.js("document.querySelectorAll('.cone').length") == 2
+    haut = "Math.max(...[...document.querySelectorAll('.cadre .gr text')].map(t => +t.textContent.replace(/\\D/g, '')))"
+    avec = site.js(haut)
+    pastille_ = "[...document.querySelectorAll('.pp')].find(b => b.textContent.trim() === 'Cône').click()"
+    site.js(pastille_)
+    attendre(site, "!document.querySelector('.cone')", "plus de cone")
+    attendre(site, f"{haut} < {avec}", "la courbe reprend toute la hauteur")
+    dedans(site)
+    assert not site.js("!!document.querySelector('.cone')")
+    site.js("localStorage.clear()")
 
 def test_les_filtres_suivent_sur_les_pages_d_analyse(site):
     _, p = dedans(site)
@@ -276,7 +397,7 @@ def test_toutes_les_saisons_a_la_fois_sur_CHAQUE_page(site):
 # ── Le dashboard : le tableau ────────────────────────────────────────
 
 
-@pytest.mark.parametrize("nom", ["Compétition", "Surface", "Cote", "Mois", "Joueur", "Marge", "Tournoi", "Tour", "Semaine", "Jour"])
+@pytest.mark.parametrize("nom", ["Compétition", "Surface", "Cote", "Mois", "Joueur", "Marge", "Tournoi", "Catégorie", "Tour", "Semaine", "Jour"])
 def test_une_ligne_du_tableau_filtre_ce_qu_elle_annonce(site, nom):
     _, p = dedans(site)
     onglet(site, nom)
@@ -380,7 +501,7 @@ def test_au_doigt_rien_ne_se_perd(site):
         assert not site.js("matchMedia('(hover: hover)').matches")
         attendre(site, "getComputedStyle(document.querySelector('.liste .cachees')).opacity === '1'", "les sets sans survol")
         site.js("document.querySelector('.liste .bloc:has(.cachees) .m').click()")
-        attendre(site, "document.querySelectorAll('.liste .boites b').length >= 4", "mise, cote, prediction, marge")
+        attendre(site, "document.querySelectorAll('.liste .detail b').length >= 4", "mise, cote, prediction, marge")
     finally:
         ecran(site, 1440, 900)
 
@@ -415,7 +536,7 @@ def test_toucher_la_courbe_ouvre_CE_pari_dans_la_liste(site):
     attendre(site, "!!document.querySelector('.infobulle')", "le pari survole")
     k = round(.5 * (len(p) - 1))
     vu = propre(site.js("document.querySelector('.infobulle').innerText"))
-    assert any(vu.startswith(p[i]["joueur"]) and vu.endswith(ecrit(gain(p[:i + 1]))) for i in range(k - 2, k + 3)), vu
+    assert any(vu.startswith(p[i]["joueur"]) and "Total ce jour-là " + ecrit(gain(p[:i + 1])) in vu for i in range(k - 2, k + 3)), vu
     _souris(site, "mousePressed", x + w * .5, y + 100, 1)
     _souris(site, "mouseReleased", x + w * .5, y + 100)
     attendre(site, "!!document.querySelector('.liste [aria-expanded=true]') && document.querySelector('.liste .jour span').textContent !== 'Aujourd’hui'", "le pari ouvert")
@@ -493,7 +614,7 @@ def test_un_pari_s_ouvre_sur_place_puis_en_entier(site):
     site.js("document.querySelector('.liste .bloc:has(.cachees) .m').click()")
     attendre(site, "!!document.querySelector('.liste .fiche')", "le pari ouvert")
     dernier = p[-1]
-    vu = [propre(t) for t in site.js("[...document.querySelectorAll('.liste .boites b')].map(b => b.textContent)")]
+    vu = [propre(t) for t in site.js("[...document.querySelectorAll('.liste .detail b')].map(b => b.textContent)")]
     assert vu[0] == ecrit(dernier["mise"], 2, False) and vu[1] == f"{dernier['cote']:.2f}"
     site.js("document.querySelector('.liste .fiche').click()")
     attendre(site, f"document.querySelector('dialog .moi')?.textContent === {json.dumps(dernier['joueur'])}", "sa fiche")
@@ -574,6 +695,9 @@ def test_une_carte_ouvre_sa_fiche(site):
     s, _ = dedans(site, "en-jeu")
     nom = site.js("(() => { const b = document.querySelectorAll('.billet button')[3]; b.click(); return b.querySelector('.moi').textContent; })()")
     attendre(site, f"document.querySelector('dialog .corps .moi')?.textContent === {json.dumps(nom)}", nom)
+    # Une fiche, pas un mur : le reste attend qu'on le demande.
+    assert site.js("document.querySelector('dialog .corps').innerText.split('\\n').filter(x => x.trim()).length") <= 18
+    assert site.js("document.querySelectorAll('dialog [aria-expanded=true]').length") == 0
     lui = next(o for o in s["en_cours"] if o["joueur"] == nom)
     assert propre(site.js("document.querySelector('dialog .res b').textContent")) == ecrit(lui["possible"], 2)
     fermer(site)
@@ -591,8 +715,8 @@ def test_une_carte_se_souleve_sous_la_souris(site, page):
 def test_la_fiche_garde_son_onglet_quand_la_minute_passe(site):
     dedans(site, "en-jeu")
     site.js("document.querySelectorAll('.billet button')[2].click()")
-    attendre(site, "!!document.querySelector('dialog [role=tab]')", "la fiche")
-    site.js("[...document.querySelectorAll('dialog [role=tab]')].at(-1).click()")
+    attendre(site, "!!document.querySelector('dialog button.titre2')", "la fiche")
+    site.js("[...document.querySelectorAll('dialog button.titre2')].at(-1).click()")
     attendre(site, "document.querySelectorAll('dialog .m').length > 3", "les mesures du modele")
     lus = "performance.getEntriesByType('resource').filter(e => e.name.includes('/api/suivi')).length"
     avant = site.js(lus)

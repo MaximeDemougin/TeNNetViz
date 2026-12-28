@@ -3,16 +3,14 @@
 import * as api from './api.js';
 import { lire, sansAccents } from './calculs.js';
 import { NBSP, borner, instant, jourDe, nombre } from './format.js';
+import { Filtre, filtrer, vides } from './filtre.svelte.js';
 import { garder, lireGarde } from './garde.js';
 
-const vides = () => ({ per: null, filtres: {} });
-
-class Etat {
+class Etat extends Filtre {
   acces = $state('attente'); demo = $state(false); nom = $state(''); panne = $state('');
   page = $state('dashboard'); direct = $state.raw(null);
   unites = $state(lireGarde('unites') === '1');
   brut = $state.raw(null); suivi = $state.raw(null); occupe = $state(false);
-  f = $state(vides());
   fiche = $state.raw(null);
   /** Ce que la souris vise : un groupe du tableau, un pari de la liste. La courbe le montre. */
   vise = $state.raw(null); pointe = $state.raw(null);
@@ -25,7 +23,6 @@ class Etat {
   enCours = $derived(this.saison !== null && this.saison === this.suivi?.saisons[0]);
   occasions = $derived((this.suivi?.a_venir ?? []).filter((m) => m.a.ok || m.b.ok));
   alertes = $derived((this.suivi?.points ?? []).filter((p) => p.niveau !== 'ok'));
-  filtre = $derived(this.f.per !== null || Object.keys(this.f.filtres).length > 0);
 
   async charger(saison = this.saison) {
     const moi = ++this.#demande;
@@ -57,19 +54,13 @@ class Etat {
 
   /** Chaque choix laisse une trace : le bouton retour le defait. */
   aller(f) { this.f = { ...vides(), ...f }; try { history.pushState($state.snapshot(this.f), ''); } catch { /* cadre sans historique */ } }
-  effacer() { this.aller({}); }
-  choisirPeriode(per) { this.aller({ per, filtres: this.f.filtres }); }
-  poser(dimension, noms) { const { [dimension]: _, ...reste } = this.f.filtres; this.aller({ per: this.f.per, filtres: noms.length ? { ...reste, [dimension]: noms } : reste }); }
-  basculer(dimension, nom) { const l = this.f.filtres[dimension] ?? []; this.poser(dimension, l.includes(nom) ? l.filter((x) => x !== nom) : [...l, nom]); }
-  estFiltre(dimension, nom) { return this.f.filtres[dimension]?.includes(nom) ?? false; }
   basculerUnites() { this.unites = !this.unites; garder('unites', this.unites ? '1' : '0'); }
   /** Les n derniers jours, aujourd'hui compris. */
   derniers(n) { const b = jourDe(this.maintenant); return [b - n + 1, b]; }
   /** Une periode est-elle « les n derniers jours » ? */
   dernierJours(p) { return [7, 30, 90].find((n) => this.derniers(n)[0] === p[0] && this.derniers(n)[1] === p[1]) ?? null; }
 }
-/** `sauf` : pour qu'un tableau montre tous ses groupes, meme quand l'un est choisi. */
-export const filtrer = (d, f, sauf = '') => { const F = Object.entries(f.filtres).filter(([k]) => k !== sauf); return d.filter((o) => (!f.per || (o.jour >= f.per[0] && o.jour <= f.per[1])) && F.every(([k, noms]) => noms.includes(o.g[k]))); };
+export { filtrer };
 /** « Rosmark I. » cherche ce joueur-la ; « noumara dravik » cherche les deux mots. */
 export function chercher(d, q) {
   const t = sansAccents(q.trim());

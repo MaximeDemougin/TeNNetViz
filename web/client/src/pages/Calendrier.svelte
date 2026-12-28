@@ -26,7 +26,7 @@
   // La saison d'avant, a la meme date : la seule comparaison qui dit si l'on est en avance.
   const precedente = $derived(etat.saison === 'Toutes' ? null : (etat.suivi.saisons[etat.suivi.saisons.indexOf(etat.saison) + 1] ?? null));
   $effect(() => { const s = precedente; avant = null; if (s) lireParis(s).then((r) => s === precedente && (avant = r)).catch(() => {}); });
-  const sujet = $derived({ per: null, filtres: etat.f.filtres }), autre = $derived(avant ? filtrer(lire(avant, etat.unites), sujet) : []), celle = $derived(filtrer(etat.paris, sujet));
+  const sujet = $derived({ ...etat.f, per: null }), autre = $derived(avant ? filtrer(lire(avant, etat.unites), sujet) : []), celle = $derived(filtrer(etat.paris, sujet));
   const suivre = (l, an) => { let c = 0; const z = jourDe(Date.UTC(an, 0, 1)), m = new Map([[0, 0]]); for (const o of l) m.set(o.jour - z, (c += o.gain)); return [...m].filter(([x]) => x >= 0 && x < 366); };
   const A = $derived(suivre(celle, +etat.saison)), B = $derived(suivre(autre, +precedente)), a = (S, x) => S.filter((p) => p[0] <= x).at(-1)?.[1] ?? 0, ici = $derived(A.at(-1)?.[0] ?? 0), avance = $derived(a(A, ici) - a(B, ici));
 </script>
