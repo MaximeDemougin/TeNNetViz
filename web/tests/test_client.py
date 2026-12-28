@@ -100,6 +100,15 @@ def ecrit(v):
     return ("−" if v < 0 else "+") + n + "\u00a0€"
 
 
+def par_jour(r, circuit=None):
+    """Le gain de chaque jour, tous circuits ou un seul."""
+    jours = {}
+    for x in r["journees"]:
+        if circuit in (None, x["k"]):
+            jours[x["j"]] = jours.get(x["j"], 0) + x["g"]
+    return [jours[j] for j in sorted(jours)]
+
+
 def test_un_refus_se_dit_au_bon_endroit(site):
     dehors(site)
     remplir(site, "#identifiant", "demo")
@@ -121,7 +130,7 @@ def test_parcourir_la_courbe_puis_en_sortir(site):
     site.cdp("Input.dispatchMouseEvent", type="mouseMoved", x=boite[0] + boite[2] * .5, y=boite[1] + 120)
     attendre(site, "document.querySelector('.saison dt').textContent === 'Ce jour-là'", "le jour survolé")
     k = int(site.js("document.querySelector('[role=slider]').getAttribute('aria-valuenow')"))
-    assert site.js(GEANT) == ecrit(sum(x["g"] for x in r["journees"][:k])), "le cumul de CE jour"
+    assert site.js(GEANT) == ecrit(sum(par_jour(r)[:k])), "le cumul de CE jour"
     site.cdp("Input.dispatchMouseEvent", type="mouseMoved", x=5, y=5)
     attendre(site, f"{GEANT} === {json.dumps(ecrit(r['bilan']['gain']))}", "le total revenu")
 
@@ -130,7 +139,7 @@ def test_la_courbe_se_parcourt_au_clavier(site):
     r = dedans(site)
     site.js("document.querySelector('[role=slider]').focus()")
     site.cdp("Input.dispatchKeyEvent", type="keyDown", key="ArrowLeft", code="ArrowLeft", windowsVirtualKeyCode=37)
-    attendre(site, f"{GEANT} === {json.dumps(ecrit(sum(x['g'] for x in r['journees'][:-1])))}", "la veille")
+    attendre(site, f"{GEANT} === {json.dumps(ecrit(sum(par_jour(r)[:-1])))}", "la veille")
     site.cdp("Input.dispatchKeyEvent", type="keyDown", key="Escape", code="Escape", windowsVirtualKeyCode=27)
     attendre(site, f"{GEANT} === {json.dumps(ecrit(r['bilan']['gain']))}", "le total")
 
@@ -204,21 +213,40 @@ def _contraste(a, b):
 def test_tout_texte_se_lit_le_jour_et_la_nuit():
     css = (CLIENT / "src" / "style.css").read_text(encoding="utf-8")
     nuit = dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6})", css.split("@media (prefers-color-scheme")[0]))
-    jours = [dict(re.findall(r"--([\w-]+): (#[0-9a-f]{3,6})", b)) for b in css.split("color-scheme: light;")[1:]]
+    jours = [dict(re.findall(r"--([\w-]+): (#[0-9a-f]{3,6})", b.split("}")[0])) for b in css.split("color-scheme: light;")[1:]]
     assert len(jours) == 2 and jours[0] == jours[1], \
         "le theme clair est ecrit deux fois : les deux doivent etre identiques"
     for nom, j in (("nuit", nuit), ("jour", {**nuit, **jours[1]})):
         j = {k: v if len(v) == 7 else "#" + "".join(c * 2 for c in v[1:]) for k, v in j.items()}
-        for texte in ("encre", "encre2", "encre3", "vert", "perte", "alerte"):
+        for texte in ("encre", "encre2", "encre3", "vert", "perte", "atp", "wta", "doubles"):
             for fond in ("fond", "plan"):
                 assert _contraste(j[texte], j[fond]) >= 4.5, (nom, texte, fond)
         for surface in ("dur", "terre", "gazon"):
             assert _contraste(j["sur-surface"], j[surface]) >= 4.5, (nom, surface)
         assert _contraste(j["sur-bouton"], j["bouton"]) >= 4.5
+        for circuit, plein in (("atp", "atp"), ("wta", "wta"), ("doubles", "doubles-plein")):
+            assert _contraste(j[f"sur-{circuit}"], j[plein]) >= 4.5, (nom, circuit)
         # Le fond est NEUTRE : du vert sur du vert, et plus rien ne ressort.
         for fond in ("fond", "plan", "creux", "trait"):
             canaux = [int(j[fond][k:k + 2], 16) for k in (1, 3, 5)]
             assert max(canaux) - min(canaux) <= 14, (nom, fond, "a une couleur")
+
+
+@pytest.mark.parametrize("rang,circuit", [(0, "ATP"), (1, "WTA"), (2, "Doubles")])
+def test_choisir_un_circuit_filtre_TOUTE_la_page_et_se_defait(site, rang, circuit):
+    r = dedans(site)
+    tuile = f"document.querySelectorAll('.tuiles button')[{rang}]"
+    assert ecrit(sum(par_jour(r, circuit))) in site.js(f"{tuile}.textContent"), "la tuile dit SON gain"
+    site.js(f"{tuile}.click()")
+    attendre(site, f"{GEANT} === {json.dumps(ecrit(sum(par_jour(r, circuit))))}", f"le total {circuit}")
+    site.js("document.querySelector('.suite')?.click()")
+    time.sleep(0.2)
+    vus = site.js("[...document.querySelectorAll('.ligne, .occasions li[data-circuit], li[data-circuit]')].map(e => e.dataset.circuit)")
+    assert vus and set(vus) == {circuit}
+    attendus = sum(x["circuit"] == circuit for x in r["en_jeu"])
+    assert site.js("document.querySelectorAll('.ligne').length") == attendus
+    site.js(f"{tuile}.click()")
+    attendre(site, f"{GEANT} === {json.dumps(ecrit(r['bilan']['gain']))}", "tous les circuits, de nouveau")
 
 
 def test_le_logo_n_apparait_qu_UNE_fois_par_page(site):
@@ -230,7 +258,7 @@ def test_le_logo_n_apparait_qu_UNE_fois_par_page(site):
 
 def test_le_vert_ne_sert_qu_a_l_argent_gagne():
     """Une couleur qui sert a tout ne dit plus rien."""
-    permis = ("gain", "bout", ".haut i", ".ecart", ".possible")
+    permis = ("gain", "bout", ".courbe", ".haut i", ".ecart", ".possible")
     for f in (CLIENT / "src").rglob("*.svelte"):
         for selecteur in re.findall(r"([^{}\n;]*)\{[^{}]*var\(--vert\)[^{}]*\}", f.read_text(encoding="utf-8")):
             assert any(p in selecteur for p in permis), f"{f.name} : {selecteur.strip()}"

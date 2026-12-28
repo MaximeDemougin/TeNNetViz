@@ -38,12 +38,12 @@
 <style>
   .page { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px 8vh; }
   form { width: min(400px, 100%); }
-  h1 { display: flex; align-items: center; gap: 16px; font: 900 4.4rem/1 var(--affiche); margin-bottom: 40px; }
+  h1 { display: flex; align-items: center; gap: 16px; font: 800 3.2rem/1 var(--texte); letter-spacing: -0.04em; margin-bottom: 36px; }
   label { display: block; font-weight: 600; margin: 0 0 7px; }
-  .champ { display: flex; background: var(--plan); border-radius: var(--rond); margin-bottom: 20px; box-shadow: inset 0 0 0 1.5px var(--trait); transition: box-shadow 0.15s; }
+  .champ { display: flex; background: var(--plan); border-radius: 18px; margin-bottom: 20px; box-shadow: inset 0 0 0 1.5px var(--trait); transition: box-shadow 0.15s; }
   .champ:focus-within { box-shadow: inset 0 0 0 2px var(--encre); }
   .champ:has([aria-invalid='true']) { box-shadow: inset 0 0 0 2px var(--perte); }
-  input { flex: 1; min-width: 0; height: 54px; border: 0; background: none; padding: 0 16px; font-size: 1.12rem; outline: 0; } input:autofill { -webkit-text-fill-color: var(--encre); box-shadow: inset 0 0 0 60px var(--plan); caret-color: var(--encre); }
+  input { flex: 1; min-width: 0; height: 56px; border: 0; background: none; padding: 0 20px; border-radius: 18px; font-size: 1.12rem; outline: 0; } input:autofill { -webkit-text-fill-color: var(--encre); box-shadow: inset 0 0 0 60px var(--plan); caret-color: var(--encre); }
   .voir { border: 0; background: none; color: var(--encre2); font-weight: 600; padding: 0 18px 0 12px; }
   #erreur { min-height: 1.6em; margin: -10px 0 8px; color: var(--perte); font-weight: 600; }
   form > :global(button) { width: 100%; min-height: 54px; font-size: 1.12rem; }

@@ -62,9 +62,10 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
   « sans euros », les montants partent déjà divisés par leur mise : aucun euro ne
   quitte le serveur.
 - `web/client/` : Svelte, des composants à nous. Deux règles, que les tests
-  vérifient : **le fond est neutre et le vert ne dit que « argent gagné »** (plus
-  le bouton principal) ; **le logo apparaît une fois par page**. Les couleurs
-  sont dans `src/style.css`.
+  vérifient : **le fond est neutre et chaque couleur dit une chose** — bleu ATP, rose
+  WTA, jaune doubles, vert gagné, rouge perdu (plus le bouton principal, vert) ; **le logo apparaît une fois par page**. Les couleurs
+  sont dans `src/style.css`. `EssaiPolices.svelte` est provisoire : il part, avec
+  trois des quatre polices, dès que l'une est choisie.
 - `python -m pytest web/tests -q`, dans un environnement **sans** Streamlit.
 
 ## Tests

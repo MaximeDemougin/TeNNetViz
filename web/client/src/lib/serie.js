@@ -1,10 +1,21 @@
 import { lire } from './format.js';
 
+/** Une ligne par jour : tous les circuits ensemble, ou un seul. */
+export function parJour(journees, circuit = null) {
+  const jours = new Map();
+  for (const x of journees) {
+    if (circuit && x.k !== circuit) continue;
+    const y = jours.get(x.j);
+    if (!y) jours.set(x.j, { ...x });
+    else { y.g += x.g; y.a += x.a; y.m += x.m; y.n += x.n; y.v += x.v; }
+  }
+  return [...jours.values()];
+}
 /** Les journees d'une periode, avec leur cumul reparti de zero. */
-export function cumuler(journees, debut = null, fin = null) {
+export function cumuler(jours, debut = null, fin = null) {
   let c = 0, a = 0;
   const out = [];
-  for (const x of journees) {
+  for (const x of jours) {
     if ((debut && x.j < debut) || (fin && x.j > fin)) continue;
     const t = lire(x.j).getTime();
     // La courbe part de ZERO, la veille : sans ce point, elle demarrait deja
@@ -14,6 +25,23 @@ export function cumuler(journees, debut = null, fin = null) {
     out.push({ ...x, t, c, ca: a });
   }
   return out;
+}
+/** Une courbe adoucie qui passe par CHAQUE point et ne depasse jamais : pas de
+    bosse entre deux jours que les paris n'ont pas faite (cubique monotone). */
+export function adoucir(xs, ys) {
+  const n = xs.length;
+  if (n < 3) return xs.map((x, i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${ys[i].toFixed(1)}`).join('');
+  const p = [], m = [];
+  for (let i = 0; i < n - 1; i++) p.push((ys[i + 1] - ys[i]) / Math.max(xs[i + 1] - xs[i], 1e-6));
+  m.push(p[0]);
+  for (let i = 1; i < n - 1; i++) m.push(p[i - 1] * p[i] <= 0 ? 0 : (2 * p[i - 1] * p[i]) / (p[i - 1] + p[i]));
+  m.push(p[n - 2]);
+  let d = `M${xs[0].toFixed(1)} ${ys[0].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = (xs[i + 1] - xs[i]) / 3;
+    d += `C${(xs[i] + h).toFixed(1)} ${(ys[i] + m[i] * h).toFixed(1)} ${(xs[i + 1] - h).toFixed(1)} ${(ys[i + 1] - m[i + 1] * h).toFixed(1)} ${xs[i + 1].toFixed(1)} ${ys[i + 1].toFixed(1)}`;
+  }
+  return d;
 }
 export function bilan(points) {
   const s = { gain: 0, attendu: 0, mise: 0, paris: 0, gagnes: 0 };

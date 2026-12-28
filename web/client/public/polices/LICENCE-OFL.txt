@@ -1,11 +1,13 @@
-Deux polices sous licence SIL Open Font License 1.1 :
+Quatre polices sous licence SIL Open Font License 1.1 :
 
-- Big Shoulders : Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
-- Special Gothic : Copyright 2023 The Special Gothic Project Authors (https://github.com/AlistairMcCready/Special-Gothic/)
+- gabarito : Copyright 2023 The Gabarito Project Authors (https://github.com/naipefoundry/gabarito)
+- rubik : Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
+- nunito : Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+- sora : Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-https://openfontlicense.org
+https://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------

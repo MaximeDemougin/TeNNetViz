@@ -84,6 +84,22 @@ def test_les_chiffres_sont_CEUX_du_site_actuel(connecte, unites):
     assert [x["j"] for x in j] == sorted(x["j"] for x in j)
 
 
+def test_chaque_circuit_a_SON_compte_et_SES_derniers(connecte):
+    r = connecte.get("/api/accueil").json()
+    d = preparer(data._prepare_bets_data_cached(1, True, r["saison"]))
+    assert {x["k"] for x in r["journees"]} == {"ATP", "WTA", "Doubles"}
+    for base, k in (("Atp", "ATP"), ("Wta", "WTA"), ("Doubles", "Doubles")):
+        lui = d[d["Compétition"] == base]
+        assert sum(x["g"] for x in r["journees"] if x["k"] == k) == pytest.approx(lui["gain"].sum(), abs=0.02)
+        vus = [x for x in r["resultats"] if x["circuit"] == k]
+        assert len(vus) == 6 and [x["camps"][0] for x in vus] == \
+            [m.split(" - ")[0] for m in lui["Match"].iloc[::-1].head(6)]
+        assert len([x for x in r["forme"] if x["circuit"] == k]) == min(40, len(lui))
+    quand = [x["quand"] for x in r["resultats"]]
+    assert quand == sorted(quand, reverse=True), "du plus recent au plus ancien, tous circuits meles"
+    assert [x["quand"] for x in r["forme"]] == sorted(x["quand"] for x in r["forme"])
+
+
 def test_en_unites_aucun_euro_ne_quitte_le_serveur(connecte):
     """Cacher un montant dans la page ne suffit pas : il ne doit pas y ETRE."""
     euros = connecte.get("/api/accueil").json()

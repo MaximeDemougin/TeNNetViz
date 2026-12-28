@@ -14,7 +14,7 @@ from urllib.parse import quote
 import pandas as pd
 
 import data
-from calculs import par_jour, preparer, ruban_des_surfaces, synthese
+from calculs import preparer, ruban_des_surfaces, synthese
 from occasions import occasions, preparer as preparer_les_matchs
 from regles import OK, points
 from demo import active as demo_active
@@ -69,16 +69,29 @@ def _circuit(v) -> str:
 
 
 def _journees(d: pd.DataFrame) -> list[dict]:
-    """Un point par journee : de quoi dessiner n'importe quelle periode."""
+    """Un point par journee ET par circuit : de quoi dessiner n'importe quelle
+    periode, pour l'un ou pour tous, sans rien redemander."""
     if d.empty:
         return []
-    jours = par_jour(d)
-    surface = d.groupby(d["quand"].dt.normalize())["Surface"].agg(
+    jour = d["quand"].dt.normalize()
+    surface = d.groupby(jour)["Surface"].agg(
         lambda s: s.value_counts().index[0] if s.notna().any() else "")
-    gagnes = (d["gain"] > 0).groupby(d["quand"].dt.normalize()).sum()
-    return [{"j": r.jour.strftime("%Y-%m-%d"), "g": round(float(r.gain), 4),
-             "a": round(float(r.attendu), 4), "m": round(float(r.mise), 4), "n": int(r.paris),
-             "v": int(gagnes[r.jour]), "s": str(surface[r.jour])} for r in jours.itertuples()]
+    t = d.assign(_j=jour, _k=d["Compétition"].map(_circuit), _v=d["gain"] > 0)
+    g = t.groupby(["_j", "_k"]).agg(g=("gain", "sum"), a=("attendu", "sum"), m=("mise", "sum"),
+                                    n=("gain", "size"), v=("_v", "sum")).reset_index()
+    return [{"j": r._1.strftime("%Y-%m-%d"), "k": r._2, "g": round(float(r.g), 4), "a": round(float(r.a), 4),
+             "m": round(float(r.m), 4), "n": int(r.n), "v": int(r.v), "s": str(surface[r._1])}
+            for r in g.itertuples()]
+
+
+def _derniers(d: pd.DataFrame, combien: int) -> pd.DataFrame:
+    """Les derniers de CHAQUE circuit, dans l'ordre du temps : filtrer la page
+    sur le WTA doit montrer ses six derniers resultats, pas les deux qui
+    trainaient parmi les six derniers de tous."""
+    if d.empty:
+        return d
+    rang = d.iloc[::-1].groupby(d["Compétition"].iloc[::-1], sort=False).cumcount()
+    return d[rang.reindex(d.index) < combien]
 
 
 def _en_jeu(p: pd.DataFrame, m: pd.Timestamp, unites: bool) -> list[dict]:
@@ -128,7 +141,9 @@ def accueil(compte: int, saison: str | None = None, unites: bool = False) -> dic
     except Exception:
         logger.exception("matchs a venir")
         futurs = pd.DataFrame()
-    o = occasions(futurs, OCCASIONS) if len(futurs) else pd.DataFrame()
+    o = occasions(futurs, len(futurs) * 2) if len(futurs) else pd.DataFrame()
+    if len(o):
+        o = o[o.groupby("Compétition").cumcount() < OCCASIONS]
     return {
         "maintenant": _instant(m), "saison": saison, "saisons": saisons, "unites": unites,
         "bilan": None if s is None else {k: (None if v is None else round(float(v), 4))
@@ -137,15 +152,16 @@ def accueil(compte: int, saison: str | None = None, unites: bool = False) -> dic
         "surfaces": [{"s": x["surface"], "debut": x["debut"].strftime("%Y-%m-%d"),
                       "fin": x["fin"].strftime("%Y-%m-%d")} for x in ruban_des_surfaces(d)],
         "forme": [{"match": _texte(r["Match"]), "joueur": _texte(r["player_bet"]),
+                   "circuit": _circuit(r.get("Compétition")),
                    "gain": _nombre(r["gain"], 4), "quand": _instant(r["quand"])}
-                  for r in d.tail(FORME).to_dict("records")],
+                  for r in _derniers(d, FORME).to_dict("records")],
         "resultats": [{
             "id": f"{_texte(r['ID_MATCH'])}-{i}", "lien": _lien(r["ID_MATCH"]), "camps": list(_camps(r["Match"])),
             "joueur": _texte(r["player_bet"]), "sets": decouper(r["Score"]),
             "score": _texte(r["Score"]), "gain": _nombre(r["gain"], 4), "cote": _nombre(r["Cote"], 3),
             "quand": _instant(r["quand"]), "tournoi": _texte(r.get("Tournoi")),
             "circuit": _circuit(r.get("Compétition"))}
-            for i, r in enumerate(d.iloc[::-1].head(RESULTATS).to_dict("records"))],
+            for i, r in enumerate(_derniers(d, RESULTATS).iloc[::-1].to_dict("records"))],
         "en_jeu": _en_jeu(en_cours, m, unites),
         "occasions": [{
             "id": f"{_texte(r['ID_MATCH'])}-{i}", "lien": _lien(r["ID_MATCH"]), "joueur": _texte(r["nom"]), "adverse": _texte(r["adverse"]),

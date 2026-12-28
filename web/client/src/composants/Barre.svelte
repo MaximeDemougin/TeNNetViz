@@ -30,17 +30,17 @@
 
 <style>
   .barre { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 34px; padding: 0 36px; min-height: 74px; background: var(--fond); border-bottom: 1px solid var(--trait); }
-  .marque { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 900 2rem/1 var(--affiche); }
+  .marque { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 800 1.6rem/1 var(--texte); letter-spacing: -0.03em; }
   nav { display: flex; gap: 4px; align-items: center; }
-  nav a, .plus-tard { padding: 10px 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-  nav a { box-shadow: inset 0 -3px 0 var(--encre); } .plus-tard { color: var(--encre3); cursor: default; }
+  nav a, .plus-tard { padding: 10px 16px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  nav a { background: var(--creux); border-radius: 99px; } .plus-tard { color: var(--encre3); cursor: default; }
   .reglages { margin-left: auto; display: flex; align-items: center; gap: 20px; }
   .demo { font-weight: 600; color: var(--encre3); white-space: nowrap; }
-  select { appearance: none; border: 0; border-radius: var(--rond); min-height: 42px; padding: 0 42px 0 14px; font-weight: 600; cursor: pointer;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23979ca6' stroke-width='2.500'/%3E%3C/svg%3E") right 17px center no-repeat var(--creux); }
+  select { appearance: none; border: 0; border-radius: 99px; min-height: 42px; padding: 0 42px 0 18px; font-weight: 600; cursor: pointer;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%239a9fab' stroke-width='2.500'/%3E%3C/svg%3E") right 17px center no-repeat var(--creux); }
   option { background: var(--plan); color: var(--encre); }
   .rond { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; border-radius: 50%; color: var(--encre2); } .rond:hover, .sortir:hover { color: var(--encre); }
   .sortir { border: 0; background: none; padding: 0; min-height: 44px; color: var(--encre2); font-weight: 600; }
   @media (max-width: 1180px) { .barre { flex-wrap: wrap; gap: 0 20px; padding: 8px 16px; } nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0; } .reglages { gap: 12px; } }
-  @media (max-width: 720px) { .barre { flex-wrap: wrap; gap: 0 8px; } .marque span, .demo { display: none; } .reglages { gap: 10px; } select { padding: 0 32px 0 10px; background-position: right 12px center; } nav a, .plus-tard { padding: 9px 5px; font-size: 0.95rem; } nav { justify-content: space-between; gap: 0; } }
+  @media (max-width: 720px) { .barre { flex-wrap: wrap; gap: 0 8px; } .marque span, .demo { display: none; } .reglages { gap: 10px; } select { padding: 0 32px 0 10px; background-position: right 12px center; } nav a { padding: 9px 11px; } .plus-tard { padding: 9px 3px; } nav a, .plus-tard { font-size: 0.95rem; } nav { justify-content: space-between; gap: 0; } }
 </style>

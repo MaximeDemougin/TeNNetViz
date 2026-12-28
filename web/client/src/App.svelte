@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import Barre from './composants/Barre.svelte';
   import Bouton from './composants/Bouton.svelte';
+  import EssaiPolices from './composants/EssaiPolices.svelte';
   import { accueil, deconnecter, session } from './lib/api.js';
   import { garder, lireGarde } from './lib/garde.js';
   import Accueil from './pages/Accueil.svelte';
@@ -47,6 +48,7 @@
   <Barre {vue} {demo} {theme} changer={charger} {changerTheme} {sortir} />
   {#if panne}<div class="panne" role="alert"><p>{panne}</p><Bouton onclick={() => charger()}>Réessayer</Bouton></div>{/if}
   {#if vue}<Accueil {vue} />{/if}
+  {#if demo}<EssaiPolices />{/if}
 {/if}
 
 <style>

@@ -2,16 +2,20 @@
   import { Tween } from 'svelte/motion';
   import { cubicOut } from 'svelte/easing';
   import { argent, jour, mois, nombre, teinte } from '../lib/format.js';
-  import { graduations } from '../lib/serie.js';
+  import { adoucir, graduations } from '../lib/serie.js';
 
-  let { points, surfaces, unites, survol = $bindable(null), choisirSurface } = $props();
+  // `autres` : les circuits, en traits fins derriere le total.
+  let { points, autres = [], circuit = null, surfaces, unites, survol = $bindable(null), choisirSurface } = $props();
   let w = $state(1000), h = $state(440);
-  const G = 4, D = 34, HAUT = 22, BARRES = 56, PIED = 62, N = 420;
+  const G = 4, HAUT = 22, BARRES = 56, PIED = 62, N = 420;
 
+  // A droite, la place d'ecrire le nom des circuits au bout de leur trait.
+  const D = $derived(autres.length && w > 700 ? 86 : 30);
   const t0 = $derived(points[0].t), t1 = $derived(points.at(-1).t);
   const x = $derived((t) => (t1 > t0 ? G + ((t - t0) / (t1 - t0)) * (w - G - D) : (w - D) / 2));
-  const bas = $derived(Math.min(0, ...points.map((p) => Math.min(p.c, p.ca))));
-  const haut = $derived.by(() => { const m = Math.max(0, ...points.map((p) => Math.max(p.c, p.ca))); return m - bas < 1e-9 ? bas + 1 : m; });
+  const tousLes = $derived([...points.flatMap((p) => [p.c, p.ca]), ...autres.flatMap((o) => o.points.map((p) => p.c))]);
+  const bas = $derived(Math.min(0, ...tousLes));
+  const haut = $derived.by(() => { const m = Math.max(0, ...tousLes); return m - bas < 1e-9 ? bas + 1 : m; });
   const sol = $derived(h - PIED - BARRES - 12);
   const part = $derived((v) => (haut - v) / (haut - bas));
   const y = $derived((v) => HAUT + part(v) * (sol - HAUT));
@@ -33,9 +37,16 @@
   const cible = $derived({ c: echantillon('c'), ca: echantillon('ca') });
   const c = Tween.of(() => cible.c, glisse), ca = Tween.of(() => cible.ca, glisse);
   const chemin = (v) => v.map((p, i) => `${i ? 'L' : 'M'}${(G + (i / (N - 1)) * (w - G - D)).toFixed(1)} ${(HAUT + p * (sol - HAUT)).toFixed(1)}`).join('');
-  // Au repos, le vrai trace, jour par jour : aucun sommet n'est rabote.
-  const exact = (cle) => points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p[cle]).toFixed(1)}`).join('');
+  // Au repos, le vrai trace : il passe par chaque jour, coins adoucis.
+  const exact = (cle, pts = points) => adoucir(pts.map((p) => x(p.t)), pts.map((p) => y(p[cle])));
   const pose = $derived(c.current === cible.c);
+
+  // Les noms au bout des traits, ecartes s'ils se touchent.
+  const noms = $derived.by(() => {
+    const l = autres.filter((o) => o.points.length > 1).map((o) => ({ nom: o.nom, y: y(o.points.at(-1).c) + 5 })).sort((a, b) => a.y - b.y);
+    for (let k = 1; k < l.length; k++) l[k].y = Math.max(l[k].y, l[k - 1].y + 18);
+    return l;
+  });
 
   const i = $derived(survol ?? points.length - 1);
   const p = $derived(points[Math.min(i, points.length - 1)]);
@@ -81,7 +92,7 @@
   }
 </script>
 
-<div class="courbe" bind:clientWidth={w} bind:clientHeight={h}>
+<div class="courbe" data-circuit={circuit} bind:clientWidth={w} bind:clientHeight={h}>
   <svg width={w} height={h} role="slider" tabindex="0" aria-label="Parcourir les gains jour par jour" aria-valuemin="1" aria-valuemax={points.length - 1} aria-valuenow={i}
     aria-valuetext="{jour(new Date(p.t))} : {argent(p.c, unites, true)}, attendu {argent(p.ca, unites, true)}"
     onpointermove={viser} onpointerdown={viser} onpointerleave={() => (survol = null)} onkeydown={clavier} onblur={() => (survol = null)}>
@@ -90,16 +101,18 @@
       <text class="echelle" x={r === 0 ? w : 2} y={y(r) + (r === 0 ? 17 : -6)} text-anchor={r === 0 ? 'end' : 'start'}>{nombre(r)}{'\u00a0'}{unites ? 'u' : '€'}</text>
     {/each}
     <g class="traces">
+      {#each autres as o (o.nom)}<path class="autre" data-circuit={o.nom} d={exact('c', o.points)} />{/each}
       <path class="attendu" d={pose ? exact('ca') : chemin(ca.current)} />
       <path class="gains" d={pose ? exact('c') : chemin(c.current)} />
       {#each points as q, k (q.j)}
-        <rect class={[q.g >= 0 ? 'plus' : 'moins', { vise: k === survol }]} x={x(q.t) - largeur / 2} width={largeur} y={q.g >= 0 ? milieu - barre(q) : milieu} height={barre(q)} />
+        <rect rx={Math.min(largeur / 2, 3)} class={[q.g >= 0 ? 'plus' : 'moins', { vise: k === survol }]} x={x(q.t) - largeur / 2} width={largeur} y={q.g >= 0 ? milieu - barre(q) : milieu} height={barre(q)} />
       {/each}
     </g>
     <line class="axe" x1="0" x2={w - D} y1={milieu} y2={milieu} />
-    {#if points.length > 6}<text class="nom" x={w - D - 2} y={y(points.at(-1).ca) + (points.at(-1).ca >= points.at(-1).c ? -12 : 22)} text-anchor="end">attendu</text>{/if}
+    {#if points.length > 6}<text class="nom" x={w - D - 2} y={y(points.at(-1).ca) + (points.at(-1).ca >= points.at(-1).c ? -13 : 24)} text-anchor="end">attendu</text>{/if}
     {#if survol !== null}<line class="viseur" x1={x(p.t)} x2={x(p.t)} y1={HAUT - 14} y2={h - PIED} /><circle class="noeud" cx={x(p.t)} cy={y(p.ca)} r="5" />{/if}
     <circle class="bout" r="8" cx={survol === null ? w - D : x(p.t)} cy={survol === null ? HAUT + c.current[N - 1] * (sol - HAUT) : y(p.c)} />
+    {#if D > 60}{#each noms as o (o.nom)}<text class="bout-nom" data-circuit={o.nom} x={w - D + 12} y={o.y}>{o.nom}</text>{/each}{/if}
     {#each dates as d (d.nom + d.x)}<text class="date" x={d.x} y={h - 4}>{d.nom}</text>{/each}
   </svg>
   <div class="ruban">
@@ -115,20 +128,22 @@
   svg { display: block; position: absolute; inset: 0; touch-action: pan-y; cursor: crosshair; outline-offset: 6px; border-radius: 4px; }
   .repere { stroke: var(--trait); stroke-width: 1; opacity: 0.55; }
   .zero { opacity: 1; stroke: var(--neutre); }
-  text { font: 500 14px var(--texte); fill: var(--encre2); }
+  text { font: 500 14px/1 var(--texte); fill: var(--encre2); }
   .echelle { fill: var(--encre3); }
   .nom { fill: var(--encre2); }
-  .gains { fill: none; stroke: var(--vert); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+  .courbe { --trait-courbe: var(--vert); } .courbe[data-circuit='ATP'], .courbe[data-circuit='WTA'], .courbe[data-circuit='Doubles'] { --trait-courbe: var(--teinte); }
+  .gains { fill: none; stroke: var(--trait-courbe); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
   .attendu { fill: none; stroke: var(--encre2); stroke-width: 2; stroke-dasharray: 1 7; stroke-linecap: round; }
   .plus { fill: var(--encre2); } .moins { fill: var(--perte); }
   rect { opacity: 0.72; } .vise { opacity: 1; stroke: var(--encre); stroke-width: 2; paint-order: stroke; }
   .axe { stroke: var(--neutre); }
   .viseur { stroke: var(--encre); stroke-width: 1.5; }
   .noeud { fill: var(--plan); stroke: var(--encre2); stroke-width: 2.5; }
-  .bout { fill: var(--vert); stroke: var(--plan); stroke-width: 4; }
+  .autre { fill: none; stroke: var(--teinte); stroke-width: 2.2; stroke-linecap: round; opacity: 0.95; } .bout-nom { fill: var(--teinte); font-weight: 700; }
+  .bout { fill: var(--trait-courbe); stroke: var(--plan); stroke-width: 4; }
   .traces { animation: tracer 1.3s cubic-bezier(0.4, 0, 0.1, 1) backwards; }
   @keyframes tracer { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
   .ruban { position: absolute; left: 0; right: 0; bottom: 28px; height: 26px; }
-  .ruban button { position: absolute; top: 0; height: 26px; min-width: 4px; padding: 0 10px; border: 0; border-radius: 3px; color: var(--sur-surface); font-weight: 700; font-size: 14px; text-align: left; line-height: 26px; overflow: hidden; white-space: nowrap; transition: filter 0.2s; }
+  .ruban button { position: absolute; top: 0; height: 26px; min-width: 4px; padding: 0 10px; border: 0; border-radius: 99px; color: var(--sur-surface); font-weight: 700; font-size: 14px; text-align: left; line-height: 26px; overflow: hidden; white-space: nowrap; transition: filter 0.2s; }
   .ruban button:hover { filter: brightness(1.15); }
 </style>

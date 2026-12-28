@@ -1,34 +1,45 @@
-@font-face { font-family: 'Big Shoulders'; src: url('/polices/big-shoulders-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: 'Big Shoulders'; src: url('/polices/big-shoulders-latin-ext.woff2') format('woff2'); font-weight: 100 900; font-display: swap;
+@font-face { font-family: 'Gabarito'; src: url('/polices/gabarito-latin.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'Gabarito'; src: url('/polices/gabarito-latin-ext.woff2') format('woff2'); font-weight: 400 900; font-display: swap;
   unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
-@font-face { font-family: 'Special Gothic'; src: url('/polices/special-gothic-latin.woff2') format('woff2'); font-weight: 400 700; font-stretch: 75% 125%; font-display: swap; }
-@font-face { font-family: 'Special Gothic'; src: url('/polices/special-gothic-latin-ext.woff2') format('woff2'); font-weight: 400 700; font-stretch: 75% 125%; font-display: swap;
+@font-face { font-family: 'Rubik'; src: url('/polices/rubik-latin.woff2') format('woff2'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'Rubik'; src: url('/polices/rubik-latin-ext.woff2') format('woff2'); font-weight: 300 900; font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
+@font-face { font-family: 'Nunito'; src: url('/polices/nunito-latin.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
+@font-face { font-family: 'Nunito'; src: url('/polices/nunito-latin-ext.woff2') format('woff2'); font-weight: 200 1000; font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
+@font-face { font-family: 'Sora'; src: url('/polices/sora-latin.woff2') format('woff2'); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: 'Sora'; src: url('/polices/sora-latin-ext.woff2') format('woff2'); font-weight: 100 800; font-display: swap;
   unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
 
-/* Le « + » de Special Gothic est minuscule, et ici il porte un sens : celui de
-   Big Shoulders prend sa place, ainsi que le signe moins. */
-@font-face { font-family: 'Signes'; src: url('/polices/big-shoulders-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+2B, U+2212; }
-
-/* Un fond NEUTRE, sans une goutte de vert. Le vert de TeNNet ne sert qu'a
-   l'argent gagne et au bouton principal : c'est pour cela qu'on le voit. Ce
-   qui est choisi, actif ou important s'ecrit en clair sur sombre. */
+/* Un fond neutre, et des couleurs qui DISENT quelque chose :
+   - bleu, rose, jaune : ATP, WTA, doubles, partout ou il y a un match ;
+   - vert et rouge : gagne et perdu, toujours avec leur signe.
+   Les trois premieres se distinguent des deux autres et entre elles, daltonien
+   compris (controle fait). Les surfaces, elles, restent sourdes. */
 :root {
-  --affiche: 'Big Shoulders', 'Arial Narrow', sans-serif;
-  --texte: 'Signes', 'Special Gothic', system-ui, sans-serif;
-  --rond: 9px;
+  --police: 'Gabarito';
+  --texte: var(--police), system-ui, sans-serif;
+  --rond: 16px;
   color-scheme: dark;
-  --fond: #131417; --plan: #1e2025; --creux: #2c2f36; --trait: #3a3e47;
-  --encre: #f7f7f8; --encre2: #bdc1c9; --encre3: #979ca6;
-  --vert: #2bdc9f; --perte: #ff7f69; --alerte: #ffc24b;
-  --dur: #6b9ff2; --terre: #e58250; --gazon: #98c44c; --neutre: #757b87; --sur-surface: #131417;
+  --fond: #15161b; --plan: #1f2127; --creux: #2d3038; --trait: #3b3f49;
+  --encre: #f7f7f9; --encre2: #bfc3cc; --encre3: #9a9fab; --neutre: #757b88;
+  --vert: #2bdc9f; --perte: #ff6b5e;
+  --atp: #5b95ff; --wta: #ec6fd2; --doubles: #f5cb3a; --doubles-plein: #f5cb3a; --sur-atp: #11131a; --sur-wta: #11131a; --sur-doubles: #11131a;
+  --dur: #48648f; --terre: #96563a; --gazon: #587434; --sur-surface: #ffffff;
   --bouton: #2bdc9f; --sur-bouton: #06231c;
 }
+:root[data-police='rubik'] { --police: 'Rubik'; } :root[data-police='nunito'] { --police: 'Nunito'; } :root[data-police='sora'] { --police: 'Sora'; }
 @media (prefers-color-scheme: light) { :root:not([data-theme='nuit']) { color-scheme: light;
-  --fond: #f3f4f6; --plan: #ffffff; --creux: #e6e8ec; --trait: #d0d4db; --encre: #141519; --encre2: #4b505a; --encre3: #61666f;
-  --vert: #007a5c; --perte: #c23a1c; --alerte: #8a5a00; --dur: #2c6bd0; --terre: #b9501c; --gazon: #50760f; --neutre: #8c929d; --sur-surface: #ffffff; } }
+  --fond: #f2f3f6; --plan: #ffffff; --creux: #e5e7ed; --trait: #d2d6de; --encre: #16171c; --encre2: #4b505c; --encre3: #5f6470;
+  --vert: #007a5c; --perte: #c4301f; --neutre: #8c929d; --atp: #1c62d0; --wta: #b0329f; --doubles: #856400; --doubles-plein: #f2c230; --sur-atp: #ffffff; --sur-wta: #ffffff; } }
 :root[data-theme='jour'] { color-scheme: light;
-  --fond: #f3f4f6; --plan: #ffffff; --creux: #e6e8ec; --trait: #d0d4db; --encre: #141519; --encre2: #4b505a; --encre3: #61666f;
-  --vert: #007a5c; --perte: #c23a1c; --alerte: #8a5a00; --dur: #2c6bd0; --terre: #b9501c; --gazon: #50760f; --neutre: #8c929d; --sur-surface: #ffffff; }
+  --fond: #f2f3f6; --plan: #ffffff; --creux: #e5e7ed; --trait: #d2d6de; --encre: #16171c; --encre2: #4b505c; --encre3: #5f6470;
+  --vert: #007a5c; --perte: #c4301f; --neutre: #8c929d; --atp: #1c62d0; --wta: #b0329f; --doubles: #856400; --doubles-plein: #f2c230; --sur-atp: #ffffff; --sur-wta: #ffffff; }
+/* La couleur d'un circuit se pose une fois sur l'element ; ses enfants s'en servent. */
+[data-circuit] { --teinte: var(--neutre); --plein: var(--neutre); --sur: #ffffff; }
+[data-circuit='ATP'] { --teinte: var(--atp); --plein: var(--atp); --sur: var(--sur-atp); }
+[data-circuit='WTA'] { --teinte: var(--wta); --plein: var(--wta); --sur: var(--sur-wta); }
+[data-circuit='Doubles'] { --teinte: var(--doubles); --plein: var(--doubles-plein); --sur: var(--sur-doubles); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -39,8 +50,8 @@ h1, h2, p, dl, dd, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--encre); outline-offset: 3px; }
-h2 { font: 800 2.1rem/1 var(--affiche); }
-.chiffre { font-family: var(--affiche); font-weight: 800; line-height: 1; white-space: nowrap; }
+h2 { font: 800 1.7rem/1.1 var(--texte); letter-spacing: -0.02em; }
+.chiffre { font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .gain { color: var(--vert); }
 .perte { color: var(--perte); }
 .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

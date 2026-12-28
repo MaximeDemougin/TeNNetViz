@@ -35,10 +35,10 @@
 </div>
 
 <style>
-  .choix { position: relative; display: inline-flex; background: var(--creux); border-radius: var(--rond); padding: 4px; }
-  .curseur { position: absolute; left: 0; top: 4px; bottom: 4px; background: var(--encre); border-radius: 6px;
-    transition: transform 0.38s cubic-bezier(0.3, 1, 0.4, 1), width 0.3s; }
-  button { position: relative; border: 0; background: none; padding: 0 18px; min-height: 38px; font-weight: 600; color: var(--encre2); white-space: nowrap; border-radius: 6px; transition: color 0.2s; }
+  .choix { position: relative; display: inline-flex; background: var(--creux); border-radius: 99px; padding: 4px; }
+  .curseur { position: absolute; left: 0; top: 4px; bottom: 4px; background: var(--encre); border-radius: 99px;
+    transition: transform 0.38s cubic-bezier(0.3, 1.3, 0.5, 1), width 0.3s; }
+  button { position: relative; border: 0; background: none; padding: 0 18px; min-height: 38px; font-weight: 600; color: var(--encre2); white-space: nowrap; border-radius: 99px; transition: color 0.2s; }
   button:hover { color: var(--encre); }
   button[aria-checked='true'], button[aria-checked='true']:hover { color: var(--fond); }
   @media (max-width: 720px) { button { padding: 0 14px; min-height: 42px; } }
