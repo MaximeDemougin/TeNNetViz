@@ -1,17 +1,17 @@
 // L'etat du site : ce qu'on a recu, ce qu'on filtre, ou l'on est. Tout le
 // reste s'en DEDUIT -- aucune page ne garde de copie d'un total.
 import * as api from './api.js';
-import { lire, sansAccents, synthese } from './calculs.js';
+import { lire, sansAccents } from './calculs.js';
 import { NBSP, borner, instant, jourDe, nombre } from './format.js';
 import { garder, lireGarde } from './garde.js';
 
-const vides = () => ({ per: null, circuit: [], surface: [], niveau: [], ratio: [], cote: null, marge: null, libre: {} });
-/** Les dimensions qui ont leur propre bouton dans le menu ; les autres passent par `libre`. */
-const PROPRES = { Compétition: 'circuit', Surface: 'surface', 'Type de tournoi': 'niveau' };
+const vides = () => ({ per: null, chemin: [] });
+/** Ou l'on descend ensuite, quand on n'a rien choisi. */
+export const DESCENTE = ['Compétition', 'Surface', 'Cote', 'Mois', 'Tour', 'Type de tournoi', 'Marge', 'Jour de la semaine'];
 
 class Etat {
   acces = $state('attente'); demo = $state(false); nom = $state(''); panne = $state('');
-  page = $state('dashboard'); menu = $state(false);
+  page = $state('saison');
   unites = $state(lireGarde('unites') === '1');
   brut = $state.raw(null); suivi = $state.raw(null); occupe = $state(false);
   f = $state(vides());
@@ -20,13 +20,12 @@ class Etat {
 
   paris = $derived(this.brut ? lire(this.brut, this.unites) : []);
   retenus = $derived.by(() => filtrer(this.paris, this.f));
-  bornes = $derived.by(() => ({ cote: etendue(this.paris.map((o) => o.cote), 0.05), marge: etendue(this.paris.map((o) => o.marge), 0.5) }));
   maintenant = $derived(this.suivi ? instant(this.suivi.maintenant) + this.ecoule : NaN);
   saison = $derived(this.brut?.saison ?? null);
   enCours = $derived(this.saison !== null && this.saison === this.suivi?.saisons[0]);
   occasions = $derived((this.suivi?.a_venir ?? []).filter((m) => m.a.ok || m.b.ok));
   alertes = $derived((this.suivi?.points ?? []).filter((p) => p.niveau !== 'ok'));
-  poses = $derived(Object.entries(this.f).reduce((n, [k, v]) => n + (k === 'libre' ? Object.keys(v).length : Array.isArray(v) && k !== 'per' && k !== 'cote' && k !== 'marge' ? (v.length ? 1 : 0) : v ? 1 : 0), 0));
+  circuit = $derived(this.f.chemin.find((c) => c.dimension === 'Compétition')?.nom ?? null);
 
   async charger(saison = this.saison) {
     const moi = ++this.#demande;
@@ -54,24 +53,20 @@ class Etat {
   async entrer(s) { this.demo = s.demo; this.nom = s.nom ?? ''; await this.charger(); if (this.brut) this.acces = 'dedans'; else if (this.panne) this.acces = 'panne'; }
   async sortir(prevenir = true) { if (prevenir) await api.deconnecter().catch(() => {}); this.brut = null; this.suivi = null; this.fiche = null; this.f = vides(); this.acces = 'dehors'; }
 
-  effacer() { this.f = vides(); }
+  /** Chaque pas laisse une trace : le bouton retour remonte d'un cran. */
+  aller(f) { this.f = { per: null, chemin: [], ...f }; try { history.pushState($state.snapshot(this.f), ''); } catch { /* cadre sans historique */ } }
+  effacer() { this.aller({}); }
+  choisirPeriode(per) { this.aller({ per, chemin: this.f.chemin }); }
   basculerUnites() { this.unites = !this.unites; garder('unites', this.unites ? '1' : '0'); }
-  basculer(cle, v) { const l = this.f[cle]; this.f[cle] = l.includes(v) ? l.filter((x) => x !== v) : [...l, v]; }
-  /** Un clic sur une ligne d'un tableau, un morceau de barre, un jour. */
-  filtrerSur(dimension, groupe) {
-    if (PROPRES[dimension]) return this.basculer(PROPRES[dimension], groupe.nom);
-    const p = groupe.liste?.[0].periode[dimension];
-    if (p) { this.f.per = this.f.per?.[0] === p[0] && this.f.per?.[1] === p[1] ? null : p; return; }
-    if (this.f.libre[dimension] === groupe.nom) delete this.f.libre[dimension]; else this.f.libre[dimension] = groupe.nom;
-  }
-  estFiltre(dimension, nom) { return PROPRES[dimension] ? this.f[PROPRES[dimension]].includes(nom) : this.f.libre[dimension] === nom; }
-  derniers(jours) { const a = jourDe(this.maintenant) - jours + 1; return synthese(this.paris.filter((o) => o.jour >= a)); }
+  /** Descendre d'un cran : le chemin EST le filtre. */
+  plonger(dimension, nom) { this.aller({ per: this.f.per, chemin: [...this.f.chemin.filter((c) => c.dimension !== dimension), { dimension, nom }] }); }
+  remonter(rang) { this.aller({ per: this.f.per, chemin: this.f.chemin.slice(0, rang) }); }
+  /** Les n derniers jours, aujourd'hui compris. */
+  derniers(n) { const b = jourDe(this.maintenant); return [b - n + 1, b]; }
+  /** Une periode est-elle « les n derniers jours » ? */
+  dernierJours(p) { return [7, 30, 90].find((n) => this.derniers(n)[0] === p[0] && this.derniers(n)[1] === p[1]) ?? null; }
 }
-function etendue(v, pas) { const l = v.filter((x) => x !== null && Number.isFinite(x)); if (!l.length) return [0, 1]; const a = Math.floor(Math.min(...l) / pas) * pas, b = Math.ceil(Math.max(...l) / pas) * pas; return [+a.toFixed(2), +Math.max(b, a + pas).toFixed(2)]; }
-export function filtrer(d, f) {
-  const a = (l, v) => !l.length || l.includes(v), e = (b, v) => !b || (v !== null && v >= b[0] - 1e-6 && v <= b[1] + 1e-6), libre = Object.entries(f.libre);
-  return d.filter((o) => e(f.per, o.jour) && a(f.circuit, o.circuit) && a(f.surface, o.surface) && a(f.niveau, o.niveau) && a(f.ratio, o.ratio) && e(f.cote, o.cote) && e(f.marge, o.marge) && libre.every(([k, v]) => o.g[k] === v));
-}
+export const filtrer = (d, f) => d.filter((o) => (!f.per || (o.jour >= f.per[0] && o.jour <= f.per[1])) && f.chemin.every((c) => o.g[c.dimension] === c.nom));
 /** « Rosmark I. » cherche ce joueur-la ; « noumara dravik » cherche les deux mots. */
 export function chercher(d, q) {
   const t = sansAccents(q.trim());

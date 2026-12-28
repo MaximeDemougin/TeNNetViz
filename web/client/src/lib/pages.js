@@ -1,16 +1,9 @@
-// Le menu. `filtres` : la page lit les paris regles, donc les filtres y servent.
-export const MENU = [
-  { nom: 'Suivi', pages: [
-    { cle: 'dashboard', nom: 'Dashboard', icone: 'dashboard', filtres: true },
-    { cle: 'paris-en-cours', nom: 'Paris en cours', icone: 'balle' },
-    { cle: 'matchs-a-venir', nom: 'Matchs à venir', icone: 'calendrier' },
-    { cle: 'en-direct', nom: 'En direct', icone: 'direct' }] },
-  { nom: 'Analyse', pages: [
-    { cle: 'historique', nom: 'Historique', icone: 'liste', filtres: true },
-    { cle: 'calendrier', nom: 'Calendrier', icone: 'horloge', filtres: true },
-    { cle: 'joueurs', nom: 'Joueurs', icone: 'joueur', filtres: true },
-    { cle: 'modele', nom: 'Modèle', icone: 'attendu', filtres: true },
-    { cle: 'risque', nom: 'Risque', icone: 'baisse', filtres: true }] },
-  { nom: 'Machines', pages: [{ cle: 'sante', nom: 'Santé', icone: 'sante' }] },
-];
-export const CLES = MENU.flatMap((g) => g.pages.map((p) => p.cle));
+// Cinq portes, pas plus. Le reste se range derriere « Plus ».
+export const PORTES = [
+  { cle: 'saison', nom: 'Saison', icone: 'gain' }, { cle: 'en-jeu', nom: 'En jeu', icone: 'balle' }, { cle: 'a-venir', nom: 'À venir', icone: 'calendrier' },
+  { cle: 'direct', nom: 'Direct', icone: 'direct' }, { cle: 'plus', nom: 'Plus', icone: 'plus' }];
+export const DERRIERE = [
+  { cle: 'paris', nom: 'Tous les paris', dit: 'Un par un, avec la recherche' }, { cle: 'calendrier', nom: 'Calendrier', dit: 'Jour par jour, et contre la saison d’avant' }, { cle: 'joueurs', nom: 'Joueurs', dit: 'Ceux sur qui tu as parié' },
+  { cle: 'modele', nom: 'Modèle', dit: 'Ce qu’il annonce, ce qui arrive' }, { cle: 'risque', nom: 'Risque', dit: 'Les baisses, les séries, et la suite' }, { cle: 'sante', nom: 'Santé des machines', dit: 'Cotes, résultats, marchés OrbitX' }];
+export const CLES = [...PORTES, ...DERRIERE].map((p) => p.cle);
+export const NOMS = Object.fromEntries([...PORTES, ...DERRIERE].map((p) => [p.cle, p.nom]));

@@ -12,7 +12,7 @@ const css = lire(`assets/${fichiers.find((f) => f.endsWith('.css'))}`).toString(
 const brut = readFileSync(donnees, 'utf8').replaceAll('</', '<\\/');
 writeFileSync(sortie, `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TeNNet, tableau de bord</title>
-<meta name="claude:search" content="Tableau de bord de suivi de paris de tennis, sur des joueurs, des cotes et des montants inventés. Dix pages : résultats de la saison avec courbe et fiche du match, paris en cours, matchs à venir et leurs opportunités, matchs en direct, historique, calendrier, joueurs, justesse du modèle, risque et santé des machines. Menu et filtres à gauche, cartes colorées, fond noir.">
+<meta name="claude:search" content="Suivi de paris de tennis sur des joueurs, des cotes et des montants inventés. Un écran, une chose : le gain de la saison et sa courbe, puis on descend par compétition, surface, cote ou mois en touchant une ligne. Aussi : paris en jeu, opportunités à venir, matchs en direct, calendrier, joueurs, modèle, risque, santé des machines. Fond noir, menu à cinq entrées.">
 <style>${css}</style></head><body><div id="app"></div>
 <script>
   globalThis.__TENNET_DEMO__ = ${brut};

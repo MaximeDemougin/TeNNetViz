@@ -18,7 +18,7 @@
   const G = $derived(16 + 7.4 * Math.max(3, ...gradues.map((v) => ecrireY(v).length)));
   const X = $derived((x) => G + ((x - bx[0]) / (bx[1] - bx[0] || 1)) * (W - G - D)), Y = $derived((y) => HAUT + ((by[1] - f(y)) / (by[1] - by[0] || 1)) * (hauteur - HAUT - BAS));
   // Une etiquette sur deux, sur trois : tant qu'elles se touchent.
-  const lisibles = $derived.by(() => { const v = reperesX.filter(([x]) => x >= bx[0] - (bx[1] - bx[0]) * 0.02 && x <= bx[1]), n = Math.max(1, Math.ceil((v.length * 44) / Math.max(1, W - G - D))); return v.filter((_, i) => i % n === 0); });
+  const lisibles = $derived.by(() => { const v = reperesX.filter(([x]) => x >= bx[0] - (bx[1] - bx[0]) * 0.02 && x <= bx[1]), n = Math.max(1, Math.ceil((v.length * 56) / Math.max(1, W - G - D))); return v.filter((_, i) => i % n === 0); });
   const trace = (p, escalier) => p.map(([x, y], i) => (i ? (escalier ? `H${X(x).toFixed(1)}V${Y(y).toFixed(1)}` : `L${X(x).toFixed(1)} ${Y(y).toFixed(1)}`) : `M${X(x).toFixed(1)} ${Y(y).toFixed(1)}`)).join('');
   function viser(e) { if (!lire) return; const r = e.currentTarget.getBoundingClientRect(), x = bx[0] + borner((e.clientX - r.left - G) / (W - G - D), 0, 1) * (bx[1] - bx[0]), t = lire(x); vise = t && { x: X(t.x), texte: t.texte }; }
 </script>
@@ -40,6 +40,6 @@
 
 <style>
   .g { position: relative; } svg { display: block; position: absolute; inset: 0; touch-action: pan-y; } text { fill: var(--e2); font-size: 14px; } line { stroke: rgb(255 255 255 / 0.08); } .zero { stroke: rgb(255 255 255 / 0.26); }
-  .s { fill: none; stroke-linejoin: round; } .zone { fill: rgb(50 178 150 / 0.15); } .diag { stroke: var(--encre); stroke-dasharray: 6 6; stroke-width: 1.2; } .fo { stroke: var(--vert); stroke-width: 2; opacity: 0.55; } circle { fill: var(--vert); stroke: var(--fond); stroke-width: 1.5; } .vise { stroke: rgb(255 255 255 / 0.4); }
-  .bulle { position: absolute; top: 0; transform: translateX(-50%); background: #e6e8ec; color: #14151a; border-radius: 7px; padding: 3px 10px; font-size: 15px; white-space: nowrap; pointer-events: none; }
+  .s { fill: none; stroke-linejoin: round; } .zone { fill: rgb(60 201 167 / 0.13); } .diag { stroke: var(--encre); stroke-dasharray: 6 6; stroke-width: 1.2; } .fo { stroke: var(--vert); stroke-width: 2; opacity: 0.55; } circle { fill: var(--vert); stroke: var(--fond); stroke-width: 1.5; } .vise { stroke: rgb(255 255 255 / 0.4); }
+  .bulle { position: absolute; top: 0; transform: translateX(-50%); background: var(--encre); color: #14151a; border-radius: 99px; padding: 5px 14px; font-size: 15px; white-space: nowrap; pointer-events: none; }
 </style>

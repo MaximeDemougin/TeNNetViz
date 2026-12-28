@@ -1,14 +1,9 @@
 <script>
-  let { allume = $bindable(), changer = null, children } = $props();
-  const clic = () => (changer ? changer(!allume) : (allume = !allume));
+  let { allume, changer, children } = $props();
 </script>
 
-<button type="button" role="switch" aria-checked={allume} onclick={clic}><i></i>{@render children()}</button>
+<button type="button" role="switch" aria-checked={allume} onclick={() => changer(!allume)}>{@render children()}<i></i></button>
 
 <style>
-  button { display: inline-flex; align-items: center; gap: 9px; min-height: 34px; }
-  i { width: 34px; height: 20px; border-radius: 99px; background: #3a3f4a; position: relative; flex: none; transition: background 0.15s; }
-  i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: translate 0.15s; }
-  [aria-checked='true'] i { background: var(--vert); } [aria-checked='true'] i::after { translate: 14px; }
-  @media (max-width: 900px) { button { min-height: 44px; } }
+  button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 44px; } i { width: 42px; height: 26px; border-radius: 99px; background: #343841; position: relative; flex: none; transition: background 0.3s; } i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: translate 0.35s var(--souple); } [aria-checked='true'] i { background: var(--vert); } [aria-checked='true'] i::after { translate: 16px; }
 </style>

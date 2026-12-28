@@ -47,10 +47,11 @@ bankroll, ni page technique.
 
 ## Le nouveau site, sans Streamlit (`web/`)
 
-Le site d'origine, refait sans Streamlit : même menu à gauche, mêmes blocs, mêmes
-couleurs. Dix pages, **sur la base fictive seulement** : le serveur refuse de
-démarrer sur la vraie base tant que la connexion aux vrais comptes n'est pas
-écrite. Le site Streamlit reste celui en service.
+Une règle : **un écran, une chose ; le détail s'ouvre si on le demande**. Cinq
+portes (Saison, En jeu, À venir, Direct, Plus). Pas de panneau de filtres : on
+touche une ligne pour descendre d'un cran, « retour » remonte. **Sur la base fictive
+seulement** : le serveur refuse de démarrer sur la vraie base tant que la connexion
+aux vrais comptes n'est pas écrite. Le site Streamlit reste celui en service.
 
 ```bash
 pip install -r web/requirements.txt
@@ -64,8 +65,9 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
 - `web/client/` : Svelte. Les paris d'une saison arrivent en une fois ; les filtres,
   les regroupements et les fourchettes se calculent dans le navigateur
   (`src/lib/calculs.js`). `tests/test_calculs.py` compare chaque chiffre à `calculs.py`.
-- Couleurs, dans `src/style.css` : vert gagné, rouge perdu, ambre mise, bleu attendu ;
-  vert, rose, violet pour ATP, WTA, doubles.
+- Couleurs, dans `src/style.css` : vert gagné, rouge perdu, et rien d'autre en vert ;
+  bleu, rose, violet pour ATP, WTA, doubles. Pas de cadre : l'espace sépare. Un test
+  compte ce que montre le premier écran, pour qu'il reste calme.
 - « Masquer les euros » les retire de l'**écran**, pas de la réponse du serveur :
   c'est fait pour montrer son site, pas pour donner un accès à quelqu'un.
 - Pas encore repris du site d'origine : le carnet d'ordres OrbitX (« Monitoring

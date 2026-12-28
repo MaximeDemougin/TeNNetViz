@@ -34,4 +34,9 @@ export function dans(ms) {
   const m = Math.max(0, Math.round(ms / 6e4)), h = Math.floor(m / 60);
   return h ? `dans ${h}${NBSP}h${NBSP}${String(m % 60).padStart(2, '0')}` : m ? `dans ${m}${NBSP}min` : 'maintenant';
 }
+/** Finir une phrase, meme sur « 13 nov. ». */
+export const finir = (s) => (s.endsWith('.') ? s : `${s}.`);
+/** Une cle par ligne, meme si deux lignes sont identiques : un pari place en
+    deux fois ne doit pas figer la page. */
+export function uniques(l, f) { const n = new Map(); return l.map((o) => { const k = f(o), i = n.get(k) ?? 0; n.set(k, i + 1); return { ...o, cle: i ? `${k} ${i}` : `${k}` }; }); }
 export const borner = (v, a, b) => Math.max(a, Math.min(b, v));
