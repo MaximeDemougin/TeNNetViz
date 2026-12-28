@@ -4,6 +4,7 @@
   import Graphe from '../composants/Graphe.svelte';
   import Projection from '../composants/Projection.svelte';
   import Tete from '../composants/Tete.svelte';
+  import { survol } from '../lib/bulle.svelte.js';
   import { creux, glissant, suites } from '../lib/calculs.js';
   import { argent, etat } from '../lib/etat.svelte.js';
   import { MOIS, date, jourDe, nombre, pluriel, pourcent } from '../lib/format.js';
@@ -22,21 +23,22 @@
   {#if !d.length}<div class="ct vide2">Aucun pari avec ces filtres.</div>
   {:else}
   <div class="k4">
-    <Carte teinte="rouge" icone="baisse" titre="Pire baisse" valeur={argent(c.pire)}>{c.fond ? `du ${J(c.debut)} au ${J(c.fond)}` : 'aucune'}</Carte>
-    <Carte teinte={c.actuel < 0 ? 'ambre' : 'vert'} icone="gain" titre="Depuis le sommet" valeur={c.actuel < 0 ? argent(c.actuel) : 'Au plus haut'}>{c.actuel < 0 && !etat.unites && etat.suivi.bankroll ? `${nombre((-c.actuel / etat.suivi.bankroll) * 100, 1)} % de la bankroll` : c.actuel < 0 ? 'sous le dernier sommet' : 'aucune baisse en cours'}</Carte>
-    <Carte teinte="rouge" icone="liste" titre="Pire série" valeur={nombre(perdue?.longueur ?? 0)}>{perdue ? `paris perdus, du ${J(perdue.debut)} au ${J(perdue.fin)}` : 'aucune'}</Carte>
-    <Carte teinte="vert" icone="liste" titre="Meilleure série" valeur={nombre(gagnee?.longueur ?? 0)}>paris gagnés. En ce moment, {pluriel(la.longueur, la.gagnee ? 'gagné' : 'perdu')}</Carte>
+    <Carte teinte={c.fond ? 'rouge' : 'encre'} titre="Pire baisse" valeur={c.fond ? argent(c.pire) : 'Aucune'}>{c.fond ? `du ${J(c.debut)} au ${J(c.fond)}` : 'jamais redescendu'}</Carte>
+    <Carte teinte={c.actuel < 0 ? 'ambre' : 'vert'} titre="Depuis le sommet" valeur={c.actuel < 0 ? argent(c.actuel) : 'Au plus haut'}>{c.actuel < 0 && !etat.unites && etat.suivi.bankroll ? `${nombre((-c.actuel / etat.suivi.bankroll) * 100, 1)} % de la bankroll` : c.actuel < 0 ? 'sous le dernier sommet' : `${pluriel(la.longueur, la.gagnee ? 'gagné' : 'perdu')} de suite`}</Carte>
+    <Carte teinte={perdue ? 'rouge' : 'encre'} titre="Pire série" valeur={perdue ? nombre(perdue.longueur) : 'Aucune'}>{perdue ? `${perdue.longueur > 1 ? 'perdus d’affilée' : 'pari perdu'}, le ${J(perdue.fin)}` : 'aucun pari perdu'}</Carte>
+    <Carte teinte={gagnee ? 'vert' : 'encre'} titre="Meilleure série" valeur={gagnee ? nombre(gagnee.longueur) : 'Aucune'}>{gagnee ? (gagnee.longueur > 1 ? 'gagnés d’affilée' : 'pari gagné') : 'aucun pari gagné'}</Carte>
   </div>
   <div class="ct"><header><h2>Distance au dernier sommet</h2>{#if c.fond}<p class="discret">{c.retour ? `pire baisse effacée le ${J(c.retour)}` : 'pire baisse pas encore effacée'}</p>{/if}</header><div class="gr"><Graphe nom="Baisse depuis le dernier sommet" hauteur={240} ecrireY={(v) => argent(v, false, 0)} y1={0} series={[{ nom: 'Baisse', points: forme, couleur: '#f0605f', large: 2, aire: true }]} reperesX={mois} lire={(x) => { let i = d.findIndex((o) => o.jour >= x); if (i < 0) i = d.length - 1; return { x: d[i].jour, texte: `${date(d[i].jour)} : ${argent(c.serie[i])}` }; }} /></div></div>
   <div class="duo2">
-    <div class="ct"><header><h2>Longueur des séries</h2><p class="lg"><i class="v1"></i>gagnées<i class="r1"></i>perdues</p></header><div class="dans tab">{#each longueurs as l (l.n)}<p class="se"><b>{l.n}</b><span><i style:width="{(l.g / plus) * 86}%"></i>{l.g || ''}</span><span><i class="p1" style:width="{(l.p / plus) * 86}%"></i>{l.p || ''}</span></p>{/each}</div></div>
-    <div class="ct"><header><h2>ROI glissant</h2>{#each [30, 50, 100] as n (n)}<button type="button" class="pp voir" aria-pressed={fenetre === n} onclick={() => (fenetre = n)}>{n} paris</button>{/each}</header><div class="gr">{#if roule.length > 1}<Graphe nom="ROI des derniers paris" hauteur={250} ecrireY={(v) => `${nombre(v)} %`} series={[{ nom: 'roi', points: roule, couleur: '#5b9bfa', large: 1.8 }]} reperesX={parMois} lire={(x) => { const k = Math.max(fenetre - 1, Math.min(d.length - 1, Math.round(x))); return { x: k, texte: `${date(d[k].jour)} : ${pourcent(roule[k - fenetre + 1][1])}` }; }} />{:else}<p class="vide">Il faut plus de {fenetre} paris.</p>{/if}</div><p class="note">Le ROI de tes {fenetre} derniers paris, à chaque instant de la saison. Il bouge beaucoup, même quand tout va bien.</p></div>
+    <div class="ct"><header><h2>Longueur des séries</h2><p class="lg"><i class="v1"></i>gagnées<i class="r1"></i>perdues</p></header><div class="dans tab">{#each longueurs as l (l.n)}<p class="se" {@attach survol(() => ({ titre: `${l.n} de suite`, lignes: [['Gagnés', `${l.g} fois`, 'v'], ['Perdus', `${l.p} fois`, 'r']] }), null, null, 'dessus')}><b>{l.n}</b><span><i style:width="{(l.g / plus) * 100}%"></i></span><span><i class="p1" style:width="{(l.p / plus) * 100}%"></i></span></p>{/each}</div></div>
+    <div class="ct"><header><h2>ROI des derniers paris</h2>{#each [30, 50, 100] as n (n)}<button type="button" class="pp" aria-pressed={fenetre === n} onclick={() => (fenetre = n)}>{n}</button>{/each}</header><div class="gr">{#if roule.length > 1}<Graphe nom="ROI des derniers paris" hauteur={250} ecrireY={(v) => `${nombre(v)} %`} series={[{ nom: 'roi', points: roule, couleur: '#5b9bfa', large: 1.8 }]} reperesX={parMois} lire={(x) => { const k = Math.max(fenetre - 1, Math.min(d.length - 1, Math.round(x))); return { x: k, texte: `${date(d[k].jour)} : ${pourcent(roule[k - fenetre + 1][1])}` }; }} />{:else}<p class="vide">Il faut plus de {fenetre} paris.</p>{/if}</div>{#if roule.length > 1}<p class="note">Il bouge beaucoup, même quand tout va bien.</p>{/if}</div>
   </div>
   <Projection paris={d} />
   {/if}
 </div>
 
 <style>
-  .vide2 { padding: 18px; color: var(--e2); } .gr { padding: 0 14px 14px 8px; } .vide { padding: 14px; } .note { color: var(--e2); font-size: 14px; padding: 0 18px 16px; } .lg { display: flex; align-items: center; gap: 7px; color: var(--e2); font-size: 14px; } .lg i { width: 12px; height: 12px; border-radius: 4px; } .v1 { background: var(--vert); } .r1 { background: var(--rouge); margin-left: 8px; } .se { display: grid; grid-template-columns: 24px 1fr 1fr; gap: 14px; align-items: center; height: 27px; } .se b { text-align: right; } .se span { display: flex; align-items: center; gap: 8px; color: var(--e2); font-size: 14px; } .se i { height: 14px; border-radius: 5px; background: var(--vert); } .se .p1 { background: var(--rouge); }
+  .vide2 { padding: 24px; color: var(--e2); } .gr { padding: 0 16px 20px 10px; } .vide { padding: 16px; } .note { color: var(--e2); padding: 0 24px 22px; } .lg { display: flex; align-items: center; gap: 8px; color: var(--e2); } .lg i { width: 12px; height: 12px; border-radius: 4px; } .v1 { background: var(--vert); } .r1 { background: var(--rouge); margin-left: 8px; }
+  .se { display: grid; grid-template-columns: 24px 1fr 1fr; gap: 16px; align-items: center; height: 32px; margin: 0 -12px; padding: 0 12px; border-radius: 10px; transition: background 0.2s; } .se:hover { background: #262b35; } .se b { text-align: right; font-weight: 450; color: var(--e2); } .se i { display: block; min-width: 0; height: 14px; border-radius: 5px; background: var(--vert); opacity: 0.7; transition: opacity 0.2s, width 0.6s var(--souple); } .se:hover i { opacity: 1; } .se .p1 { background: var(--rouge); }
   @media (max-width: 1100px) { .duo2 { grid-template-columns: minmax(0, 1fr); } }
 </style>

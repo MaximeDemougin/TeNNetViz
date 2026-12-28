@@ -1,0 +1,16 @@
+<script>
+  import { scale } from 'svelte/transition';
+  import { bulle } from '../lib/bulle.svelte.js';
+  let L = $state(0), H = $state(0), W = $state(0), V = $state(0);
+  const d = $derived(bulle.dit), p = $derived(bulle.pos.current), o = $derived(bulle.ou), x = $derived(o?.ou === 'gauche' ? o.x - L - 14 : o?.ou === 'dessus' ? Math.min(W - L - 10, p.x - L / 2) : p.x + 18 + L > W - 10 ? p.x - 18 - L : p.x + 18), y = $derived(o?.ou === 'dessus' ? (o.y - H - 10 > 8 ? o.y - H - 10 : o.bas + 10) : Math.max(10, Math.min(V - H - 10, p.y - H / 2)));
+</script>
+
+<svelte:window bind:innerWidth={W} bind:innerHeight={V} />
+{#if d}<div class="infobulle" aria-hidden="true" style:transform="translate({Math.max(10, x)}px, {y}px)" bind:offsetWidth={L} bind:offsetHeight={H}><div in:scale={{ start: 0.92, duration: 160 }}>
+  {#if d.titre}<p class={['t', d.classe]}>{#if d.classe}<i></i>{/if}{d.titre}</p>{/if}{#if d.sous}<p class="s">{d.sous}</p>{/if}
+  {#if d.lignes?.length}<dl>{#each d.lignes as [n, v, t], i (i)}<dt>{n}</dt><dd class={t}>{v}</dd>{/each}</dl>{/if}</div></div>{/if}
+
+<style>
+  .infobulle { position: fixed; inset: 0 auto auto 0; z-index: 90; pointer-events: none; max-width: 320px; } .infobulle > div { background: #f3f4f6; color: #15171c; border-radius: 14px; padding: 11px 15px 12px; box-shadow: 0 14px 40px rgb(0 0 0 / 0.5); font-size: 15px; } .t { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; } .t i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); } .s { color: #5b616e; }
+  dl { display: grid; grid-template-columns: auto auto; gap: 3px 22px; margin-top: 7px; font-variant-numeric: tabular-nums; } dt { color: #5b616e; } dd { text-align: right; font-weight: 700; white-space: nowrap; } .v { color: #0b7d5f; } .r { color: #c4302f; }
+</style>

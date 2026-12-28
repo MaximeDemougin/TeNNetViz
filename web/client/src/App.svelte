@@ -1,5 +1,6 @@
 <script>
   import { onMount, tick } from 'svelte';
+  import Bulle from './composants/Bulle.svelte';
   import Fiche from './composants/Fiche.svelte';
   import Menu from './composants/Menu.svelte';
   import { session } from './lib/api.js';
@@ -52,9 +53,10 @@
     {#if etat.acces === 'dedans'}<Page />{#if etat.demo}<p class="demo">Joueurs, cotes et montants inventés</p>{/if}{/if}
   </div></main>
   {#if etat.fiche}<Fiche sujet={etat.fiche} />{/if}
+  <Bulle />
 {/if}
 
 <style>
-  main { margin-left: 222px; padding: 18px 22px; } main > div { max-width: 920px; margin: 0 auto; } .large > div { max-width: 1760px; } .seule { margin: 0; } .panne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 12px 12px 18px; margin-bottom: 14px; background: rgb(240 96 95 / 0.15); border-radius: 14px; font-weight: 600; } .demo { color: var(--e3); text-align: center; margin-top: 26px; font-size: 14px; }
+  main { margin-left: 232px; padding: 22px 28px 34px; } main > div { max-width: 920px; margin: 0 auto; } .large > div { max-width: 1560px; } .seule { margin: 0; } .panne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 12px 12px 18px; margin-bottom: 14px; background: rgb(240 96 95 / 0.15); border-radius: 14px; font-weight: 600; } .demo { color: var(--e3); text-align: center; margin-top: 26px; font-size: 14px; }
   @media (max-width: 900px) { main { margin: 0; padding: 12px 14px calc(92px + env(safe-area-inset-bottom)); } }
 </style>

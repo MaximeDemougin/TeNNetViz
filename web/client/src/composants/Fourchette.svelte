@@ -7,7 +7,7 @@
 </script>
 
 {#if bas === null}<span class="peu">trop peu</span>
-{:else}<span class="j {verdict}" role="img" aria-label="Entre {pourcent(bas)} et {pourcent(haut)}, neuf fois sur dix" title="Entre {pourcent(bas)} et {pourcent(haut)}, neuf fois sur dix. Attendu : {pourcent(attendu)}">
+{:else}<span class="j {verdict}" role="img" aria-label="Entre {pourcent(bas)} et {pourcent(haut)}, neuf fois sur dix" >
     <i class="z"></i><i class="f" style:left="{x(bas)}%" style:width="{x(haut) - x(bas)}%"></i><i class="a" style:left="{x(attendu)}%"></i><i class="p" style:left="{x(roi)}%"></i></span>{/if}
 
 <style>

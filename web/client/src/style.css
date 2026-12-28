@@ -2,13 +2,12 @@
 @font-face { font-family: 'Sofia Sans'; src: url('/polices/sofia-sans-latin-ext.woff2') format('woff2'); font-weight: 1 1000; font-display: swap;
   unicode-range: U+0100-0130, U+0132-0151, U+0154-02C5, U+1E00-1EFF; }
 
-/* Le site d'origine, a la densite d'un site de scores : des cartes pleines, des
-   lignes serrees, une couleur par sens. Vert gagne, rouge perdu, ambre mise, bleu
-   attendu ; bleu, rose, violet pour les circuits. */
+/* Au repos, l'essentiel : de grands chiffres, peu de gras, et la couleur seulement
+   pour ce qui gagne, ce qui perd, et les circuits. Le reste vient au survol. */
 :root {
   color-scheme: dark;
   --fond: #0e1015; --menu: #13151b; --carte: #181b22; --leve: #22262f; --leve2: #2a2f3a; --trait: #262a34;
-  --encre: #f3f4f6; --e2: #a3a9b6; --e3: #878e9d;
+  --encre: #f3f4f6; --e2: #b0b6c2; --e3: #8d94a3;
   --vert: #2ebd96; --rouge: #f0605f; --ambre: #fbbf24; --bleu: #5b9bfa; --violet: #a78bfa;
   --atp: #5b9bfa; --wta: #ec5fa5; --dbl: #a078f5;
   --souple: cubic-bezier(0.22, 1, 0.36, 1);
@@ -18,10 +17,10 @@
 
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; scrollbar-color: #2b2e36 transparent; }
-body { margin: 0; background: var(--fond); color: var(--encre); font: 500 15px/1.35 'Sofia Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--fond); color: var(--encre); font: 450 16px/1.4 'Sofia Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 button, input, select { font: inherit; color: inherit; } button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
-h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; } ul, ol { list-style: none; } a { color: inherit; } b { font-weight: 700; } table, .tab { font-variant-numeric: tabular-nums; } small { font-size: 0.93em; color: var(--e2); }
-h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; } h2 { font-size: 18px; font-weight: 700; } h3 { font-size: 17px; font-weight: 600; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; } ul, ol { list-style: none; } a { color: inherit; } b { font-weight: 650; } table, .tab { font-variant-numeric: tabular-nums; } small { font-size: 15px; color: var(--e2); }
+h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; } h2 { font-size: 20px; font-weight: 700; } h3 { font-size: 17px; font-weight: 600; }
 :focus-visible { outline: 2px solid var(--vert); outline-offset: 3px; border-radius: 6px; }
 .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; }
@@ -31,20 +30,20 @@ h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.
 .champ { height: 46px; border-radius: 14px; border: 0; background: var(--leve); padding: 0 18px; transition: background 0.2s; } .champ:focus { background: var(--leve2); outline: 0; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.22); } .champ::placeholder { color: var(--e3); } input[type='range'] { accent-color: var(--vert); }
 
 /* La page : des cartes, une liste, et sa fiche a droite quand il y a la place. */
-.tout { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); } .k4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } .k3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } .duo2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.avec { display: grid; grid-template-columns: minmax(0, 1fr) 388px; gap: 14px; align-items: start; } .avec > div { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); } .panneau { position: sticky; top: 18px; max-height: calc(100dvh - 36px); overflow-y: auto; scrollbar-width: none; }
-.ct > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 14px 18px 12px; } .ct > header h2 { margin-right: auto; } .ct .champ { height: 34px; border-radius: 99px; font-size: 14.500px; padding: 0 15px; width: 210px; } .dans { padding: 0 18px 16px; }
+.tout { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); } .k4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; } .k3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; } .duo2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.avec { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px; align-items: start; } .avec > div { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); } .panneau { position: sticky; top: 18px; max-height: calc(100dvh - 36px); overflow-y: auto; scrollbar-width: none; }
+.ct > header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 20px 24px 14px; } .ct > header h2 { margin-right: auto; } .ct .champ { height: 40px; border-radius: 99px; padding: 0 17px; width: 220px; } .dans { padding: 0 24px 22px; }
 .nav2 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 36px; } .nav2 h1 { margin-right: auto; }
 .rangee { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.pp[aria-pressed='true'], .pp[aria-checked='true'] { background: var(--encre); color: #12141a; } .pp.voir[aria-pressed='true'] { background: var(--leve); color: var(--encre); }
-.pile { display: grid; gap: 3px; } .pile > * { min-height: 21px; } .deuxl { display: grid; gap: 1px; white-space: nowrap; } .deuxl > span { display: flex; align-items: center; gap: 7px; color: var(--e2); font-weight: 500; } .deuxl b { overflow: hidden; text-overflow: ellipsis; font-weight: inherit; } .deuxl .moi, .deuxl .gagne { color: var(--encre); font-weight: 700; } .deuxl .moi::after { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c); } .deuxl .perdu { color: var(--e2); font-weight: 500; }
-.sets2 { display: inline-grid; gap: 1px; } .sets2 > span { display: flex; justify-content: flex-end; } .sets2 b { width: 19px; text-align: center; font-weight: 500; color: var(--e3); } .sets2 .w { color: var(--encre); font-weight: 700; } .sets2 .pt { width: 27px; color: var(--vert); font-weight: 700; }
-.boites { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .boites > div { background: var(--leve2); border-radius: 10px; padding: 7px 4px; text-align: center; white-space: nowrap; } .boites small { display: block; font-size: 12.500px; font-weight: 500; } .boites b { font-size: 15.500px; }
+.pp[aria-pressed='true'] { background: var(--leve); color: var(--encre); }
+.pile { display: grid; gap: 4px; } .deuxl { display: grid; gap: 1px; white-space: nowrap; } .deuxl > span { display: flex; align-items: center; gap: 8px; color: var(--e2); } .deuxl b { overflow: hidden; text-overflow: ellipsis; font-weight: inherit; } .deuxl .moi, .deuxl .gagne { color: var(--encre); font-weight: 600; } .deuxl .moi::after { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c); } .deuxl .perdu { color: var(--e2); font-weight: 450; }
+.sets2 { display: inline-grid; gap: 1px; } .sets2 > span { display: flex; justify-content: flex-end; } .sets2 b { width: 21px; text-align: center; font-weight: 450; color: var(--e3); } .sets2 .w { color: var(--encre); font-weight: 600; } .sets2 .pt { width: 30px; color: var(--vert); font-weight: 600; }
+.boites { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 12px 14px; } .boites > div { white-space: nowrap; } .boites small { display: block; } .boites b { font-size: 18px; }
 
 /* Une carte, et les pastilles qu'on touche. */
-.ct { background: var(--carte); border-radius: 16px; overflow: hidden; }
-.p { height: 36px; padding: 0 15px; border-radius: 99px; background: var(--carte); display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: #d3d7df; white-space: nowrap; transition: background 0.2s, color 0.2s; } .p:hover { background: var(--leve); } .p[aria-pressed='true'], .p.on { background: var(--encre); color: #12141a; } .p > i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
-.pp { height: 30px; padding: 0 12px; border-radius: 99px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; background: var(--leve); color: var(--e2); white-space: nowrap; transition: background 0.2s, color 0.2s; } .pp:hover:not(:disabled) { background: var(--leve2); }
+.ct { background: var(--carte); border-radius: 22px; overflow: hidden; }
+.p { height: 40px; padding: 0 15px; border-radius: 99px; display: inline-flex; align-items: center; gap: 8px; color: var(--e2); white-space: nowrap; transition: background 0.2s, color 0.2s, scale 0.25s var(--souple); } .p:hover { background: var(--leve); color: var(--encre); } .p:active, .pp:active, .bt:active { scale: 0.95; } .p[aria-pressed='true'], .p.on { background: var(--encre); color: #12141a; font-weight: 600; } .p > i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); transition: scale 0.3s var(--souple); } .p:hover > i { scale: 1.5; }
+.pp { height: 36px; padding: 0 13px; border-radius: 99px; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; color: var(--e2); white-space: nowrap; transition: background 0.2s, color 0.2s, scale 0.25s var(--souple); } .pp:hover:not(:disabled) { background: var(--leve); color: var(--encre); }
 
 /* Une rangee : on la touche, elle s'ouvre. */
 .rang { display: grid; align-items: center; gap: 4px 18px; width: calc(100% + 32px); margin-inline: -16px; padding: 9px 16px; min-height: 60px; border-radius: 18px; transition: background 0.25s; } .rang:hover, .rang[aria-expanded='true'] { background: var(--leve); }

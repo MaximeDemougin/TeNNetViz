@@ -147,6 +147,8 @@ class _Navigateur:
              # prouvee : la boite « mot de passe compromis » que Chrome ouvre pour
              # « demo » quand Google repond. On coupe la question.
              "--enable-automation", "--disable-features=PasswordLeakDetection",
+             # Sans ecran, Chrome se croit sans souris : :hover et (hover: hover) ne joueraient pas.
+             "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
              "--remote-allow-origins=*", "about:blank"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         cibles = None

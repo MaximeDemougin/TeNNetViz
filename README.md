@@ -70,6 +70,10 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
   (`src/lib/calculs.js`). `tests/test_calculs.py` compare chaque chiffre à `calculs.py`.
 - Couleurs, dans `src/style.css` : vert gagné, rouge perdu, ambre mise, bleu attendu ;
   bleu, rose, violet pour ATP, WTA, doubles.
+- Au repos, l'essentiel ; le reste vient au survol (`src/lib/bulle.svelte.js`) et, au doigt,
+  en touchant. Une colonne `plus: true` d'un `Table` ne se voit pas : la bulle la dit, et le
+  « + » de l'en-tête l'ouvre. Rien sous 15 px, et un nombre de textes plafonné par page :
+  `test_une_page_reste_LISIBLE` le vérifie.
 - « Masquer les euros » les retire de l'**écran**, pas de la réponse du serveur :
   c'est fait pour montrer son site, pas pour donner un accès à quelqu'un.
 - Non repris : la page « Exploration » (PyGWalker), remplacée par le tableau croisé et

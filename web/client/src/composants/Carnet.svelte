@@ -1,20 +1,21 @@
 <script>
-  // Le carnet OrbitX d'un match : trois prix de chaque cote. En couleur, le
-  // meilleur ; a droite, ce que rapporterait un lay.
+  // Le carnet OrbitX d'un match : le meilleur prix de chaque cote, et ce que
+  // rapporterait un lay. Les prix suivants viennent si on les demande.
   import Note from './Note.svelte';
   import Tournoi from './Tournoi.svelte';
+  import { survol } from '../lib/bulle.svelte.js';
   import { etat } from '../lib/etat.svelte.js';
   import { cote, instant, nombre, quand } from '../lib/format.js';
-  let { m, minimum } = $props();
-  const taille = (v) => (!v ? '' : v >= 1000 ? `${nombre(v / 1000, 1)} k` : nombre(v));
+  let { m, minimum, fond = false } = $props();
+  const taille = (v) => (!v ? '' : v >= 1000 ? `${nombre(v / 1000, 1)} k` : nombre(v)), dire = (c) => ({ classe: m.circuit, titre: c.nom, sous: `lu à ${m.maj?.slice(11, 19) ?? '—'}`, lignes: [['Prédiction', cote(c.juste)], ['À prendre au back', `${taille(c.back[0][1])} €`], ['À prendre au lay', `${taille(c.lay[0][1])} €`]] });
 </script>
 
 <article class="ct {m.circuit}"><Tournoi nom={m.tournoi} circuit={m.circuit}><span class="q">{m.commence ? 'commencé' : quand(instant(m.quand), etat.maintenant)}</span></Tournoi>
-  <div class="g tab"><p class="t"><span></span><span class="loin"></span><span class="loin"></span><span>back</span><span>lay</span><span class="loin"></span><span class="loin"></span><span>si lay</span></p>
-    {#each [m.a, m.b] as c, i (i)}<p><b class="n">{c.nom}</b>{#each [2, 1, 0] as k (k)}<span class={['x', 'back', { loin: k, bon: !k }]}>{cote(c.back[k][0])}<small>{taille(c.back[k][1])}</small></span>{/each}{#each [0, 1, 2] as k (k)}<span class={['x', 'lay', { loin: k, bon: !k }]}>{cote(c.lay[k][0])}<small>{taille(c.lay[k][1])}</small></span>{/each}<span class="ev"><Note v={c.avantage} vert={minimum} /></span></p>{/each}</div>
-  <p class="pied"><span>juste {cote(m.a.juste)} et {cote(m.b.juste)}</span><span>{m.maj ? `lu à ${m.maj.slice(11, 19)}` : ''}{#if m.lien}, <a href={m.lien} target="_blank" rel="noopener noreferrer">OrbitX</a>{/if}</span></p></article>
+  <div class={['g', 'tab', { fond }]}>{#each [m.a, m.b] as c, i (i)}<p {@attach survol(() => (etat.unites ? null : dire(c)), null, null, 'dessus')}><b class="n">{c.nom}</b>{#if fond}{#each [2, 1] as k (k)}<span class="x loin">{cote(c.back[k][0])}</span>{/each}{/if}<span class="x back">{cote(c.back[0][0])}</span><span class="x lay">{cote(c.lay[0][0])}</span>{#if fond}{#each [1, 2] as k (k)}<span class="x loin">{cote(c.lay[k][0])}</span>{/each}{/if}<span class="ev"><Note v={c.avantage} vert={minimum} offre /></span></p>{/each}</div>
+  {#if m.lien}<a href={m.lien} target="_blank" rel="noopener noreferrer">Ouvrir sur OrbitX</a>{/if}</article>
 
 <style>
-  .q { color: var(--e2); font-size: 14px; } .g { padding: 2px 14px 0 18px; display: grid; gap: 5px; } .g p { display: grid; grid-template-columns: minmax(0, 1fr) repeat(6, 47px) 66px; gap: 4px; align-items: center; } .t { color: var(--e3); font-size: 13px; font-weight: 600; text-align: center; } .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .x { height: 42px; border-radius: 8px; display: grid; align-content: center; justify-items: center; font-weight: 600; font-size: 14.500px; line-height: 1.2; background: var(--leve); color: var(--e2); } .x small { font-size: 11.500px; font-weight: 500; min-height: 13px; } .bon.back { background: rgb(91 155 250 / 0.24); color: #bcd7fe; font-weight: 700; } .bon.lay { background: rgb(236 95 165 / 0.22); color: #f9bfda; font-weight: 700; } .bon small { color: inherit; opacity: 0.8; } .ev { text-align: right; } .pied { display: flex; justify-content: space-between; gap: 10px; color: var(--e2); font-size: 13.500px; padding: 9px 18px 13px; } a { color: var(--encre); }
-  @media (max-width: 1360px) { .loin { display: none !important; } .g p { grid-template-columns: minmax(0, 1fr) 54px 54px 70px; } } @media (max-width: 900px) { .g, .pied { padding-inline: 14px; } }
+  article { padding: 4px 12px 14px; transition: translate 0.4s var(--souple), box-shadow 0.3s; } @media (hover: hover) { article:hover { translate: 0 -3px; box-shadow: 0 14px 34px rgb(0 0 0 / 0.3); } } .q { color: var(--e2); } .g { display: grid; gap: 2px; } p { display: grid; grid-template-columns: minmax(0, 1fr) 62px 62px 84px; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 13px; transition: background 0.2s; } p:hover { background: #262b35; } .fond p { grid-template-columns: minmax(0, 1fr) repeat(6, 50px) 80px; } .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .x { height: 38px; border-radius: 10px; display: grid; place-items: center; font-weight: 600; } .loin { font-weight: 450; color: var(--e3); } .back { background: rgb(91 155 250 / 0.18); color: #a9cbfd; } .lay { background: rgb(236 95 165 / 0.17); color: #f7add0; } .ev { text-align: right; } a { display: inline-block; padding: 8px 12px 0; color: var(--e2); }
+  @media (max-width: 900px) { .loin { display: none; } .fond p, p { grid-template-columns: minmax(0, 1fr) 56px 56px 78px; padding: 5px 8px; } }
 </style>

@@ -2,8 +2,9 @@
   // Un rond par joueur : a droite, ceux qu'on a beaucoup joues. Entre les deux
   // courbes, le hasard suffit a expliquer le ROI.
   import { Z90 } from '../lib/calculs.js';
+  import { cacher, montrer } from '../lib/bulle.svelte.js';
   import { argent } from '../lib/etat.svelte.js';
-  import { borner, nombre, pluriel, pourcent } from '../lib/format.js';
+  import { borner, nombre, pourcent } from '../lib/format.js';
   let { joueurs, paris, choisi = null, choisir } = $props();
   let W = $state(0), vise = $state.raw(null);
   const H = 330, G = 54, D = 18, HAUT = 14, BAS = 36, MINI = 3;
@@ -15,16 +16,15 @@
   const pas = $derived(xmax > 30 ? 10 : xmax > 14 ? 4 : 2);
 </script>
 
-<div bind:clientWidth={W}>
+<div class={{ actif: vise }} bind:clientWidth={W}>
   {#if W && J.length}<svg width={W} height={H} role="group" aria-label="Le ROI de chaque joueur selon le nombre de paris">
       {#each [-100, 0, 100, 200] as v (v)}<line x1={G} x2={W - D} y1={Y(v)} y2={Y(v)} class={{ zero: !v }} /><text x={G - 9} y={Y(v) + 4} text-anchor="end">{nombre(v)} %</text>{/each}
       {#each Array.from({ length: Math.floor(xmax / pas) }, (_, i) => (i + 1) * pas).filter((n) => n >= MINI) as n (n)}<text x={X(n)} y={H - 14} text-anchor="middle">{n}</text>{/each}
       <path class="ent" d="{bord(1)}{bord(-1).split(/(?=[ML])/).reverse().join('').replace('M', 'L').replace(/^L/, 'L')}Z" /><path class="b" d={bord(1)} /><path class="b" d={bord(-1)} />
-      {#each J as j (j.nom)}<circle class={{ moins: j.roi < 0, la: j.nom === choisi }} cx={X(j.paris)} cy={Y(j.roi)} r={R(j)} role="presentation" onclick={() => choisir(j)} onpointerenter={() => (vise = j)} onpointerleave={() => (vise = null)} />{/each}</svg>
-    {#if vise}<p style:left="{borner(X(vise.paris), 130, W - 130)}px" style:top="{Math.max(0, Y(vise.roi) - R(vise) - 40)}px"><b>{vise.nom}</b> {pluriel(vise.paris, 'pari')}, ROI {pourcent(vise.roi, 0)}, <b class={vise.gain < 0 ? 'r' : 'v'}>{argent(vise.gain)}</b></p>{/if}
+      {#each J as j (j.nom)}<circle class={{ moins: j.roi < 0, la: j.nom === choisi }} cx={X(j.paris)} cy={Y(j.roi)} r={R(j)} role="presentation" onclick={() => choisir(j)} onpointermove={(e) => { vise = j; if (e.pointerType === 'mouse') montrer(e.currentTarget, { classe: j.circuit, titre: j.nom, lignes: [['Gains', argent(j.gain), j.gain < 0 ? 'r' : 'v'], ['ROI', pourcent(j.roi, 0)], ['Paris', nombre(j.paris)]] }, e); }} onpointerleave={(e) => { vise = null; cacher(e.currentTarget); }} />{/each}</svg>
   {:else}<p class="vide">Pas encore de joueur avec {MINI} paris.</p>{/if}
 </div>
 
 <style>
-  div { position: relative; min-height: 80px; } svg { display: block; } line { stroke: #242833; } .zero { stroke: #3a404d; } text { font-size: 13px; font-weight: 500; fill: var(--e3); } .ent { fill: rgb(255 255 255 / 0.035); } .b { fill: none; stroke: #59606e; stroke-dasharray: 5 5; } circle { fill: rgb(46 189 150 / 0.4); stroke: var(--vert); cursor: pointer; transition: fill 0.2s; } .moins { fill: rgb(240 96 95 / 0.36); stroke: var(--rouge); } circle:hover { filter: brightness(1.4); } .la { stroke: #fff; stroke-width: 2.5; } p:not(.vide) { position: absolute; transform: translateX(-50%); white-space: nowrap; background: var(--leve2); border-radius: 99px; padding: 5px 14px; font-size: 14px; color: var(--e2); pointer-events: none; box-shadow: 0 6px 20px rgb(0 0 0 / 0.4); } p b:first-child { color: var(--encre); } .vide { padding: 14px 18px; }
+  div { position: relative; min-height: 80px; padding: 0 8px 8px; } svg { display: block; } line { stroke: #20242d; } .zero { stroke: #343a46; } text { font-size: 15px; font-weight: 450; fill: var(--e3); } .ent { fill: rgb(255 255 255 / 0.03); } .b { fill: none; stroke: #4a505d; stroke-dasharray: 5 6; } circle { fill: rgb(46 189 150 / 0.34); stroke: var(--vert); stroke-width: 1.5; cursor: pointer; transform-box: fill-box; transform-origin: center; transition: transform 0.35s var(--souple), opacity 0.25s; } .moins { fill: rgb(240 96 95 / 0.3); stroke: var(--rouge); } .la { stroke: #fff; stroke-width: 3; } .actif circle:not(:hover) { opacity: 0.25; } circle:hover { transform: scale(1.35); fill-opacity: 0.9; } .vide { padding: 0 16px 16px; color: var(--e2); }
 </style>

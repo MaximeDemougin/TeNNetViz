@@ -10,14 +10,16 @@
   import { COLONNES_PARIS, exporter } from '../lib/exporter.js';
   import { heure, pluriel } from '../lib/format.js';
   import { MENU } from '../lib/pages.js';
-  let regle = $state(false), feuille = $state(false), dit = $state(''), boite;
+  let regle = $state(false), feuille = $state(false), dit = $state(''), boite, liste = $state(), glisse = $state.raw(null), vise = $state(null);
+  // Une pastille glisse d'une entree a l'autre, sous la souris.
+  $effect(() => { const b = liste?.querySelector(`[href="#${vise ?? etat.page}"]`); glisse = b ? { y: b.offsetTop, h: b.offsetHeight } : null; });
   const n = $derived({ 'en-jeu': etat.suivi?.en_cours.length, 'a-venir': etat.occasions.length, direct: etat.direct?.en_cours.length, sante: etat.alertes.length }), bas = MENU[0].pages;
   async function sortir() { dit = await exporter('paris.csv', COLONNES_PARIS, etat.retenus); setTimeout(() => (dit = ''), 2500); }
 </script>
 
 <svelte:window onpointerdown={(e) => regle && !boite?.contains(e.target) && (regle = false)} onkeydown={(e) => e.key === 'Escape' && (regle = false)} onhashchange={() => (feuille = regle = false)} />
 
-{#snippet lien(p)}<a href="#{p.cle}" aria-current={etat.page === p.cle ? 'page' : undefined}><Icone nom={p.icone} taille={17} />{p.nom}{#if n[p.cle]}<em class={p.cle}>{n[p.cle]}</em>{/if}</a>{/snippet}
+{#snippet lien(p)}<a href="#{p.cle}" aria-current={etat.page === p.cle ? 'page' : undefined} onpointerenter={(e) => e.pointerType === 'mouse' && (vise = p.cle)}><Icone nom={p.icone} taille={18} />{p.nom}{#if n[p.cle]}<em class={p.cle}>{n[p.cle]}</em>{/if}</a>{/snippet}
 {#snippet reglages()}
   <Bascule allume={etat.unites} changer={() => etat.basculerUnites()}>Masquer les euros</Bascule>
   <button type="button" class="reg" onclick={() => { etat.charger(); etat.suivreDirect(); }}>Actualiser<span>{etat.occupe ? 'lecture…' : `lu à ${heure(etat.maintenant - etat.ecoule)}`}</span></button>
@@ -27,7 +29,7 @@
 
 <aside>
   <a class="logo" href="#dashboard"><Logo taille={32} />TeNNet</a>
-  <nav aria-label="Pages">{#each MENU as g (g.nom)}{#if g.nom}<h4>{g.nom}</h4>{/if}{#each g.pages as p (p.cle)}{@render lien(p)}{/each}{/each}</nav>
+  <nav aria-label="Pages" bind:this={liste} onpointerleave={() => (vise = null)}>{#if glisse}<i class={{ leger: vise && vise !== etat.page }} style:transform="translateY({glisse.y}px)" style:height="{glisse.h}px"></i>{/if}{#each MENU as g (g.nom)}{#if g.nom}<h4>{g.nom}</h4>{/if}{#each g.pages as p (p.cle)}{@render lien(p)}{/each}{/each}</nav>
   <div class="bas" bind:this={boite}>
     {#if regle}<div class="regle" transition:fly={{ y: 8, duration: 180 }}>{@render reglages()}</div>{/if}
     <button type="button" class="bank" aria-expanded={regle} aria-label="Réglages" onclick={() => (regle = !regle)}><small>{etat.unites ? 'Réglages' : 'Bankroll'}</small><b>{etat.unites ? 'Euros masqués' : etat.suivi?.bankroll ? argent(etat.suivi.bankroll, false, 0) : '—'}</b></button>
@@ -37,15 +39,15 @@
 {#if feuille}<Feuille nom="Menu" fermer={() => (feuille = false)}><div class="tel">{#each MENU.slice(1) as g (g.nom)}<h4>{g.nom}</h4>{#each g.pages as p (p.cle)}{@render lien(p)}{/each}{/each}<h4>Réglages</h4><div class="rt">{#if !etat.unites && etat.suivi?.bankroll}<p>Bankroll<b>{argent(etat.suivi.bankroll, false, 0)}</b></p>{/if}{@render reglages()}</div></div></Feuille>{/if}
 
 <style>
-  aside { position: fixed; inset: 0 auto 0 0; z-index: 20; width: 222px; background: var(--menu); padding: 18px 12px; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; } .logo { display: flex; align-items: center; gap: 10px; font-size: 23px; font-weight: 800; padding: 2px 10px 16px; letter-spacing: -0.01em; text-decoration: none; }
-  nav { display: grid; gap: 2px; } h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--e3); padding: 16px 12px 6px; }
-  aside nav a, .tel a { display: flex; align-items: center; gap: 11px; height: 40px; white-space: nowrap; padding: 0 12px; border-radius: 10px; color: #c9cdd6; font-weight: 600; font-size: 15.500px; text-decoration: none; transition: background 0.2s; } nav a :global(svg), .tel a :global(svg) { color: var(--e3); } aside nav a:hover { background: #1b1e26; } aside nav a[aria-current], .tel a[aria-current] { background: #252a35; color: #fff; } a[aria-current] :global(svg) { color: var(--vert) !important; }
-  em { margin-left: auto; font-style: normal; font-size: 13px; font-weight: 700; min-width: 24px; text-align: center; border-radius: 99px; padding: 2px 7px; background: var(--leve2); color: #dfe2e8; } em.direct { background: #3b1d22; color: #ff7b78; } em.sante { background: #3a2f14; color: var(--ambre); }
-  .bas { margin-top: auto; padding-top: 14px; position: sticky; bottom: 0; } .bank { width: 100%; background: var(--carte); border-radius: 14px; padding: 12px 14px; transition: background 0.2s; } .bank:hover, .bank[aria-expanded='true'] { background: var(--leve); } .bank small { display: block; font-size: 13.500px; } .bank b { font-size: 22px; white-space: nowrap; }
-  .regle :global([role='switch']) { white-space: nowrap; gap: 8px; font-weight: 600; } .regle { font-size: 14.500px; position: absolute; inset: auto 0 calc(100% - 8px); background: var(--leve); border-radius: 14px; padding: 6px 12px; box-shadow: 0 16px 44px rgb(0 0 0 / 0.55); font-weight: 600; } .reg { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 42px; font-weight: 600; white-space: nowrap; } .reg span { color: var(--e2); font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+  aside { position: fixed; inset: 0 auto 0 0; z-index: 20; width: 232px; background: var(--menu); padding: 22px 14px; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; } .logo { display: flex; align-items: center; gap: 11px; font-size: 25px; font-weight: 800; padding: 0 12px 22px; letter-spacing: -0.02em; text-decoration: none; } .logo :global(svg) { transition: rotate 0.7s var(--souple); } .logo:hover :global(svg) { rotate: 180deg; }
+  nav { display: grid; gap: 2px; position: relative; } h4 { margin: 0; font-size: 15px; font-weight: 450; color: var(--e3); padding: 22px 14px 7px; } nav > i { position: absolute; inset: 0 0 auto; border-radius: 13px; background: #252a35; transition: transform 0.4s var(--souple), height 0.3s, background 0.2s; } nav > .leger { background: #1c2029; }
+  aside nav a, .tel a { position: relative; display: flex; align-items: center; gap: 13px; height: 44px; white-space: nowrap; padding: 0 14px; border-radius: 13px; color: var(--e2); text-decoration: none; transition: color 0.2s; } nav a :global(svg), .tel a :global(svg) { color: var(--e3); transition: scale 0.35s var(--souple), color 0.2s; } aside nav a:hover { color: var(--encre); } aside nav a:hover :global(svg) { scale: 1.2; color: var(--encre); } aside nav a[aria-current], .tel a[aria-current] { color: #fff; font-weight: 600; } a[aria-current] :global(svg) { color: var(--vert) !important; }
+  em { margin-left: auto; font-style: normal; color: var(--e3); font-weight: 450; } em.direct, em.sante { min-width: 24px; text-align: center; border-radius: 99px; font-size: 15px; font-weight: 600; padding: 1px 7px; } em.direct { background: #3b1d22; color: #ff8785; } em.sante { background: #3a2f14; color: var(--ambre); }
+  .bas { margin-top: auto; padding-top: 14px; position: sticky; bottom: 0; } .bank { width: 100%; border-radius: 16px; padding: 12px 14px; transition: background 0.2s; } .bank:hover, .bank[aria-expanded='true'] { background: var(--leve); } .bank small { display: block; } .bank b { font-size: 23px; font-weight: 700; white-space: nowrap; }
+  .regle :global([role='switch']) { white-space: nowrap; gap: 8px; } .regle { position: absolute; inset: auto 0 calc(100% - 8px); background: var(--leve); border-radius: 14px; padding: 6px 12px; box-shadow: 0 16px 44px rgb(0 0 0 / 0.55); } .reg { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 44px; white-space: nowrap; } .reg span { color: var(--e2); font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
   .pouce { display: none; } .tel h4 { padding: 14px 4px 6px; } .tel h4:first-child { padding-top: 0; } .tel a { height: 48px; margin-inline: -8px; font-size: 17px; } .rt { font-size: 16px; } .rt p { display: flex; justify-content: space-between; min-height: 42px; align-items: center; } .rt .reg { min-height: 48px; }
   @media (max-width: 900px) {
     aside { display: none; } .pouce { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); background: var(--menu); border-top: 1px solid var(--trait); }
-    .pouce a, .pouce button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 54px; font-size: 12.500px; font-weight: 600; color: var(--e2); text-decoration: none; text-align: center; } .pouce [aria-current], .pouce .ici { color: #fff; } .pouce .ici :global(svg) { color: var(--vert); } .pouce i { position: absolute; top: 7px; left: calc(50% + 11px); width: 8px; height: 8px; border-radius: 50%; background: var(--rouge); } .pouce .al { background: var(--ambre); }
+    .pouce a, .pouce button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 54px; font-size: 13px; color: var(--e2); text-decoration: none; text-align: center; } .pouce [aria-current], .pouce .ici { color: #fff; } .pouce .ici :global(svg) { color: var(--vert); } .pouce i { position: absolute; top: 7px; left: calc(50% + 11px); width: 8px; height: 8px; border-radius: 50%; background: var(--rouge); } .pouce .al { background: var(--ambre); }
   }
 </style>

@@ -14,6 +14,8 @@ class Etat {
   brut = $state.raw(null); suivi = $state.raw(null); occupe = $state(false);
   f = $state(vides());
   fiche = $state.raw(null);
+  /** Ce que la souris vise : un groupe du tableau, un pari de la liste. La courbe le montre. */
+  vise = $state.raw(null); pointe = $state.raw(null);
   ecoule = $state(0); #recu = 0; #demande = 0;
 
   paris = $derived(this.brut ? lire(this.brut, this.unites) : []);
