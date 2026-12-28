@@ -52,9 +52,9 @@ site de scores : une liste serrée, et la fiche du match choisi à droite (elle 
 par-dessus au téléphone). Dix entrées de menu, qui couvrent les treize pages
 d'origine : le tableau croisé est dans Historique ; les cotes OrbitX, la collecte et
 les joueurs mal trouvés sont des onglets d'Alertes. Les filtres du haut valent pour
-toutes les pages d'analyse, « retour » défait le dernier. **Sur la base fictive
-seulement** : le serveur refuse de démarrer sur la vraie base tant que la connexion
-aux vrais comptes n'est pas écrite. Le site Streamlit reste celui en service.
+toutes les pages d'analyse, « retour » défait le dernier. Le site Streamlit reste celui
+en service ; mettre celui-ci sur les vraies données est décrit dans
+[`web/MISE_EN_SERVICE.md`](web/MISE_EN_SERVICE.md).
 
 ```bash
 pip install -r web/requirements.txt
@@ -94,6 +94,10 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
 - Émojis (`src/lib/emojis.js`) : ceux du site d'origine, un par sens. Ils passent par le
   style, donc ni l'export ni la copie ne les voient.
 - Un pari en cours qui se règle s'annonce à l'écran (`Annonces.svelte`), une fois.
+- Vraie base : les comptes de l'ancien site, en lecture seule (la session MySQL refuse
+  d'écrire). `python -m web.verifier` dit si tout se lit, sans rien montrer de confidentiel.
+  `web/tests/test_vraie_base.py` rejoue tout sur un MySQL jetable rempli de paris inventés,
+  et compare à la démonstration, ligne à ligne.
 - « Masquer les euros » les retire de l'**écran**, pas de la réponse du serveur :
   c'est fait pour montrer son site, pas pour donner un accès à quelqu'un.
 - Non repris : la page « Exploration » (PyGWalker), remplacée par le tableau croisé et

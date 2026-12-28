@@ -3,20 +3,20 @@
   "short_name": "TeNNet",
   "description": "Le suivi des paris de TeNNet",
   "lang": "fr",
-  "start_url": "/#dashboard",
-  "scope": "/",
+  "start_url": "./#dashboard",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0c1019",
   "theme_color": "#0c1019",
   "icons": [
-    { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icone-512-pleine.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icone-512-pleine.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Paris en cours", "short_name": "En cours", "url": "/#en-jeu", "icons": [{ "src": "/icone-192.png", "sizes": "192x192" }] },
-    { "name": "En direct", "short_name": "Direct", "url": "/#direct", "icons": [{ "src": "/icone-192.png", "sizes": "192x192" }] },
-    { "name": "Matchs à venir", "short_name": "À venir", "url": "/#a-venir", "icons": [{ "src": "/icone-192.png", "sizes": "192x192" }] },
-    { "name": "Historique", "url": "/#paris", "icons": [{ "src": "/icone-192.png", "sizes": "192x192" }] }
+    { "name": "Paris en cours", "short_name": "En cours", "url": "./#en-jeu", "icons": [{ "src": "icone-192.png", "sizes": "192x192" }] },
+    { "name": "En direct", "short_name": "Direct", "url": "./#direct", "icons": [{ "src": "icone-192.png", "sizes": "192x192" }] },
+    { "name": "Matchs à venir", "short_name": "À venir", "url": "./#a-venir", "icons": [{ "src": "icone-192.png", "sizes": "192x192" }] },
+    { "name": "Historique", "url": "./#paris", "icons": [{ "src": "icone-192.png", "sizes": "192x192" }] }
   ]
 }

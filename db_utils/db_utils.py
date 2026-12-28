@@ -54,6 +54,8 @@ def _get_engine(schema: str):
     instantiated once per Streamlit process per schema, instead of
     rebuilt on every query.
     """
+    if st.WEB:
+        return _moteur_en_lecture(schema)
     return create_engine(
         f"{DB_URL}{schema}",
         pool_size=5,
@@ -61,6 +63,34 @@ def _get_engine(schema: str):
         pool_recycle=1800,
         pool_pre_ping=True,
     )
+
+
+#: Une requete du site ne doit jamais gener le robot, qui lit la meme base.
+DUREE_MAX_S = int(os.getenv("TENNETVIZ_DUREE_MAX_S", "30"))
+
+
+def _moteur_en_lecture(schema: str):
+    """Le nouveau site ne fait que LIRE. MySQL lui-meme refuse le reste : la
+    session s'ouvre en lecture seule, quels que soient les droits du compte."""
+    moteur = create_engine(
+        f"{DB_URL}{'' if DB_URL.endswith('/') else '/'}{schema}",
+        pool_size=4, max_overflow=4, pool_recycle=1800, pool_pre_ping=True,
+        connect_args={"connect_timeout": 10, "read_timeout": DUREE_MAX_S + 10},
+    )
+
+    @sqlalchemy.event.listens_for(moteur, "connect")
+    def _ouvrir(connexion, _):
+        with connexion.cursor() as c:
+            c.execute("SET SESSION TRANSACTION READ ONLY")
+            c.execute(f"SET SESSION MAX_EXECUTION_TIME = {DUREE_MAX_S * 1000}")
+        connexion.commit()
+
+    return moteur
+
+
+def _refuser_sur_le_site(quoi: str) -> None:
+    if st.WEB:
+        raise PermissionError(f"Le site ne fait que lire la base : {quoi} refuse.")
 
 
 def read_table(schema: str, table_name: str) -> pd.DataFrame:
@@ -82,6 +112,8 @@ def read_sql_query(schema: str, query: str, params: dict | None = None) -> pd.Da
         from demo.base import lire
 
         return lire(schema, query, params)
+    if st.WEB and not query.lstrip(" (\n\t").lower().startswith("select"):
+        _refuser_sur_le_site("autre chose qu'un SELECT")
     logger.info(f"Reading table from schema {schema} with query: {query}")
     engine = _get_engine(schema)
     if params is not None:
@@ -122,6 +154,7 @@ def create_sql_table(
     df: pd.DataFrame,
     use_default_spec: bool = True,
 ) -> None:
+    _refuser_sur_le_site("create_sql_table")
     logger.info(f"Creating table {table_name} in schema {schema}")
     if use_default_spec:
         outputdict = sqlcol(df)
@@ -150,6 +183,7 @@ def insert_rows(
     table_name: str,
     df: pd.DataFrame,
 ) -> None:
+    _refuser_sur_le_site("insert_rows")
     logger.info(f"Inserting rows into table {table_name} in schema {schema}")
     connection = create_engine(f"{DB_URL}{schema}")
     df.to_sql(
@@ -165,6 +199,7 @@ def insert_rows(
 
 
 def delete_rows(schema: str, table_name: str, condition: str | list[str]) -> None:
+    _refuser_sur_le_site("delete_rows")
     engine = create_engine(f"{DB_URL}{schema}")
     with engine.connect() as con:
         if type(condition) is list:
@@ -189,6 +224,7 @@ def delete_rows(schema: str, table_name: str, condition: str | list[str]) -> Non
 
 
 def execute_query(schema: str, query: str | list[str], verbose=False) -> bool:
+    _refuser_sur_le_site("execute_query")
     if verbose:
         logger.setLevel(logging.INFO)
     else:
@@ -277,6 +313,7 @@ def sqlcol(dfparam):
 
 
 def drop_table(schema: str, table_name: str) -> None:
+    _refuser_sur_le_site("drop_table")
     logger.info(f"Dropping table {table_name} in schema {schema}")
     connection = create_engine(f"{DB_URL}{schema}")
     try:

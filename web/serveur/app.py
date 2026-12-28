@@ -1,6 +1,10 @@
 """Les adresses du site.
 
-    TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700
+    TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700     # base fictive
+    uvicorn web.serveur.app:app --port 8700                      # la vraie, en lecture
+
+Un seul processus : la memoire des requetes et le compte des essais de
+connexion y vivent. La mise en service est decrite dans `web/MISE_EN_SERVICE.md`.
 """
 
 from __future__ import annotations
@@ -17,12 +21,15 @@ from pydantic import BaseModel, Field
 
 from web.serveur import acces
 
-# AVANT les donnees : sur la vraie base, on s'arrete sans avoir rien ouvert.
+# AVANT les donnees : sans base, on s'arrete ici, avec une phrase claire.
 acces.verifier_le_mode()
 
+from demo import active as demo_active  # noqa: E402
 from web.serveur import donnees  # noqa: E402
 
 logger = logging.getLogger(__name__)
+# Une ligne par requete SQL, chaque minute : rien a en faire dans un journal.
+logging.getLogger("db_utils").setLevel(logging.WARNING)
 CLIENT = Path(__file__).resolve().parent.parent / "client" / "dist"
 
 app = FastAPI(title="TeNNet", docs_url=None, redoc_url=None, openapi_url=None)
@@ -36,6 +43,10 @@ async def proteger(request: Request, suite):
     reponse.headers["X-Content-Type-Options"] = "nosniff"
     reponse.headers["X-Frame-Options"] = "DENY"
     reponse.headers["Referrer-Policy"] = "same-origin"
+    # Le site ne charge rien d'ailleurs, et rien d'ailleurs ne s'y execute.
+    reponse.headers["Content-Security-Policy"] = (
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
     if request.url.path.startswith("/api/"):
         # Des montants : rien ne doit rester dans un cache partage.
         reponse.headers["Cache-Control"] = "no-store"
@@ -48,7 +59,7 @@ class Connexion(BaseModel):
 
 
 def session(request: Request) -> dict:
-    s = acces.lire(request.cookies.get(acces.COOKIE))
+    s = lire("session", acces.lire, request.cookies.get(acces.COOKIE))
     if s is None:
         raise HTTPException(401, "Connecte-toi pour voir cette page.")
     return s
@@ -56,31 +67,33 @@ def session(request: Request) -> dict:
 
 @app.get("/api/session")
 def qui(request: Request) -> dict:
-    s = acces.lire(request.cookies.get(acces.COOKIE))
-    return {"connecte": s is not None, "nom": s["nom"] if s else None, "demo": True}
+    s = lire("session", acces.lire, request.cookies.get(acces.COOKIE))
+    return {"connecte": s is not None, "nom": s["nom"] if s else None, "demo": demo_active()}
 
 
 @app.post("/api/connexion")
 def connexion(corps: Connexion, request: Request, reponse: Response) -> dict:
     try:
-        jeton = acces.entrer(corps.identifiant, corps.passe,
-                             request.client.host if request.client else "?")
+        jeton, nom = lire("connexion", acces.entrer, corps.identifiant, corps.passe,
+                          request.client.host if request.client else "?")
     except acces.Refus as refus:
         raise HTTPException(401, str(refus)) from None
     reponse.set_cookie(acces.COOKIE, jeton, max_age=acces.DUREE_S, httponly=True, samesite="strict",
-                       secure=request.url.scheme == "https", path="/")
-    return {"connecte": True, "nom": corps.identifiant.strip().lower(), "demo": True}
+                       secure=request.url.scheme == "https", path=acces.CHEMIN)
+    return {"connecte": True, "nom": nom, "demo": demo_active()}
 
 
 @app.post("/api/deconnexion")
 def deconnexion(reponse: Response) -> dict:
-    reponse.delete_cookie(acces.COOKIE, path="/")
+    reponse.delete_cookie(acces.COOKIE, path=acces.CHEMIN)
     return {"connecte": False}
 
 
 def lire(quoi: str, f, *args):
     try:
         return f(*args)
+    except acces.Refus:
+        raise
     except Exception:
         # « Aucun pari » et « base injoignable » ne doivent pas se ressembler.
         logger.exception("%s illisible", quoi)

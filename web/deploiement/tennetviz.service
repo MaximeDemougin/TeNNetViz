@@ -1,0 +1,17 @@
+# Unite UTILISATEUR : ~/.config/systemd/user/tennetviz.service
+[Unit]
+Description=TeNNetViz, le site de suivi (lecture seule)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/tennetviz
+EnvironmentFile=%h/.config/tennet/site.env
+ExecStart=%h/tennetviz/.venv/bin/uvicorn web.serveur.app:app --host 127.0.0.1 --port 8700 --log-level warning
+Restart=on-failure
+RestartSec=5
+# Le robot passe avant le site : moins de processeur, et une memoire bornee.
+Nice=10
+MemoryMax=1500M
+
+[Install]
+WantedBy=default.target

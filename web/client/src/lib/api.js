@@ -1,4 +1,5 @@
 // Le serveur, ou la demonstration embarquee (un fichier seul, sans serveur).
+// Adresses RELATIVES : le site peut vivre sous « /tennet/ » d'une adresse partagee.
 const embarquee = globalThis.__TENNET_DEMO__;
 export const sansServeur = Boolean(embarquee);
 
@@ -20,16 +21,16 @@ const poster = (chemin, corps) =>
   appeler(chemin, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps ?? {}) });
 async function lire(chemin, params = {}) {
   const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== '')).toString();
-  if (!embarquee) return appeler(`/api/${chemin}${q ? `?${q}` : ''}`);
+  if (!embarquee) return appeler(`api/${chemin}${q ? `?${q}` : ''}`);
   const cle = [chemin, params.saison ?? params.ids ?? params.id].filter(Boolean).join('|'), v = embarquee[cle] ?? embarquee[chemin];
   if (!v) throw new Refus('Ce détail n’est pas dans la démonstration.', 404);
   return v;
 }
 
-export const session = () => (embarquee ? Promise.resolve({ connecte: false, demo: true }) : appeler('/api/session'));
-export const deconnecter = () => (embarquee ? Promise.resolve({}) : poster('/api/deconnexion'));
+export const session = () => (embarquee ? Promise.resolve({ connecte: false, demo: true }) : appeler('api/session'));
+export const deconnecter = () => (embarquee ? Promise.resolve({}) : poster('api/deconnexion'));
 export async function connecter(identifiant, passe) {
-  if (!embarquee) return poster('/api/connexion', { identifiant, passe });
+  if (!embarquee) return poster('api/connexion', { identifiant, passe });
   if (identifiant.trim().toLowerCase() !== 'demo' || passe !== 'demo') throw new Refus('Identifiant ou mot de passe incorrect.', 401);
   return { connecte: true, nom: 'demo', demo: true };
 }

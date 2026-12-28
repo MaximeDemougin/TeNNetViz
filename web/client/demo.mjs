@@ -8,7 +8,7 @@ const lire = (f) => readFileSync(new URL(`dist/${f}`, import.meta.url));
 const fichiers = readdirSync(new URL('dist/assets', import.meta.url));
 const js = lire(`assets/${fichiers.find((f) => f.endsWith('.js'))}`).toString().replaceAll('</script', '<\\/script');
 const css = lire(`assets/${fichiers.find((f) => f.endsWith('.css'))}`).toString()
-  .replace(/url\(\/polices\/([\w-]+\.woff2)\)/g, (_, f) => `url(data:font/woff2;base64,${lire(`polices/${f}`).toString('base64')})`);
+  .replace(/url\((?:\.\.)?\/polices\/([\w-]+\.woff2)\)/g, (_, f) => `url(data:font/woff2;base64,${lire(`polices/${f}`).toString('base64')})`);
 const brut = readFileSync(donnees, 'utf8').replaceAll('</', '<\\/');
 writeFileSync(sortie, `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TeNNet, tableau de bord</title>

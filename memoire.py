@@ -12,6 +12,8 @@ import functools
 import os
 import threading
 import time
+import tomllib
+from pathlib import Path
 
 WEB = os.getenv("TENNETVIZ_HOTE", "").strip().lower() == "web"
 
@@ -33,10 +35,20 @@ else:
     session_state = _SansSession()
 
     class _Secrets:
-        """`secrets["db_url"]` -> la variable d'environnement TENNETVIZ_DB_URL."""
+        """`secrets["db_url"]` -> la variable d'environnement TENNETVIZ_DB_URL,
+        sinon le `secrets.toml` que Streamlit lit deja (meme fichier, memes places)."""
 
         def __getitem__(self, cle):
-            return os.environ[f"TENNETVIZ_{cle.upper()}"]
+            vu = os.getenv(f"TENNETVIZ_{cle.upper()}")
+            if vu:
+                return vu
+            for dossier in (Path(__file__).resolve().parent, Path.home()):
+                fichier = dossier / ".streamlit" / "secrets.toml"
+                if fichier.is_file():
+                    vu = tomllib.loads(fichier.read_text(encoding="utf-8")).get(cle)
+                    if vu:
+                        return vu
+            raise KeyError(cle)
 
     secrets = _Secrets()
 
@@ -53,6 +65,11 @@ else:
                     vu = garde.get(cle)
                     if vu is None or (ttl is not None and time.monotonic() - vu[0] > ttl):
                         vu = (time.monotonic(), f(*args, **kwargs))
+                        # Le serveur tourne des semaines : ce qui a expire s'en
+                        # va, sinon chaque fiche ouverte resterait en memoire.
+                        if ttl is not None:
+                            for vieux in [c for c, (t, _) in garde.items() if vu[0] - t > ttl]:
+                                del garde[vieux]
                         garde[cle] = vu
                 # Une COPIE : l'appelant peut modifier son tableau sans abimer
                 # celui du suivant.

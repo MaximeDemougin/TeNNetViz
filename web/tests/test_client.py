@@ -661,8 +661,8 @@ def test_un_pari_qui_se_regle_s_ANNONCE(site, gain_):
     """Le site le dit au moment ou ca arrive, sans qu'on recharge."""
     _, p = dedans(site)
     assert not site.js("!!document.querySelector('.an')"), "rien a l'ouverture : ces paris-la sont connus"
-    site.js("""const vraie = window.fetch; window.fetch = async (u, o) => { const r = await vraie(u, o); const s = String(u); if (!s.includes('/api/suivi') && !s.includes('/api/paris')) return r;
-        const d = await r.json(); if (s.includes('/api/suivi')) d.en_cours.pop(); else { const c = d.colonnes, l = [...d.lignes.at(-1)]; l[c.indexOf('id')] = 'neuf'; l[c.indexOf('gain')] = %s; d.lignes.push(l); }
+    site.js("""const vraie = window.fetch; window.fetch = async (u, o) => { const r = await vraie(u, o); const s = String(u); if (!s.includes('api/suivi') && !s.includes('api/paris')) return r;
+        const d = await r.json(); if (s.includes('api/suivi')) d.en_cours.pop(); else { const c = d.colonnes, l = [...d.lignes.at(-1)]; l[c.indexOf('id')] = 'neuf'; l[c.indexOf('gain')] = %s; d.lignes.push(l); }
         return new Response(JSON.stringify(d), {status: 200, headers: {'content-type': 'application/json'}}); }""" % gain_)
     attendre(site, "!!document.querySelector('.an')", "l'annonce")
     assert propre(site.js("document.querySelector('.an .somme2').textContent")) == ecrit(gain_, 2)
@@ -803,7 +803,7 @@ def test_la_fiche_garde_son_onglet_quand_la_minute_passe(site):
 def test_deux_lignes_identiques_ne_figent_RIEN(site):
     """Un pari place en deux fois : la base fictive n'en a pas, la vraie si."""
     s, _ = dedans(site, "en-jeu")
-    site.js("""const vraie = window.fetch; window.fetch = async (u, o) => { const r = await vraie(u, o); if (!String(u).includes('/api/suivi')) return r;
+    site.js("""const vraie = window.fetch; window.fetch = async (u, o) => { const r = await vraie(u, o); if (!String(u).includes('api/suivi')) return r;
         const d = await r.json(); d.en_cours.push({...d.en_cours[0]}); d.a_venir.push({...d.a_venir[0]});
         return new Response(JSON.stringify(d), {status: 200, headers: {'content-type': 'application/json'}}); }""")
     attendre(site, f"document.querySelectorAll('.billet').length === {len(s['en_cours']) + 1}", "le pari en double")
@@ -1262,8 +1262,10 @@ def test_le_site_s_installe_sur_l_ecran_d_accueil(site):
     dedans(site)
     m = json.loads(urllib.request.urlopen(site.adresse + "/manifest.webmanifest").read())
     assert m["display"] == "standalone" and {s["url"].split("#")[1] for s in m["shortcuts"]} <= set(PAGES)
-    for i in [x["src"] for x in m["icons"]] + ["/icone-180.png"]:
-        assert urllib.request.urlopen(site.adresse + i).read(8) == b"\x89PNG\r\n\x1a\n", i
+    icones = [x["src"] for x in [*m["icons"], *(i for r in m["shortcuts"] for i in r["icons"])]] + ["icone-180.png"]
+    for i in icones:
+        assert not i.startswith("/"), "le site peut vivre dans un sous-dossier"
+        assert urllib.request.urlopen(f"{site.adresse}/{i}").read(8) == b"\x89PNG\r\n\x1a\n", i
 
 
 def test_apres_une_fiche_ou_le_volet_la_page_defile_encore(site):

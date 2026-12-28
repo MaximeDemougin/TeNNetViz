@@ -43,13 +43,13 @@ def test_streamlit_n_est_JAMAIS_charge(connecte):
     assert "streamlit" not in sys.modules
 
 
-def test_la_vraie_base_est_refusee():
-    """Tant que la vraie connexion n'existe pas, demarrer dessus serait ouvrir
-    les vrais chiffres a « demo / demo »."""
-    env = {k: v for k, v in os.environ.items() if k != "TENNETVIZ_DEMO"}
+def test_sans_base_le_serveur_le_DIT_et_ne_demarre_pas(tmp_path):
+    """Ni demonstration demandee, ni adresse : surtout pas des chiffres inventes
+    pris pour les vrais."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("TENNETVIZ_")} | {"HOME": str(tmp_path)}
     r = subprocess.run([sys.executable, "-c", "import web.serveur.app"], env=env,
                        capture_output=True, text=True, timeout=60)
-    assert r.returncode != 0 and "base fictive" in r.stderr
+    assert r.returncode != 0 and "Aucune base" in r.stderr
 
 
 @pytest.mark.parametrize("adresse", ADRESSES)

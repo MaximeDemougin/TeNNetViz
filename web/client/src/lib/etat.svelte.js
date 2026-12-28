@@ -56,7 +56,7 @@ class Etat extends Filtre {
   tic() { this.ecoule = performance.now() - this.#recu; }
   #refuser(x) { if (x.statut === 401) this.sortir(false); else this.panne = x.message; }
   async entrer(s) { this.demo = s.demo; this.nom = s.nom ?? ''; await this.charger(); if (this.brut) this.acces = 'dedans'; else if (this.panne) this.acces = 'panne'; }
-  async sortir(prevenir = true) { if (prevenir) await api.deconnecter().catch(() => {}); this.brut = null; this.suivi = null; this.direct = null; this.fiche = null; this.f = vides(); this.acces = 'dehors'; }
+  async sortir(prevenir = true) { if (prevenir) await api.deconnecter().catch(() => {}); this.brut = null; this.suivi = null; this.direct = null; this.fiche = null; this.annonces = []; this.f = vides(); this.acces = 'dehors'; }
 
   /** Chaque choix laisse une trace : le bouton retour le defait. */
   aller(f) { this.f = { ...vides(), ...f }; try { history.pushState($state.snapshot(this.f), ''); } catch { /* cadre sans historique */ } }
