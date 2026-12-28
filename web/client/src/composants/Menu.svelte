@@ -4,16 +4,21 @@
   import { fly } from 'svelte/transition';
   import Bascule from './Bascule.svelte';
   import Feuille from './Feuille.svelte';
+  import Gestes from './Gestes.svelte';
   import Icone from './Icone.svelte';
   import Logo from './Logo.svelte';
   import { argent, etat } from '../lib/etat.svelte.js';
   import { COLONNES_PARIS, exporter } from '../lib/exporter.js';
+  import { tactile } from '../lib/gestes.svelte.js';
   import { heure, pluriel } from '../lib/format.js';
+  import { calme } from '../lib/mouvement.js';
   import { MENU } from '../lib/pages.js';
   let regle = $state(false), feuille = $state(false), dit = $state(''), boite, liste = $state(), glisse = $state.raw(null), vise = $state(null);
   // Une pastille glisse d'une entree a l'autre, sous la souris.
   $effect(() => { const b = liste?.querySelector(`[href="#${vise ?? etat.page}"]`); glisse = b ? { y: b.offsetTop, h: b.offsetHeight } : null; });
   const n = $derived({ 'en-jeu': etat.suivi?.en_cours.length, 'a-venir': etat.occasions.length, direct: etat.direct?.en_cours.length, sante: etat.alertes.length }), bas = MENU[0].pages;
+  /** Retoucher l'onglet ou l'on est : on remonte. */
+  function remonter(e, cle) { if (cle !== etat.page) return; e.preventDefault(); scrollTo({ top: 0, behavior: calme ? 'auto' : 'smooth' }); }
   async function sortir() { dit = await exporter('paris.csv', COLONNES_PARIS, etat.retenus); setTimeout(() => (dit = ''), 2500); }
 </script>
 
@@ -35,8 +40,8 @@
     <button type="button" class="bank" aria-expanded={regle} aria-label="Réglages" onclick={() => (regle = !regle)}><small>{etat.unites ? 'Réglages' : 'Bankroll'}</small><b>{etat.unites ? 'Euros masqués' : etat.suivi?.bankroll ? argent(etat.suivi.bankroll, false, 0) : '—'}</b></button>
   </div>
 </aside>
-<nav class="pouce" aria-label="Pages principales">{#each bas as p (p.cle)}<a href="#{p.cle}" aria-current={etat.page === p.cle ? 'page' : undefined}><Icone nom={p.icone} taille={21} />{p.court ?? p.nom}{#if p.cle === 'direct' && n.direct}<i></i>{/if}</a>{/each}<button type="button" class={{ ici: !bas.some((p) => p.cle === etat.page) }} onclick={() => (feuille = true)}><Icone nom="menu" taille={21} />Menu{#if n.sante}<i class="al"></i>{/if}</button></nav>
-{#if feuille}<Feuille nom="Menu" fermer={() => (feuille = false)}><div class="tel">{#each MENU.slice(1) as g (g.nom)}<h4>{g.nom}</h4>{#each g.pages as p (p.cle)}{@render lien(p)}{/each}{/each}<h4>Réglages</h4><div class="rt">{#if !etat.unites && etat.suivi?.bankroll}<p>Bankroll<b>{argent(etat.suivi.bankroll, false, 0)}</b></p>{/if}{@render reglages()}</div></div></Feuille>{/if}
+<nav class="pouce" aria-label="Pages principales">{#each bas as p (p.cle)}<a href="#{p.cle}" aria-current={etat.page === p.cle ? 'page' : undefined} onclick={(e) => remonter(e, p.cle)}><Icone nom={p.icone} taille={21} />{p.court ?? p.nom}{#if p.cle === 'direct' && n.direct}<i></i>{/if}</a>{/each}<button type="button" class={{ ici: !bas.some((p) => p.cle === etat.page) }} onclick={() => (feuille = true)}><Icone nom="menu" taille={21} />Menu{#if n.sante}<i class="al"></i>{/if}</button></nav>
+{#if feuille}<Feuille nom="Menu" fermer={() => (feuille = false)}><div class="tel">{#each MENU.slice(1) as g (g.nom)}<h4>{g.nom}</h4>{#each g.pages as p (p.cle)}{@render lien(p)}{/each}{/each}<h4>Réglages</h4><div class="rt">{#if !etat.unites && etat.suivi?.bankroll}<p>Bankroll<b>{argent(etat.suivi.bankroll, false, 0)}</b></p>{/if}{@render reglages()}</div>{#if tactile}<h4>Gestes</h4><Gestes />{/if}</div></Feuille>{/if}
 
 <style>
   aside { position: fixed; inset: 0 auto 0 0; z-index: 20; width: 240px; background: var(--menu); padding: 28px 16px 20px; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; } .logo { display: flex; align-items: center; gap: 11px; font-size: 24px; font-weight: 700; padding: 0 12px 26px; letter-spacing: -0.02em; text-decoration: none; } .logo :global(svg) { transition: rotate 0.7s var(--souple); } .logo:hover :global(svg) { rotate: 180deg; }
@@ -47,7 +52,7 @@
   .regle :global([role='switch']) { white-space: nowrap; gap: 8px; } .regle { position: absolute; inset: auto 0 calc(100% - 8px); background: var(--leve); border-radius: 14px; padding: 6px 12px; box-shadow: var(--ombre2); } .reg { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 44px; white-space: nowrap; } .reg span { color: var(--e2); font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
   .pouce { display: none; } .tel h4 { padding: 14px 4px 6px; } .tel h4:first-child { padding-top: 0; } .tel a { height: 48px; margin-inline: -8px; font-size: 17px; } .rt { font-size: 16px; } .rt p { display: flex; justify-content: space-between; min-height: 42px; align-items: center; } .rt .reg { min-height: 48px; }
   @media (max-width: 900px) {
-    aside { display: none; } .pouce { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); background: var(--menu); border-top: 1px solid var(--trait); }
+    aside { display: none; } .pouce { view-transition-name: pouce; position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); background: var(--menu); border-top: 1px solid var(--trait); }
     .pouce a, .pouce button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 54px; font-size: 13px; color: var(--e2); text-decoration: none; text-align: center; } .pouce [aria-current], .pouce .ici { color: var(--encre); } .pouce .ici :global(svg) { color: var(--marque); } .pouce i { position: absolute; top: 7px; left: calc(50% + 11px); width: 8px; height: 8px; border-radius: 50%; background: var(--balle); } .pouce .al { background: var(--ambre); }
   }
 </style>

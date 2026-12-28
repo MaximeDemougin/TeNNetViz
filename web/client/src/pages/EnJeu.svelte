@@ -30,7 +30,7 @@
   {:else}
     <Faits faits={[{ nom: 'Misé', v: precis(som(V, 'm'), false), dit: !etat.unites && engage !== null ? { titre: `${nombre(engage, 1)} % de la bankroll` } : null }, { nom: 'À gagner', v: precis(som(V, 'pot')), ton: 'v', dit: { titre: 'Si tout gagne', lignes: [['Marge attendue', precis(som(V, 'e'))]] } }]} />
     {#each groupes as [k, l] (k)}<section class={K.includes(k) ? k : ''}><div class="groupe"><h2><Emo de={K.includes(k) || k === 'En ce moment' ? k : 'jour'} />{k}<small>{l.length}</small></h2></div>
-      <div class="billets">{#each l as p (p.cle)}<Billet point={ordre !== 'circuit'} circuit={p.circuit} tournoi={p.tournoi} vif={p.commence} quand={p.commence ? (p.direct ? `${p.direct.set}${p.direct.set > 1 ? 'e' : 'er'} set` : 'en cours') : quand(p.t, etat.maintenant)} noms={[p.joueur, p.adverse]} nom="{p.joueur} contre {p.adverse}" sets={p.direct} lignes={lignes(p)} pied={pied(p)} fort={p.marge >= 10} ouvrir={() => (etat.fiche = p)} />{/each}</div></section>{/each}
+      <div class="billets">{#each l as p (p.cle)}<Billet point={ordre !== 'circuit'} circuit={p.circuit} tournoi={p.tournoi} vif={p.commence} quand={p.commence ? (p.direct ? `${p.direct.set}${p.direct.set > 1 ? 'e' : 'er'} set` : 'en cours') : quand(p.t, etat.maintenant)} noms={[p.joueur, p.adverse]} nom="{p.joueur} contre {p.adverse}" sets={p.direct} lignes={lignes(p)} pied={pied(p)} fort={p.marge >= 10} ouvrir={() => etat.ouvrir(p, groupes.flatMap(([, x]) => x))} />{/each}</div></section>{/each}
   {/if}
 </div>
 

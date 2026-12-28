@@ -317,9 +317,14 @@ def test_le_volet_tient_dans_l_ecran(site, largeur):
 # ── Le cone de chance ────────────────────────────────────────────────
 
 
+PASTILLE_CONE = "[...document.querySelectorAll('.pp')].find(b => b.textContent.trim() === 'Cône').click()"
+
+
 def test_le_cone_de_chance_est_celui_de_PYTHON(site):
     from calculs import bande_du_hasard, preparer
     s, p = dedans(site)
+    site.js(PASTILLE_CONE)
+    attendre(site, "!!document.querySelector('.cone')", "le cone")
     os.environ["TENNETVIZ_DEMO"] = "1"
     from web.serveur import donnees  # noqa: F401 -- avant `data`
     import data
@@ -329,21 +334,24 @@ def test_le_cone_de_chance_est_celui_de_PYTHON(site):
     attendre(site, "document.querySelector('.infobulle')?.innerText.includes('9 fois sur 10')", "le cone dans la bulle")
     vu = propre(site.js("[...document.querySelectorAll('.infobulle dd')].at(-1).textContent"))
     k = round(.5 * (len(p) - 1))
+    site.js("localStorage.clear()")
     assert vu in [f"{ecrit(b['bas'].iloc[i])} à {ecrit(b['haut'].iloc[i])}" for i in range(k - 2, k + 3)], vu
 
 
-def test_le_cone_s_enleve_et_le_choix_dure(site):
+def test_le_cone_ne_se_montre_que_DEMANDE_et_le_choix_dure(site):
     dedans(site)
-    assert site.js("document.querySelectorAll('.cone').length") == 2
+    assert not site.js("!!document.querySelector('.cone')"), "cache par defaut"
     haut = "Math.max(...[...document.querySelectorAll('.cadre .gr text')].map(t => +t.textContent.replace(/\\D/g, '')))"
-    avec = site.js(haut)
-    pastille_ = "[...document.querySelectorAll('.pp')].find(b => b.textContent.trim() === 'Cône').click()"
-    site.js(pastille_)
-    attendre(site, "!document.querySelector('.cone')", "plus de cone")
-    attendre(site, f"{haut} < {avec}", "la courbe reprend toute la hauteur")
+    sans = site.js(haut)
+    site.js(PASTILLE_CONE)
+    attendre(site, "document.querySelectorAll('.cone').length === 2", "le cone")
+    attendre(site, f"{haut} > {sans}", "l'echelle lui fait de la place")
     dedans(site)
-    assert not site.js("!!document.querySelector('.cone')")
+    assert site.js("document.querySelectorAll('.cone').length") == 2, "le choix dure"
+    site.js(PASTILLE_CONE)
+    attendre(site, f"!document.querySelector('.cone') && {haut} === {sans}", "la courbe reprend toute la hauteur")
     site.js("localStorage.clear()")
+
 
 def test_les_filtres_suivent_sur_les_pages_d_analyse(site):
     _, p = dedans(site)
@@ -1092,6 +1100,170 @@ def test_la_page_defile_AU_DOIGT_ou_qu_on_le_pose(site, page):
         assert _doigt(site, 195, 300, 260) < -100, "et on remonte"
     finally:
         ecran(site, 1440, 900)
+
+
+def _glisse(nav, x, y, dx, dy=0, lacher=True, pas=8):
+    """Un geste de cote (ou en biais) ; sans lacher, pour voir ce qu'il annonce."""
+    nav.cdp("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": x, "y": y}])
+    for i in range(1, pas + 1):
+        nav.cdp("Input.dispatchTouchEvent", type="touchMove", touchPoints=[{"x": x + dx * i / pas, "y": y + dy * i / pas}])
+        time.sleep(0.016)
+    if lacher:
+        nav.cdp("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+
+
+def _lacher(nav):
+    nav.cdp("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+
+
+@pytest.fixture
+def telephone(site):
+    ecran(site, 390, 844)
+    dedans(site)
+    site.js("localStorage.setItem('gestes', '1')")
+    dedans(site)
+    time.sleep(0.6)
+    yield site
+    site.js("localStorage.clear()")
+    ecran(site, 1440, 900)
+
+
+def _titre(nav, page):
+    attendre(nav, f"document.title === {json.dumps(TITRES[page] + ', TeNNet')}", page)
+    time.sleep(0.6)
+
+
+def test_glisser_de_cote_change_de_page(telephone):
+    _glisse(telephone, 300, 250, -180, lacher=False)
+    assert telephone.js("document.querySelector('.cote.assez')?.textContent").strip() == "En cours", "on sait ou l'on va avant de lacher"
+    _lacher(telephone)
+    _titre(telephone, "en-jeu")
+    _glisse(telephone, 300, 400, -180)
+    _titre(telephone, "a-venir")
+    _glisse(telephone, 90, 400, 180)
+    _titre(telephone, "en-jeu")
+    assert telephone.js("!document.querySelector('main > .tenu') && !document.querySelector('main > div').style.transform"), "la page est revenue a sa place"
+
+
+def test_un_petit_geste_ou_un_geste_en_biais_ne_change_RIEN(telephone):
+    _glisse(telephone, 220, 250, -40, pas=14)  # trop court
+    time.sleep(0.4)
+    assert telephone.js("location.hash") in ("", "#dashboard")
+    _glisse(telephone, 260, 650, -120, -220)  # en biais : c'est un defilement
+    assert _posee(telephone) > 80 and telephone.js("location.hash") in ("", "#dashboard")
+    telephone.js("scrollTo(0, 0)")
+    _glisse(telephone, 90, 250, 200)  # avant la premiere page, il n'y a rien
+    time.sleep(0.4)
+    assert telephone.js("location.hash") in ("", "#dashboard")
+
+
+def test_ce_qui_defile_de_cote_garde_son_geste(telephone):
+    y = telephone.js("(() => { const b = document.querySelector('.filtres').getBoundingClientRect(); return b.y + b.height / 2; })()")
+    _glisse(telephone, 300, y, -180)
+    time.sleep(0.5)
+    assert telephone.js("document.querySelector('.filtres').scrollLeft") > 60 and telephone.js("location.hash") in ("", "#dashboard"), "la rangee de filtres"
+    telephone.js("document.querySelector('.cadre svg').scrollIntoView({block: 'center'})")
+    _posee(telephone)
+    y = telephone.js("(() => { const b = document.querySelector('.cadre svg').getBoundingClientRect(); return b.y + b.height / 2; })()")
+    _glisse(telephone, 300, y, -160)
+    time.sleep(0.4)
+    assert telephone.js("location.hash") in ("", "#dashboard"), "la courbe"
+
+
+def test_tirer_vers_le_bas_actualise(telephone):
+    lus = "performance.getEntriesByType('resource').filter(e => e.name.includes('/api/paris')).length"
+    avant = telephone.js(lus)
+    _glisse(telephone, 200, 200, 0, 60, pas=10)
+    time.sleep(0.5)
+    assert telephone.js(lus) == avant, "pas assez tire"
+    _glisse(telephone, 200, 200, 0, 220, lacher=False)
+    assert "Lâche" in telephone.js("document.querySelector('.tire').textContent")
+    _lacher(telephone)
+    attendre(telephone, f"{lus} > {avant}", "une relecture")
+    attendre(telephone, "!document.querySelector('.tire')", "et l'indice s'en va")
+    # Au milieu de la page, le meme geste ne fait que remonter.
+    telephone.js("scrollTo(0, 700)")
+    n = telephone.js(lus)
+    assert _doigt(telephone, 200, 300, 260) < -100 and telephone.js(lus) == n
+
+
+def test_dans_une_fiche_on_glisse_au_pari_suivant(telephone):
+    telephone.js("document.querySelector('.liste .m').click()")
+    attendre(telephone, "!!document.querySelector('dialog[open] .corps')", "la fiche")
+    time.sleep(0.6)
+    noms = telephone.js("[...document.querySelectorAll('.liste .m')].map(m => m.querySelector('.j b').textContent)")
+    lui = "[...document.querySelectorAll('dialog .corps .moi')].at(-1).textContent"
+    assert telephone.js(lui) == noms[0] and telephone.js("document.querySelector('.poignee small').textContent").startswith("1 sur ")
+    _glisse(telephone, 300, 500, -170)
+    attendre(telephone, f"{lui} === {json.dumps(noms[1])}", noms[1])
+    time.sleep(0.4)
+    _glisse(telephone, 90, 500, 170)
+    attendre(telephone, f"{lui} === {json.dumps(noms[0])}", "et retour")
+    time.sleep(0.4)
+    assert telephone.js("location.hash") in ("", "#dashboard"), "la page dessous n'a pas bouge"
+    _glisse(telephone, 200, 400, 0, 260)
+    attendre(telephone, "!document.querySelector('dialog')", "tiree vers le bas, elle se ferme")
+
+
+def test_l_appui_long_montre_la_bulle_sans_ouvrir(telephone):
+    telephone.js("document.querySelector('.liste .m').scrollIntoView({block: 'center'})")
+    _posee(telephone)
+    x, y = telephone.js("(() => { const b = document.querySelector('.liste .m').getBoundingClientRect(); return [b.x + 60, b.y + 40]; })()")
+    telephone.cdp("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": x, "y": y}])
+    time.sleep(0.65)
+    _lacher(telephone)
+    time.sleep(0.3)
+    assert "Marge" in telephone.js("document.querySelector('.infobulle')?.innerText ?? ''")
+    assert not telephone.js("!!document.querySelector('dialog')"), "l'appui long ne vaut pas un clic"
+    telephone.cdp("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": 20, "y": 500}])
+    _lacher(telephone)
+    attendre(telephone, "!document.querySelector('.infobulle')", "un toucher ailleurs, elle s'en va")
+
+
+def test_retoucher_l_onglet_remonte(telephone):
+    telephone.js("scrollTo(0, 1200)")
+    telephone.js("document.querySelector('.pouce a[aria-current]').click()")
+    attendre(telephone, "scrollY === 0", "le haut")
+
+
+def test_les_gestes_se_disent_UNE_fois(site):
+    try:
+        ecran(site, 390, 844)
+        dedans(site)
+        site.js("localStorage.clear()")
+        dedans(site)
+        attendre(site, "!!document.querySelector('.astuce')", "l'astuce")
+        site.js("document.querySelector('.astuce button').click()")
+        dedans(site)
+        time.sleep(2)
+        assert not site.js("!!document.querySelector('.astuce')")
+        site.js("document.querySelector('.pouce button').click()")
+        attendre(site, "document.querySelector('dialog')?.innerText.includes('Appui long')", "la liste reste dans le menu")
+        fermer(site)
+    finally:
+        site.js("localStorage.clear()")
+        ecran(site, 1440, 900)
+    dedans(site)
+    time.sleep(1.7)
+    assert not site.js("!!document.querySelector('.astuce')"), "a la souris, rien"
+
+
+def test_les_fleches_passent_d_une_fiche_a_l_autre(site):
+    dedans(site, "en-jeu")
+    noms = site.js("[...document.querySelectorAll('.billet .moi')].map(e => e.textContent)")
+    site.js("document.querySelector('.billet button').click()")
+    attendre(site, "!!document.querySelector('dialog .corps')", "la fiche")
+    touche(site, "ArrowRight", 39)
+    attendre(site, f"[...document.querySelectorAll('dialog .corps .moi')].at(-1).textContent === {json.dumps(noms[1])}", noms[1])
+    fermer(site)
+
+
+def test_le_site_s_installe_sur_l_ecran_d_accueil(site):
+    dedans(site)
+    m = json.loads(urllib.request.urlopen(site.adresse + "/manifest.webmanifest").read())
+    assert m["display"] == "standalone" and {s["url"].split("#")[1] for s in m["shortcuts"]} <= set(PAGES)
+    for i in [x["src"] for x in m["icons"]] + ["/icone-180.png"]:
+        assert urllib.request.urlopen(site.adresse + i).read(8) == b"\x89PNG\r\n\x1a\n", i
 
 
 def test_apres_une_fiche_ou_le_volet_la_page_defile_encore(site):

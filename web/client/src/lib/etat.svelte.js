@@ -13,6 +13,9 @@ class Etat extends Filtre {
   unites = $state(lireGarde('unites') === '1');
   brut = $state.raw(null); suivi = $state.raw(null); occupe = $state(false);
   fiche = $state.raw(null);
+  /** La liste d'ou vient la fiche : de quoi passer a la suivante. */
+  suite = $state.raw([]);
+  ouvrir(sujet, liste = []) { this.suite = liste; this.fiche = sujet; }
   /** Ce que la souris vise : un groupe du tableau, un pari de la liste. La courbe le montre. */
   vise = $state.raw(null); pointe = $state.raw(null);
   /** Les paris qui viennent de se regler, le temps de le dire. */

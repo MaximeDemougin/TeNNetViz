@@ -25,6 +25,8 @@
   const passes = $derived([...parJour.keys()].filter((j) => j <= jour).sort((a, b) => b - a)), somme = (l) => l.reduce((a, o) => a + o.gain, 0), duJour = $derived(avenir.filter((p) => p.jour === jour || (jour === auj && Number.isNaN(p.jour))));
   /** La serie en cours, des qu'elle compte. */
   const serie = $derived.by(() => { const s = etat.enCours ? suites(etat.paris).at(-1) : null; return s && s.longueur >= 3 ? s : null; });
+  /** Les paris a l'ecran, dans l'ordre ou on les lit. */
+  const suivants = () => [...(jour === auj ? directs : []), ...duJour, ...passes.slice(0, combien).flatMap((j) => parJour.get(j))];
   function aller(n) { voulu = jours[rang + n]; combien = PAS; cadre.scrollTop = 0; }
   // Un point touche sur la courbe : la liste va a son jour, et sa carte se detache.
   $effect(() => { if (!vise) return; voulu = vise.jour; combien = PAS; montre = vise.rang; vise = null; requestAnimationFrame(() => { const c = cadre.querySelector('[aria-current]'); c?.scrollIntoView({ block: 'nearest', behavior: calme ? 'auto' : 'smooth' }); c?.focus({ preventScroll: true }); }); });
@@ -32,7 +34,7 @@
   const dire = (o, mise) => ({ classe: o.circuit, titre: o.joueur, sous: [o.circuit, o.tour, o.surface].filter(Boolean).join(', '), lignes: [['Mise', precis(mise, false)], ['Prédiction', cote(o.juste)], ['Marge', pourcent(o.marge)]] });
 </script>
 
-{#snippet carte(o, { h, vif = false, sets = null, montant, sous, teinte, entrer = null, sortir = null })}<button type="button" class={['m', o.circuit, teinte, { vif, regle: 'rang' in o }]} aria-current={o.rang !== undefined && o.rang === montre ? 'true' : undefined} onclick={() => (etat.fiche = o)} {@attach survol(() => dire(o, 'rang' in o ? o.mise : ramener(o.mise, o.mise)), entrer, sortir, large.current ? 'gauche' : 'dessus')}>
+{#snippet carte(o, { h, vif = false, sets = null, montant, sous, teinte, entrer = null, sortir = null })}<button type="button" class={['m', o.circuit, teinte, { vif, regle: 'rang' in o }]} aria-current={o.rang !== undefined && o.rang === montre ? 'true' : undefined} onclick={() => etat.ouvrir(o, suivants())} {@attach survol(() => dire(o, 'rang' in o ? o.mise : ramener(o.mise, o.mise)), entrer, sortir, large.current ? 'gauche' : 'dessus')}>
   <span class="ou"><Emo de={o.circuit} /><span>{o.tournoi}</span><b>{h}</b></span>
   <span class="j"><b>{o.joueur}</b><span>{o.adverse}</span></span>
   {#if sets}<span class="sets2">{#each sets as l, i (i)}<span>{#each l as [n, w], k (k)}<b class={w}>{n}</b>{/each}</span>{/each}</span>{:else}<span></span>{/if}

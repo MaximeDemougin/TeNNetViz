@@ -1,14 +1,17 @@
 <script>
   import { onMount, tick } from 'svelte';
+  import Astuce from './composants/Astuce.svelte';
   import Annonces from './composants/Annonces.svelte';
   import Bulle from './composants/Bulle.svelte';
   import Fiche from './composants/Fiche.svelte';
+  import Indices from './composants/Indices.svelte';
   import Menu from './composants/Menu.svelte';
   import { session } from './lib/api.js';
   import { etat } from './lib/etat.svelte.js';
   import { vides } from './lib/filtre.svelte.js';
+  import { Geste, coup, gestes } from './lib/gestes.svelte.js';
   import { calme } from './lib/mouvement.js';
-  import { CLES, NOMS } from './lib/pages.js';
+  import { CLES, NOMS, voisin } from './lib/pages.js';
   import AVenir from './pages/AVenir.svelte';
   import Calendrier from './pages/Calendrier.svelte';
   import Connexion from './pages/Connexion.svelte';
@@ -31,8 +34,8 @@
     const c = location.hash.slice(1), p = CLES.includes(c) ? c : 'dashboard';
     if (p === visee) return;
     visee = p;
-    const passer = async () => { etat.page = p; etat.fiche = null; await tick(); scrollTo(0, 0); };
-    if (document.startViewTransition && !calme && !document.hidden && etat.acces === 'dedans') { const t = document.startViewTransition(passer); for (const p of [t.ready, t.finished]) p.catch(() => {}); } else passer();
+    const passer = async () => { g.dx = 0; etat.page = p; etat.fiche = null; await tick(); scrollTo(0, 0); };
+    if (document.startViewTransition && !calme && !document.hidden && etat.acces === 'dedans') { const t = document.startViewTransition(passer); t.finished.catch(() => {}).then(() => delete document.documentElement.dataset.sens); t.ready.catch(() => {}); } else passer();
   }
   onMount(() => {
     aller(); addEventListener('popstate', aller); addEventListener('hashchange', aller);
@@ -43,6 +46,14 @@
   });
   $effect(() => { if (etat.acces === 'dedans') etat.suivreDirect(); });
   $effect(() => { document.title = etat.acces === 'dedans' ? `${NOMS[etat.page]}, TeNNet` : 'TeNNet'; });
+  // Au telephone : de cote, la page voisine ; vers le bas tout en haut, on relit.
+  const g = new Geste(); let relit = $state(false);
+  const tactiles = gestes(g, {
+    peut: (s) => !!voisin(etat.page, s), passer: (s) => { document.documentElement.dataset.sens = s > 0 ? 'apres' : 'avant'; location.hash = voisin(etat.page, s).cle; },
+    // Dans un cadre qui a toute la hauteur de la page, c'est le cadre qui defile : on ne prend rien.
+    haut: () => scrollY <= 0 && !relit && document.documentElement.scrollHeight > innerHeight + 8, frein: 0.5,
+    tirer: async (assez) => { if (!assez) return; relit = true; await Promise.all([etat.charger(), etat.suivreDirect(), new Promise((r) => setTimeout(r, 700))]); relit = false; coup(); },
+  });
   const reessayer = () => (etat.acces === 'panne' ? location.reload() : etat.charger());
 </script>
 
@@ -50,16 +61,17 @@
   <Connexion />
 {:else if etat.acces !== 'attente'}
   {#if etat.acces === 'dedans'}<Menu />{/if}
-  <main class={{ large: true, seule: etat.acces === 'panne' }}><div>
+  <main class={{ large: true, seule: etat.acces === 'panne' }} {@attach etat.acces === 'dedans' && tactiles}><div class={{ tenu: g.tenu }} style:transform={g.dx ? `translateX(${g.dx * 0.5}px)` : undefined}>
     {#if etat.panne}<p class="panne" role="alert">{etat.panne}<button type="button" class="bt" onclick={reessayer}>Réessayer</button></p>{/if}
     {#if etat.acces === 'dedans'}<Page />{#if etat.demo}<p class="demo">Joueurs, cotes et montants inventés</p>{/if}{/if}
   </div></main>
   {#if etat.fiche}<Fiche sujet={etat.fiche} />{/if}
+  {#if etat.acces === 'dedans'}<Indices {g} voisin={(s) => voisin(etat.page, s)} charge={relit} /><Astuce />{/if}
   <Annonces />
   <Bulle />
 {/if}
 
 <style>
-  main { margin-left: 240px; padding: 28px 36px 48px; } main > div { max-width: 920px; margin: 0 auto; } .large > div { max-width: 1560px; } .seule { margin: 0; } .panne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 12px 12px 18px; margin-bottom: 14px; background: color-mix(in srgb, var(--rouge) 15%, transparent); border-radius: 14px; font-weight: 600; } .demo { color: var(--e3); text-align: center; margin-top: 30px; font-size: 15px; }
+  main { margin-left: 240px; padding: 28px 36px 48px; } main > div { max-width: 920px; margin: 0 auto; } .large > div { max-width: 1560px; } .seule { margin: 0; } main > div { transition: transform 0.3s var(--souple); } main > .tenu { transition: none; } .panne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 12px 12px 18px; margin-bottom: 14px; background: color-mix(in srgb, var(--rouge) 15%, transparent); border-radius: 14px; font-weight: 600; } .demo { color: var(--e3); text-align: center; margin-top: 30px; font-size: 15px; }
   @media (max-width: 900px) { main { margin: 0; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); } }
 </style>

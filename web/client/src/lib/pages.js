@@ -4,5 +4,7 @@ export const MENU = [
   { nom: 'Analyse', pages: [{ cle: 'paris', nom: 'Historique', icone: 'liste' }, { cle: 'calendrier', nom: 'Calendrier', icone: 'calendrier' }, { cle: 'joueurs', nom: 'Joueurs', icone: 'joueur' }, { cle: 'modele', nom: 'Calibration', icone: 'attendu' }, { cle: 'risque', nom: 'Bankroll et risque', icone: 'baisse' }] },
   { nom: 'Machines', pages: [{ cle: 'sante', nom: 'Alertes', icone: 'sante' }] }];
 const TOUTES = MENU.flatMap((g) => g.pages);
+/** La page d'a cote, dans l'ordre du menu. */
+export const voisin = (cle, sens) => TOUTES[TOUTES.findIndex((p) => p.cle === cle) + sens];
 export const CLES = TOUTES.map((p) => p.cle);
 export const NOMS = Object.fromEntries(TOUTES.map((p) => [p.cle, p.nom]));

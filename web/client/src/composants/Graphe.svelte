@@ -37,7 +37,7 @@
 
 <div class="g" style:height="{hauteur}px" bind:clientWidth={W}>
   {#if tous.length}
-    <svg width={W} height={hauteur} role="img" aria-label={nom} onpointermove={viser} onpointerdown={viser} onpointerleave={(e) => { vise = null; cacher(e.currentTarget); }}>
+    <svg data-geste width={W} height={hauteur} role="img" aria-label={nom} onpointermove={viser} onpointerdown={viser} onpointerleave={(e) => { vise = null; cacher(e.currentTarget); }}>
       {#each visibles as v (v)}<line class={{ zero: Math.abs(v) < 1e-9 }} x1={G} x2={W - D} y1={Y(v)} y2={Y(v)} /><text x={G - 8} y={Y(v) + 5} text-anchor="end">{ecrireY(v)}</text>{/each}
       {#each lisibles as [v, t], i (i)}<text x={borner(X(v), G + 14, W - 22)} y={hauteur - 7} text-anchor="middle">{t}</text>{/each}
       <defs><linearGradient id="{uid}s" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2={hauteur}>{#each [['vert', 0], ['vert', 1], ['rouge', 1], ['rouge', 2]] as [c, k], i (i)}<stop offset={k === 0 ? 0 : k === 2 ? 1 : borner(Y(0) / hauteur, 0, 1)} stop-color="var(--{c})" />{/each}</linearGradient></defs>

@@ -73,7 +73,7 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
   la balle, ce qui se joue. Cyan, rose et violet pour ATP, WTA et doubles.
   `web/tests/test_couleurs.py` mesure leurs écarts et leurs contrastes.
 - Au repos, l'essentiel ; le reste vient au survol (`src/lib/bulle.svelte.js`) et, au doigt,
-  en touchant. Une colonne `plus: true` d'un `Table` ne se voit pas : la bulle la dit, et le
+  à l'appui long. Une colonne `plus: true` d'un `Table` ne se voit pas : la bulle la dit, et le
   « + » de l'en-tête l'ouvre. Rien sous 15 px, et un nombre de textes plafonné par page :
   `test_une_page_reste_LISIBLE` le vérifie.
 - « Paris en cours » et « Matchs à venir » sont en cartes (`Billet.svelte`), à l'ossature du
@@ -83,6 +83,14 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
   un joueur, un tournoi, des dates, des plages exactes de cote, de marge et de mise. On
   compare au chiffre affiché. « En cours » et « À venir » ont chacune leur jeu.
 - Le cône de la courbe est `bande_du_hasard` : si le modèle voit juste, on y est neuf fois sur dix.
+  Caché par défaut ; le navigateur retient le choix.
+- Au téléphone (`src/lib/gestes.svelte.js`) : glisser de côté change de page (de pari, dans une
+  fiche), tirer vers le bas relit, l'appui long montre le détail, retoucher l'onglet ouvert
+  remonte. Dans le doute, le défilement gagne : un graphique, une rangée qui défile, le bord de
+  l'écran et un geste en biais ne changent jamais de page. Les tests glissent un doigt sur les
+  dix pages.
+- S'installe sur l'écran d'accueil (`public/manifest.webmanifest`) : plein écran, et quatre
+  raccourcis à l'appui long sur l'icône (Android).
 - Émojis (`src/lib/emojis.js`) : ceux du site d'origine, un par sens. Ils passent par le
   style, donc ni l'export ni la copie ne les voient.
 - Un pari en cours qui se règle s'annonce à l'écran (`Annonces.svelte`), une fois.
