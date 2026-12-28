@@ -234,3 +234,22 @@ def test_la_memoire_rend_une_COPIE_et_expire(monkeypatch):
     assert n == [1, 1]
     memoire.session_state["saison"] = "2026"
     assert memoire.session_state.get("saison") is None, "aucun etat partage entre deux personnes"
+
+
+def test_aucun_match_sans_marche_n_est_pas_une_PANNE(monkeypatch):
+    """Vide se dit `[]`, illisible se dit `None` : la page ne les confond pas."""
+    colonnes = ["compet", "ID_MATCH", "tourney_name", "tourney_level", "round", "surface", "tourney_date",
+                "winner_name", "loser_name"]
+    monkeypatch.setattr(data, "_prepare_bets_data_cached", lambda *a: pd.DataFrame())
+    monkeypatch.setattr(donnees, "retards", lambda *a: pd.DataFrame())
+    lire = getattr(data.load_future_matchs_missing_betfair, "__wrapped__", data.load_future_matchs_missing_betfair)
+    monkeypatch.setattr(data, "load_future_matchs_missing_betfair", lire)
+
+    monkeypatch.setattr(data, "read_sql_query", lambda *a, **k: pd.DataFrame(columns=colonnes))
+    assert donnees.sante(1)["orphelins"] == []
+
+    def en_panne(*a, **k):
+        raise RuntimeError("base muette")
+
+    monkeypatch.setattr(data, "read_sql_query", en_panne)
+    assert donnees.sante(1)["orphelins"] is None

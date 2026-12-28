@@ -763,7 +763,9 @@ def load_future_matchs_missing_betfair(within_minutes: int = 60):
         logger.exception("load_future_matchs_missing_betfair: failed")
         return pd.DataFrame()
 
-    if df is None or df.empty:
+    # Aucun match : la table vide GARDE ses colonnes. Sans colonnes, c'est la
+    # lecture qui a echoue, et la page Alertes doit pouvoir dire lequel des deux.
+    if df is None:
         return pd.DataFrame()
     df["tourney_date"] = pd.to_datetime(df["tourney_date"], errors="coerce")
     df = df.sort_values("tourney_date").reset_index(drop=True)
