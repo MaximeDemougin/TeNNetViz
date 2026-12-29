@@ -11,7 +11,7 @@ class Etat extends Filtre {
   acces = $state('attente'); demo = $state(false); nom = $state(''); panne = $state('');
   page = $state('dashboard'); direct = $state.raw(null);
   unites = $state(lireGarde('unites') === '1');
-  brut = $state.raw(null); suivi = $state.raw(null); occupe = $state(false);
+  brut = $state.raw(null); suivi = $state.raw(null); occupe = $state(false); relit = $state(false);
   fiche = $state.raw(null);
   /** La liste d'ou vient la fiche : de quoi passer a la suivante. */
   suite = $state.raw([]);
@@ -30,14 +30,15 @@ class Etat extends Filtre {
   occasions = $derived((this.suivi?.a_venir ?? []).filter((m) => m.a.ok || m.b.ok));
   alertes = $derived((this.suivi?.points ?? []).filter((p) => p.niveau !== 'ok'));
 
-  async charger(saison = this.saison) {
+  async charger(saison = this.saison, vite) {
     const moi = ++this.#demande;
     this.occupe = true;
     try {
-      const [s, p] = await Promise.all([api.suivi(), api.paris(saison)]);
+      const [s, p] = await Promise.all([api.suivi(vite), api.paris(saison, vite)]);
       if (moi !== this.#demande) return; // deux clics rapides : seule la derniere reponse compte
       if (p.saison !== this.saison) this.f = vides();
       this.suivi = s; this.brut = p; this.#date(); this.panne = '';
+      return s.perime || p.perime;
     } catch (x) { if (moi === this.#demande) this.#refuser(x); } finally { if (moi === this.#demande) this.occupe = false; }
   }
   /** Chaque minute : ce qui bouge. Les paris regles ne se relisent que si un
@@ -55,7 +56,13 @@ class Etat extends Filtre {
   #date() { this.#recu = performance.now(); this.ecoule = 0; }
   tic() { this.ecoule = performance.now() - this.#recu; }
   #refuser(x) { if (x.statut === 401) this.sortir(false); else this.panne = x.message; }
-  async entrer(s) { this.demo = s.demo; this.nom = s.nom ?? ''; await this.charger(); if (this.brut) this.acces = 'dedans'; else if (this.panne) this.acces = 'panne'; }
+  /** En arrivant : ce que le serveur savait, puis la base, sans rien faire attendre. */
+  async entrer(s) {
+    this.demo = s.demo; this.nom = s.nom ?? ''; this.acces = 'attente';
+    const perime = await this.charger(this.saison, 1);
+    if (this.brut) this.acces = 'dedans'; else if (this.panne) this.acces = 'panne';
+    if (perime) { this.relit = true; await this.charger(null); this.relit = false; } // sans saison : la suivante a pu commencer
+  }
   async sortir(prevenir = true) { if (prevenir) await api.deconnecter().catch(() => {}); this.brut = null; this.suivi = null; this.direct = null; this.fiche = null; this.annonces = []; this.f = vides(); this.acces = 'dehors'; }
 
   /** Chaque choix laisse une trace : le bouton retour le defait. */

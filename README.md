@@ -94,6 +94,10 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
 - Émojis (`src/lib/emojis.js`) : ceux du site d'origine, un par sens. Ils passent par le
   style, donc ni l'export ni la copie ne les voient.
 - Un pari en cours qui se règle s'annonce à l'écran (`Annonces.svelte`), une fois.
+- Entrer (`web/serveur/acces.py`) : un code par email sur un appareil inconnu, le mot de
+  passe seul là où l'on est déjà venu. Mots de passe, appareils et sessions sont dans un
+  fichier à part (`coffre.py`) ; `web/tests/test_compte.py` essaie d'entrer sans en avoir
+  le droit. Les emails partent par une commande à régler (`courriel.py`).
 - Vraie base : les comptes de l'ancien site, en lecture seule (la session MySQL refuse
   d'écrire). `python -m web.verifier` dit si tout se lit, sans rien montrer de confidentiel.
   `web/tests/test_vraie_base.py` rejoue tout sur un MySQL jetable rempli de paris inventés,

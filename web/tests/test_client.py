@@ -1272,6 +1272,29 @@ def test_l_appui_long_montre_la_bulle_sans_ouvrir(telephone):
     attendre(telephone, "!document.querySelector('.infobulle')", "un toucher ailleurs, elle s'en va")
 
 
+def test_l_ecran_d_attente(site):
+    """Dans la page elle-meme, donc visible avant le premier script, et tant que la
+    base n'a pas repondu."""
+    brut = urllib.request.urlopen(site.adresse).read().decode()
+    assert 'id="attente"' in brut and re.search(r"<style>\s*(/\*.*?\*/)?\s*html\s*{\s*background:\s*#0c1019", brut, re.S)
+    dedans(site)
+    assert site.js("document.querySelector('#attente').hidden && getComputedStyle(document.querySelector('#attente')).display === 'none'")
+    # Une base qui tarde : deux secondes de plus a chaque lecture.
+    n = site.cdp("Page.addScriptToEvaluateOnNewDocument", source="const v = fetch; window.fetch = async (u, o) => { if (/suivi|paris/.test(u)) await new Promise(r => setTimeout(r, 2000)); return v(u, o); };")
+    try:
+        site.cdp("Page.navigate", url=site.adresse + f"/?{time.time()}")
+        time.sleep(1.4)
+        assert site.js("!document.querySelector('#attente').hidden && !document.querySelector('main h1')")
+        assert site.js("getComputedStyle(document.querySelector('#attente .un')).opacity") != "0"
+        assert site.js("document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#attente') !== null")
+        attendre(site, "!!document.querySelector('main h1') && document.querySelector('#attente').hidden", "la page")
+        attendre(site, "!!document.querySelector('.relit')", "la relecture se voit")
+        attendre(site, "!document.querySelector('.relit')", "puis s'arrete")
+    finally:
+        site.cdp("Page.removeScriptToEvaluateOnNewDocument", identifier=n["identifier"])
+    assert not site.js("!!document.querySelector('.an')"), "ce qui s'est regle en notre absence ne s'annonce pas comme si ca venait d'arriver"
+
+
 def test_retoucher_l_onglet_remonte(telephone):
     telephone.js("scrollTo(0, 1200)")
     telephone.js("document.querySelector('.pouce a[aria-current]').click()")

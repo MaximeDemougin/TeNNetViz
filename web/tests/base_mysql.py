@@ -20,7 +20,8 @@ import sqlalchemy as sa
 from sqlalchemy.types import CHAR, DATE, DATETIME, DECIMAL, DOUBLE, INTEGER, TEXT, VARCHAR
 
 SCHEMAS = ("TeNNet", "TeNNet_test", "FootNet")
-COMPTES = {1: ("camille", "raquette-7"), 2: ("dominique", "filet-12")}
+#: nom, ANCIEN mot de passe (MD5 en base, il n'ouvre plus rien), adresse.
+COMPTES = {1: ("camille", "raquette et volants", "camille.essai@exemple.fr"), 2: ("dominique", "filet-12", "dom@exemple.fr")}
 _PARI = ("ID_BET", "ID_USER", "ID_MATCH", "ID_MARKET", "side_back_lay", "bet", "bet_libelle", "odds", "stake",
          "created_at", "delta_time_min", "status", "pred")
 
@@ -117,8 +118,8 @@ def _tables() -> dict[str, dict[str, pd.DataFrame]]:
                 i for i in matchs["ID_MATCH"] if i != w["a_venir"][1]["ID_MATCH"]]}),
             "men_features": mesures, "women_features": mesures, "double_features": mesures},
         "FootNet": {"Users": pd.DataFrame([{"ID_USER": i, "username": n, "bankroll": 5480.0 if i == 1 else 300.0,
-                                            "password_st": hashlib.md5(p.encode()).hexdigest()}
-                                           for i, (n, p) in COMPTES.items()])},
+                                            "password_st": hashlib.md5(p.encode()).hexdigest(), "email": e}
+                                           for i, (n, p, e) in COMPTES.items()])},
         "TeNNet_test": {
             "live_now": direct, "live_series": serie, "live_points": serie.rename(columns={"ts": "recv_ts"}),
             "live_qa_daily": base._bilan_collecte(), "live_matches": base._matchs_collectes()},

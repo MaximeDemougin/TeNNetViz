@@ -7,13 +7,14 @@
   import Gestes from './Gestes.svelte';
   import Icone from './Icone.svelte';
   import Logo from './Logo.svelte';
+  import MonCompte from './MonCompte.svelte';
   import { argent, etat } from '../lib/etat.svelte.js';
   import { COLONNES_PARIS, exporter } from '../lib/exporter.js';
   import { tactile } from '../lib/gestes.svelte.js';
   import { heure, pluriel } from '../lib/format.js';
   import { calme } from '../lib/mouvement.js';
   import { MENU } from '../lib/pages.js';
-  let regle = $state(false), feuille = $state(false), dit = $state(''), boite, liste = $state(), glisse = $state.raw(null), vise = $state(null);
+  let compte = $state(false), regle = $state(false), feuille = $state(false), dit = $state(''), boite, liste = $state(), glisse = $state.raw(null), vise = $state(null);
   // Une pastille glisse d'une entree a l'autre, sous la souris.
   $effect(() => { const b = liste?.querySelector(`[href="#${vise ?? etat.page}"]`); glisse = b ? { y: b.offsetTop, h: b.offsetHeight } : null; });
   const n = $derived({ 'en-jeu': etat.suivi?.en_cours.length, 'a-venir': etat.occasions.length, direct: etat.direct?.en_cours.length, sante: etat.alertes.length }), bas = MENU[0].pages;
@@ -29,7 +30,8 @@
   <Bascule allume={etat.unites} changer={() => etat.basculerUnites()}>Masquer les euros</Bascule>
   <button type="button" class="reg" onclick={() => { etat.charger(); etat.suivreDirect(); }}>Actualiser<span>{etat.occupe ? 'lecture…' : `lu à ${heure(etat.maintenant - etat.ecoule)}`}</span></button>
   <button type="button" class="reg" disabled={!etat.retenus.length} onclick={sortir}>Exporter<span>{dit || pluriel(etat.retenus.length, 'pari')}</span></button>
-  <button type="button" class="reg" onclick={() => etat.sortir()}>Se déconnecter<span>{etat.nom}</span></button>
+  {#if !etat.demo}<button type="button" class="reg" onclick={() => { feuille = regle = false; compte = true; }}>Mon compte<span>{etat.nom}</span></button>{/if}
+  <button type="button" class="reg" onclick={() => etat.sortir()}>Se déconnecter{#if etat.demo}<span>{etat.nom}</span>{/if}</button>
 {/snippet}
 
 <aside>
@@ -42,6 +44,7 @@
 </aside>
 <nav class="pouce" aria-label="Pages principales">{#each bas as p (p.cle)}<a href="#{p.cle}" aria-current={etat.page === p.cle ? 'page' : undefined} onclick={(e) => remonter(e, p.cle)}><Icone nom={p.icone} taille={21} />{p.court ?? p.nom}{#if p.cle === 'direct' && n.direct}<i></i>{/if}</a>{/each}<button type="button" class={{ ici: !bas.some((p) => p.cle === etat.page) }} onclick={() => (feuille = true)}><Icone nom="menu" taille={21} />Menu{#if n.sante}<i class="al"></i>{/if}</button></nav>
 {#if feuille}<Feuille nom="Menu" fermer={() => (feuille = false)}><div class="tel">{#each MENU.slice(1) as g (g.nom)}<h4>{g.nom}</h4>{#each g.pages as p (p.cle)}{@render lien(p)}{/each}{/each}<h4>Réglages</h4><div class="rt">{#if !etat.unites && etat.suivi?.bankroll}<p>Bankroll<b>{argent(etat.suivi.bankroll, false, 0)}</b></p>{/if}{@render reglages()}</div>{#if tactile}<h4>Gestes</h4><Gestes />{/if}</div></Feuille>{/if}
+{#if compte}<MonCompte fermer={() => (compte = false)} />{/if}
 
 <style>
   aside { position: fixed; inset: 0 auto 0 0; z-index: 20; width: 240px; background: var(--menu); padding: 28px 16px 20px; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; } .logo { display: flex; align-items: center; gap: 11px; font-size: 24px; font-weight: 700; padding: 0 12px 26px; letter-spacing: -0.02em; text-decoration: none; } .logo :global(svg) { transition: rotate 0.7s var(--souple); } .logo:hover :global(svg) { rotate: 180deg; }

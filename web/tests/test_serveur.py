@@ -35,7 +35,10 @@ def connecte(client):
 
 
 ADRESSES = ["suivi", "paris", "fiche?id=x", "direct", "direct/match?ids=1", "sante", "couverture?debut=2026-01-01",
-            "cotes", "collecte", "collecte/match?ids=1"]
+            "cotes", "collecte", "collecte/match?ids=1", "compte"]
+#: Celles qui changent quelque chose : une session aussi, et rien d'autre.
+ACTIONS = {"compte/passe": {"nouveau": "x" * 20}, "compte/deconnecter": {}}
+OUVERTES = {"session", "connexion", "connexion/code", "connexion/verifier", "deconnexion", "{reste:path}"}
 
 
 def test_streamlit_n_est_JAMAIS_charge(connecte):
@@ -63,7 +66,12 @@ def test_sans_session_on_n_a_RIEN(client, adresse):
 
 def test_aucune_adresse_n_est_oubliee_par_ces_tests():
     vues = {r.path.removeprefix("/api/") for r in app.routes if getattr(r, "path", "").startswith("/api/")}
-    assert vues - {a.split("?")[0] for a in ADRESSES} == {"session", "connexion", "deconnexion", "{reste:path}"}
+    assert vues - {a.split("?")[0] for a in ADRESSES} - set(ACTIONS) == OUVERTES
+
+
+@pytest.mark.parametrize("adresse", ACTIONS)
+def test_sans_session_on_ne_CHANGE_rien(client, adresse):
+    assert client.post(f"/api/{adresse}", json=ACTIONS[adresse]).status_code == 401
 
 
 def test_un_mauvais_mot_de_passe_puis_trop_d_essais(client):

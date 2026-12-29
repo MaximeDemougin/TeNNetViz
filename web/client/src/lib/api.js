@@ -34,8 +34,15 @@ export async function connecter(identifiant, passe) {
   if (identifiant.trim().toLowerCase() !== 'demo' || passe !== 'demo') throw new Refus('Identifiant ou mot de passe incorrect.', 401);
   return { connecte: true, nom: 'demo', demo: true };
 }
-export const suivi = () => lire('suivi');
-export const paris = (saison) => lire('paris', { saison });
+/** Un code par email : la premiere fois sur un appareil, ou a la place du mot de passe. */
+export const demanderUnCode = (identifiant) => poster('api/connexion/code', { identifiant });
+export const verifierLeCode = (code) => poster('api/connexion/verifier', { code });
+export const compte = () => lire('compte');
+export const changerDePasse = (nouveau, actuel) => poster('api/compte/passe', { nouveau, actuel });
+export const deconnecterAppareil = (id) => poster('api/compte/deconnecter', { id });
+/** `vite` : ce que le serveur savait deja, tout de suite ; `perime` dit s'il faut relire. */
+export const suivi = (vite) => lire('suivi', { vite });
+export const paris = (saison, vite) => lire('paris', { saison, vite });
 export const fiche = ({ id, tennet, circuit }) => lire('fiche', { id, tennet, circuit });
 export const direct = () => lire('direct');
 export const directMatch = (ids) => lire('direct/match', { ids });

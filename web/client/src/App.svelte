@@ -44,6 +44,8 @@
     const rythme = setInterval(() => { if (etat.acces === 'dedans' && !document.hidden) { etat.battre(); etat.suivreDirect(); } }, CADENCE), horloge = setInterval(() => etat.tic(), 20_000);
     return () => { clearInterval(rythme); clearInterval(horloge); removeEventListener('popstate', aller); removeEventListener('hashchange', aller); };
   });
+  // L'ecran d'attente est dans la page, avant tout script ; ici on le range et on le ressort.
+  $effect(() => { const a = document.getElementById('attente'); if (a) a.hidden = etat.acces !== 'attente'; });
   $effect(() => { if (etat.acces === 'dedans') etat.suivreDirect(); });
   $effect(() => { document.title = etat.acces === 'dedans' ? `${NOMS[etat.page]}, TeNNet` : 'TeNNet'; });
   // Au telephone : de cote, la page voisine ; vers le bas tout en haut, on relit.
@@ -60,7 +62,7 @@
 {#if etat.acces === 'dehors'}
   <Connexion />
 {:else if etat.acces !== 'attente'}
-  {#if etat.acces === 'dedans'}<Menu />{/if}
+  {#if etat.acces === 'dedans'}<Menu />{#if etat.relit}<p class="relit" role="status"><span class="cache">Relecture de la base</span></p>{/if}{/if}
   <main class={{ large: true, seule: etat.acces === 'panne' }} {@attach etat.acces === 'dedans' && tactiles}><div class={{ tenu: g.tenu }} style:transform={g.dx ? `translateX(${g.dx * 0.5}px)` : undefined}>
     {#if etat.panne}<p class="panne" role="alert">{etat.panne}<button type="button" class="bt" onclick={reessayer}>Réessayer</button></p>{/if}
     {#if etat.acces === 'dedans'}<Page />{#if etat.demo}<p class="demo">Joueurs, cotes et montants inventés</p>{/if}{/if}
@@ -72,6 +74,8 @@
 {/if}
 
 <style>
-  main { margin-left: 240px; padding: 28px 36px 48px; } main > div { max-width: 920px; margin: 0 auto; } .large > div { max-width: 1560px; } .seule { margin: 0; } main > div { transition: transform 0.3s var(--souple); } main > .tenu { transition: none; } .panne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 12px 12px 18px; margin-bottom: 14px; background: color-mix(in srgb, var(--rouge) 15%, transparent); border-radius: 14px; font-weight: 600; } .demo { color: var(--e3); text-align: center; margin-top: 30px; font-size: 15px; }
+  main { margin-left: 240px; padding: 28px 36px 48px; } main > div { max-width: 920px; margin: 0 auto; } .large > div { max-width: 1560px; } /* La base se relit : un trait qui court en haut, et rien qui bouge dessous. */
+  .relit { position: fixed; inset: 0 0 auto; z-index: 40; height: 3px; overflow: hidden; } .relit::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 30%; border-radius: 99px; background: var(--balle); animation: courir 1.1s ease-in-out infinite; } @keyframes courir { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+  .seule { margin: 0; } main > div { transition: transform 0.3s var(--souple); } main > .tenu { transition: none; } .panne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 12px 12px 18px; margin-bottom: 14px; background: color-mix(in srgb, var(--rouge) 15%, transparent); border-radius: 14px; font-weight: 600; } .demo { color: var(--e3); text-align: center; margin-top: 30px; font-size: 15px; }
   @media (max-width: 900px) { main { margin: 0; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); } }
 </style>

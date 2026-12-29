@@ -39,10 +39,11 @@ def main(compte: int) -> int:
         print("TENNETVIZ_DEMO est mis : c'est la base fictive qui repond. Retire-le.")
         return 1
     import data
-    from config import BDD_TENNIS, BDD_USERS
+    from config import BDD_TENNIS
     from db_utils.db_utils import read_sql_query
     from utils import now_paris
-    from web.serveur import donnees
+    from web.serveur import courriel, donnees
+    from web.serveur.coffre import coffre
 
     logging.disable(logging.CRITICAL)
     rates = 0
@@ -65,18 +66,27 @@ def main(compte: int) -> int:
         return dit, bool(int(r["l"])) and ecart < 300
 
     def comptes():
-        d = read_sql_query(BDD_USERS, "SELECT ID_USER, password_st, username FROM Users")
-        md5 = d["password_st"].astype(str).str.fullmatch(r"\s*[0-9a-fA-F]{32}\s*")
-        admis = acces.comptes_admis()
-        entrent = [int(i) for i in d["ID_USER"] if admis is None or int(i) in admis]
-        dit = (f"{len(d)} comptes, {len(entrent)} peuvent entrer, {int((~md5).sum())} mot(s) de passe illisible(s), "
-               f"{int(d['username'].astype(str).str.lower().duplicated(keep=False).sum())} nom(s) en double")
-        return dit, bool(entrent) and compte in entrent
+        l = acces.comptes()
+        sans = [c["compte"] for c in l if not c["emails"]]
+        adresses = [e.lower() for c in l for e in set(c["emails"])]
+        noms = [c["nom"].lower() for c in l]
+        dit = f"{len(l)} peuvent entrer"
+        dit += f" ; SANS ADRESSE, donc sans code : {sans}" if sans else ", tous avec une adresse"
+        if len(set(adresses)) < len(adresses):
+            dit += " ; une adresse sert à deux comptes : eux se connectent par leur identifiant"
+        dit += " ; DEUX COMPTES DU MÊME NOM" if len(set(noms)) < len(noms) else ""
+        return dit, compte in [c["compte"] for c in l] and not sans and len(set(noms)) == len(noms)
+
+    def emails():
+        n = sum(coffre().passe(c["compte"]) is not None for c in acces.comptes())
+        dit = "envoi réglé (python -m web.compte essai 1 pour l'essayer)" if courriel.regle() else "ENVOI PAS RÉGLÉ : personne ne recevra de code"
+        return f"{dit}, {n} mot(s) de passe choisi(s)", courriel.regle()
 
     if not essayer("la base répond", base):
         print("\nLe reste attend que la base réponde.")
         return 1
     essayer("les comptes", comptes)
+    essayer("les codes par email", emails)
 
     def paris():
         p = donnees.paris(compte, None)

@@ -24,10 +24,10 @@ Node sur la machine, construire ailleurs et copier `web/client/dist`.
 ```bash
 install -d -m 700 ~/.config/tennet
 install -m 600 web/deploiement/site.env.exemple ~/.config/tennet/site.env
-sed -i "s|^TENNETVIZ_SECRET=.*|TENNETVIZ_SECRET=$(openssl rand -hex 32)|" ~/.config/tennet/site.env
 ```
 
-Puis, dans ce fichier : l'adresse de la base, et les comptes admis.
+Puis, dans ce fichier : l'adresse de la base, les comptes admis, et la commande
+qui envoie les emails.
 
 De préférence un compte MySQL qui ne sait que lire :
 
@@ -42,6 +42,13 @@ GRANT SELECT ON FootNet.Users TO 'tennetviz'@'localhost';
 
 ```bash
 (set -a; . ~/.config/tennet/site.env; set +a; .venv/bin/python -m web.verifier 1)
+```
+
+Et un email d'essai pour chaque compte admis, à voir arriver pour de bon. **Sans
+email, personne n'entre** :
+
+```bash
+(set -a; . ~/.config/tennet/site.env; set +a; .venv/bin/python -m web.compte essai 1)
 ```
 
 Une ligne par page : lue ou non, en combien de temps, combien de lignes. Ni
@@ -85,12 +92,41 @@ cd ~/tennetviz && git pull --ff-only && .venv/bin/pip install -q -r web/requirem
   && (cd web/client && npm ci && npm run build) && systemctl --user restart tennetviz
 ```
 
-## Ce qu'il faut savoir
+## Passer aux codes par email (site déjà en service avant le 29/12/2026)
 
-- Mêmes identifiants que l'ancien site. En base, les mots de passe sont en MD5
-  sans sel : sans danger tant que personne ne lit la table, faible sinon. D'où
-  un mot de passe long, et `TENNETVIZ_COMPTES`.
+Dans cet ordre, pour ne jamais rester dehors :
+
+1. ajouter `TENNETVIZ_COURRIEL` et `TENNETPY` à `site.env` (voir l'exemple) ;
+   `TENNETVIZ_SECRET` ne sert plus ;
+2. mettre à jour le code **sans relancer** le service ;
+3. `web.verifier`, puis `web.compte essai` pour chaque compte : les emails
+   arrivent, et pas dans les indésirables ;
+4. relancer. Tout le monde est déconnecté, et rentre par un code reçu par email.
+
+Retour arrière : `git checkout 608c05f`, reconstruire, relancer. Les anciens mots
+de passe marchent de nouveau, rien n'a changé en base.
+
+## Qui entre, et comment
+
+- **Appareil inconnu** : un code à six chiffres, envoyé à l'adresse du compte
+  (`FootNet.Users.email`). Dix minutes, cinq essais, une seule fois, et seulement
+  dans le navigateur qui l'a demandé.
+- **Appareil déjà venu** : le mot de passe suffit, pendant six mois.
+- **Mot de passe oublié** : un code, puis « Mon compte ». Dans le quart d'heure
+  qui suit un code, l'ancien n'est pas demandé.
+- **Changer de mot de passe** déconnecte les autres appareils et prévient par email.
+- Les mots de passe de l'ancien site (MD5 en base) n'ouvrent rien ici. Les
+  nouveaux sont dans `~/.local/share/tennetviz/coffre.db`, passés par scrypt. Le
+  site n'écrit toujours pas dans la base. Perdre ce fichier n'est pas grave :
+  chacun rentre par un code.
+- Une session dure 30 jours (`TENNETVIZ_SESSION_JOURS`).
 - Huit essais ratés par minute et par adresse, trente par quart d'heure et par
-  identifiant ; au-delà, on attend.
-- Une session dure 30 jours (`TENNETVIZ_SESSION_JOURS`). Changer le mot de passe
-  en base la ferme en cinq minutes au plus.
+  identifiant ; cinq codes par quart d'heure et vingt par jour et par compte.
+
+## Emails en panne, téléphone volé
+
+```bash
+(set -a; . ~/.config/tennet/site.env; set +a; .venv/bin/python -m web.compte secours 1)      # un code, sans email
+(set -a; . ~/.config/tennet/site.env; set +a; .venv/bin/python -m web.compte deconnecter 1)  # ferme tout
+(set -a; . ~/.config/tennet/site.env; set +a; .venv/bin/python -m web.compte etat)
+```

@@ -139,6 +139,11 @@ def _paris_en_cours(compte: int) -> pd.DataFrame:
     return d
 
 
+def saison_par_defaut(compte: int) -> str | None:
+    _paris_en_cours(compte)
+    return next((str(s) for s in data.saisons_disponibles(compte)), None)
+
+
 def paris(compte: int, saison: str | None) -> dict:
     _paris_en_cours(compte)
     saisons = [str(s) for s in data.saisons_disponibles(compte)]

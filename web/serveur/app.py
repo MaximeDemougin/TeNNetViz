@@ -10,21 +10,27 @@ connexion y vivent. La mise en service est decrite dans `web/MISE_EN_SERVICE.md`
 from __future__ import annotations
 
 import datetime as dt
+import json
 import logging
+import threading
+import time
+from collections import OrderedDict
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from web.serveur import acces
+from web.serveur import acces, courriel
 
 # AVANT les donnees : sans base, on s'arrete ici, avec une phrase claire.
 acces.verifier_le_mode()
 
 from demo import active as demo_active  # noqa: E402
+from utils import now_paris  # noqa: E402
 from web.serveur import donnees  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -32,9 +38,30 @@ logger = logging.getLogger(__name__)
 logging.getLogger("db_utils").setLevel(logging.WARNING)
 CLIENT = Path(__file__).resolve().parent.parent / "client" / "dist"
 
-app = FastAPI(title="TeNNet", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+def _preparer_les_reponses() -> None:
+    """Au demarrage, pour les comptes connectes quelque part : le premier a
+    arriver ne paie pas la relecture de toute la saison."""
+    try:
+        for c in acces.comptes_ouverts():
+            _saison[c] = donnees.saison_par_defaut(c)
+            _repondre("paris", donnees.paris, c, _saison[c], vite=False)
+            _repondre("suivi", donnees.suivi, c, vite=False)
+    except Exception:
+        logger.warning("les reponses d'avance attendront la premiere visite", exc_info=True)
+
+
+@asynccontextmanager
+async def _vie(_):
+    threading.Thread(target=_preparer_les_reponses, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="TeNNet", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_vie)
 # Une saison de paris pese 200 Ko : quatre fois moins, compressee.
-app.add_middleware(GZipMiddleware, minimum_size=2000)
+# Au niveau 5 : dix fois plus vite qu'au 9, pour un cinquieme de plus.
+app.add_middleware(GZipMiddleware, minimum_size=2000, compresslevel=5)
 
 
 @app.middleware("http")
@@ -66,8 +93,64 @@ async def proteger(request: Request, suite):
 
 
 class Connexion(BaseModel):
-    identifiant: str = Field(max_length=64)
+    identifiant: str = Field(max_length=254)
     passe: str = Field(max_length=256)
+
+
+class Demande(BaseModel):
+    identifiant: str = Field(max_length=254)
+
+
+class Code(BaseModel):
+    code: str = Field(max_length=32)
+
+
+class NouveauPasse(BaseModel):
+    nouveau: str = Field(max_length=256)
+    actuel: str = Field("", max_length=256)
+
+
+class Appareil(BaseModel):
+    id: str | None = Field(None, max_length=32)
+
+
+def lire(quoi: str, f, *args):
+    try:
+        return f(*args)
+    except acces.Refus as refus:
+        raise HTTPException(refus.statut, str(refus)) from None
+    except Exception:
+        # « Aucun pari » et « base injoignable » ne doivent pas se ressembler.
+        logger.exception("%s illisible", quoi)
+        raise HTTPException(503, "Base de données injoignable. Réessaie dans un instant.") from None
+
+
+# ── Entrer, sortir ────────────────────────────────────────────────────
+
+
+def _poser(request: Request, reponse: Response, nom: str, valeur: str, duree: float) -> None:
+    reponse.set_cookie(nom, valeur, max_age=int(duree), httponly=True, samesite="strict",
+                       secure=request.url.scheme == "https", path=acces.CHEMIN)
+
+
+def _adresse(request: Request) -> str:
+    return request.client.host if request.client else "?"
+
+
+def _machine(request: Request) -> str:
+    return acces.machine(request.headers.get("user-agent", ""))
+
+
+def _suite(request: Request, reponse: Response, fond: BackgroundTasks, x: acces.Suite) -> dict:
+    if x.jeton is None:
+        _poser(request, reponse, acces.COOKIE_CODE, x.demande, acces.CODE_S)
+        # Apres la reponse : sa duree ne dit pas si un email est parti.
+        fond.add_task(acces.code_par_email, x.envoi)
+        return {"connecte": False, "etape": "code", "minutes": acces.CODE_S // 60, "panne": courriel.en_panne()}
+    _poser(request, reponse, acces.COOKIE, x.jeton, acces.DUREE_S)
+    _poser(request, reponse, acces.COOKIE_APPAREIL, x.appareil, acces.APPAREIL_S)
+    reponse.delete_cookie(acces.COOKIE_CODE, path=acces.CHEMIN)
+    return {"connecte": True, "nom": x.nom, "demo": demo_active(), "passe": demo_active() or acces.a_un_passe(x.compte)}
 
 
 def session(request: Request) -> dict:
@@ -84,42 +167,99 @@ def qui(request: Request) -> dict:
 
 
 @app.post("/api/connexion")
-def connexion(corps: Connexion, request: Request, reponse: Response) -> dict:
-    try:
-        jeton, nom = lire("connexion", acces.entrer, corps.identifiant, corps.passe,
-                          request.client.host if request.client else "?")
-    except acces.Refus as refus:
-        raise HTTPException(401, str(refus)) from None
-    reponse.set_cookie(acces.COOKIE, jeton, max_age=acces.DUREE_S, httponly=True, samesite="strict",
-                       secure=request.url.scheme == "https", path=acces.CHEMIN)
-    return {"connecte": True, "nom": nom, "demo": demo_active()}
+def connexion(corps: Connexion, request: Request, reponse: Response, fond: BackgroundTasks) -> dict:
+    return _suite(request, reponse, fond, lire(
+        "connexion", acces.connecter, corps.identifiant, corps.passe, _adresse(request),
+        request.cookies.get(acces.COOKIE_APPAREIL), _machine(request)))
+
+
+@app.post("/api/connexion/code")
+def demander_un_code(corps: Demande, request: Request, reponse: Response, fond: BackgroundTasks) -> dict:
+    return _suite(request, reponse, fond, lire(
+        "code", acces.demander, corps.identifiant, _adresse(request), request.cookies.get(acces.COOKIE_APPAREIL)))
+
+
+@app.post("/api/connexion/verifier")
+def verifier_le_code(corps: Code, request: Request, reponse: Response, fond: BackgroundTasks) -> dict:
+    return _suite(request, reponse, fond, lire(
+        "code", acces.verifier, corps.code, request.cookies.get(acces.COOKIE_CODE), _adresse(request),
+        request.cookies.get(acces.COOKIE_APPAREIL), _machine(request)))
 
 
 @app.post("/api/deconnexion")
-def deconnexion(reponse: Response) -> dict:
+def deconnexion(request: Request, reponse: Response) -> dict:
+    lire("deconnexion", acces.sortir, request.cookies.get(acces.COOKIE))
     reponse.delete_cookie(acces.COOKIE, path=acces.CHEMIN)
     return {"connecte": False}
 
 
-def lire(quoi: str, f, *args):
-    try:
-        return f(*args)
-    except acces.Refus:
-        raise
-    except Exception:
-        # « Aucun pari » et « base injoignable » ne doivent pas se ressembler.
-        logger.exception("%s illisible", quoi)
-        raise HTTPException(503, "Base de données injoignable. Réessaie dans un instant.") from None
+# ── Mon compte ────────────────────────────────────────────────────────
+
+
+@app.get("/api/compte")
+def compte(s: dict = Depends(session)) -> dict:
+    return lire("compte", acces.mon_compte, s)
+
+
+@app.post("/api/compte/passe")
+def changer_de_passe(corps: NouveauPasse, request: Request, fond: BackgroundTasks, s: dict = Depends(session)) -> dict:
+    if demo_active():
+        raise HTTPException(400, "La démonstration n'a pas de mot de passe à changer.")
+    emails = lire("mot de passe", acces.changer_de_passe, s, corps.nouveau, corps.actuel, _adresse(request))
+    if emails:
+        fond.add_task(courriel.passe_change, ", ".join(emails), now_paris().strftime("%d/%m à %H:%M"))
+    return acces.mon_compte(s)
+
+
+@app.post("/api/compte/deconnecter")
+def deconnecter(corps: Appareil, s: dict = Depends(session)) -> dict:
+    lire("appareil", acces.deconnecter, s, corps.id)
+    return acces.mon_compte(s)
+
+
+# ── Les pages ─────────────────────────────────────────────────────────
+
+
+#: Les dernieres reponses, par compte. En arrivant, on voit tout de suite ce que
+#: le site savait ; il relit la base juste apres (`perime`). Attendre la base
+#: d'abord, c'etait plusieurs secondes de page vide.
+_dernieres: OrderedDict[tuple, tuple[float, bytes]] = OrderedDict()
+_verrou = threading.Lock()
+#: La saison de chaque compte quand il n'en demande aucune : la derniere connue.
+_saison: dict[int, str | None] = {}
+DERNIERE_S = 7 * 86400
+
+
+def _repondre(quoi: str, f, compte: int, *reste, vite: bool, **a_jour) -> Response:
+    cle = (quoi, compte, *reste)
+    vue = _dernieres.get(cle)
+    perime = vite and vue is not None and time.time() - vue[0] < DERNIERE_S
+    if perime:
+        corps = vue[1]
+    else:
+        corps = json.dumps(lire(quoi, f, compte, *reste), ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+        with _verrou:
+            _dernieres[cle] = (time.time(), corps)
+            _dernieres.move_to_end(cle)
+            while len(_dernieres) > 24:
+                _dernieres.popitem(last=False)
+    # L'heure, elle, est toujours celle de maintenant : tout le site s'y regle.
+    fin = json.dumps({"perime": perime, **a_jour}, separators=(",", ":")).encode()
+    return Response(corps[:-1] + b"," + fin[1:], media_type="application/json")
 
 
 @app.get("/api/suivi")
-def suivi(s: dict = Depends(session)) -> dict:
-    return lire("suivi", donnees.suivi, s["compte"])
+def suivi(vite: bool = False, s: dict = Depends(session)) -> Response:
+    return _repondre("suivi", donnees.suivi, s["compte"], vite=vite,
+                     maintenant=now_paris().strftime("%Y-%m-%dT%H:%M"))
 
 
 @app.get("/api/paris")
-def paris(saison: str | None = Query(None, max_length=10), s: dict = Depends(session)) -> dict:
-    return lire("paris", donnees.paris, s["compte"], saison)
+def paris(saison: str | None = Query(None, max_length=10), vite: bool = False, s: dict = Depends(session)) -> Response:
+    c = s["compte"]
+    if saison is None and not vite:  # c'est ici que la saison suivante se decouvre
+        _saison[c] = lire("saisons", donnees.saison_par_defaut, c)
+    return _repondre("paris", donnees.paris, c, saison or _saison.get(c), vite=vite)
 
 
 @app.get("/api/fiche")

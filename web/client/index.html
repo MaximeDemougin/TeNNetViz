@@ -14,9 +14,30 @@
     <meta name="apple-mobile-web-app-title" content="TeNNet" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <link rel="preload" href="/polices/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* Avant la feuille de style : pas d'eclair blanc, et de quoi patienter. */
+      html { background: #0c1019; }
+      #attente { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; font: 16px/1.5 Figtree, system-ui, sans-serif; color: #c2c9d8; animation: a-la 0.3s 0.12s both; }
+      #attente[hidden] { display: none; }
+      #attente p { margin: 0; height: 24px; position: relative; width: 300px; text-align: center; }
+      #attente span { position: absolute; inset: 0; opacity: 0; }
+      #attente .un { animation: a-la 0.4s 0.9s both, a-part 0.3s 7s forwards; }
+      #attente .deux { animation: a-la 0.4s 7.3s both; }
+      #attente .court { width: 168px; height: 74px; position: relative; border-bottom: 2px solid #3d4963; }
+      #attente .filet { position: absolute; bottom: 0; left: 83px; width: 2px; height: 26px; background: #3d4963; }
+      #attente .x { position: absolute; left: 0; bottom: 0; animation: a-x 0.95s linear infinite alternate; }
+      #attente .y { width: 16px; height: 16px; border-radius: 50%; background: #d9f24b; animation: a-y 0.95s infinite; }
+      @keyframes a-la { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes a-part { to { opacity: 0; } }
+      @keyframes a-x { to { transform: translateX(152px); } }
+      /* Elle part de la raquette, passe le filet, rebondit une fois, et remonte. */
+      @keyframes a-y { 0% { transform: translateY(-34px); animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1); } 30% { transform: translateY(-54px); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 74% { transform: translateY(0); animation-timing-function: cubic-bezier(0.15, 0.6, 0.6, 1); } 100% { transform: translateY(-34px); } }
+      @media (prefers-reduced-motion: reduce) { #attente .x { animation: none; left: 22px; } #attente .y { animation: none; transform: translateY(-34px); } #attente .un { opacity: 1; } }
+    </style>
   </head>
   <body>
     <div id="app"></div>
+    <div id="attente" role="status"><div class="court" aria-hidden="true"><i class="filet"></i><div class="x"><div class="y"></div></div></div><p><span class="un">Lecture de tes paris</span><span class="deux">La base répond lentement, encore un instant</span></p></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

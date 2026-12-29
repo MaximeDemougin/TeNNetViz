@@ -32,51 +32,82 @@ def mysql():
         yield s
 
 
-def _environnement(url: str, **plus) -> dict:
+def _environnement(url: str, ou: Path, **plus) -> dict:
+    """`ou` : un dossier a soi, pour le coffre et la boite aux lettres."""
     garde = {k: v for k, v in os.environ.items() if not k.startswith("TENNETVIZ_")}
-    return {**garde, "TENNETVIZ_DB_URL": url, "TENNETVIZ_SECRET": "secret-de-test",
-            "TENNETVIZ_DATA_CACHE_TTL_INPLAY": "1", **plus}
+    return {**garde, "TENNETVIZ_DB_URL": url, "TENNETVIZ_DATA_CACHE_TTL_INPLAY": "1",
+            "TENNETVIZ_COFFRE": str(ou / "coffre" / "coffre.db"), "BOITE": str(ou / "boite"),
+            "TENNETVIZ_COURRIEL": f"{sys.executable} {RACINE / 'web/tests/boite.py'}", **plus}
+
+
+class Adresse(str):
+    """L'adresse d'un serveur lance, et sa boite aux lettres."""
+
+    boite = coffre = journal = ""
 
 
 class Navigateur:
     """Une personne : ses temoins de connexion, et rien d'autre."""
 
-    def __init__(self, adresse):
-        self.adresse, self.temoins = adresse, CookieJar()
+    def __init__(self, adresse, ip="198.51.100.1"):
+        self.adresse, self.temoins, self.ip = adresse, CookieJar(), ip
         self.o = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.temoins))
 
     def __call__(self, chemin, corps=None, **entetes):
         r = urllib.request.Request(self.adresse + chemin, None if corps is None else json.dumps(corps).encode(),
-                                   {"Content-Type": "application/json", **entetes})
+                                   {"Content-Type": "application/json", "X-Forwarded-For": self.ip, **entetes})
         try:
             with self.o.open(r, timeout=40) as x:
                 return x.status, json.loads(x.read())
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read())
 
+    def lettres(self, a, au_moins=1, dont=""):
+        """Les messages recus a cette adresse ; ils partent apres la reponse."""
+        for _ in range(100):
+            f = Path(self.adresse.boite)
+            l = [m for m in map(json.loads, f.read_text().splitlines()) if m["a"] == a and dont in m["sujet"]] if f.exists() else []
+            if len(l) >= au_moins:
+                break
+            time.sleep(0.05)
+        return l
+
+    def codes(self, a, au_moins=1):
+        """Un « mot de passe change » peut arriver entre deux codes : on ne lit qu'eux."""
+        return [m["sujet"][:6] for m in self.lettres(a, au_moins, "ton code")]
+
+    def demander(self, compte=1):
+        """Demande un code et le lit dans la boite."""
+        nom, _, email = COMPTES[compte]
+        n = len(self.codes(email, 0))
+        statut, d = self("/api/connexion/code", {"identifiant": nom})
+        assert statut == 200 and d["etape"] == "code", d
+        return self.codes(email, n + 1)[-1]
+
     def entrer(self, compte=1):
-        nom, passe = COMPTES[compte]
-        statut, d = self("/api/connexion", {"identifiant": nom, "passe": passe})
-        assert statut == 200, d
+        statut, d = self("/api/connexion/verifier", {"code": self.demander(compte)})
+        assert statut == 200 and d["connecte"], d
         return d
 
 
 @pytest.fixture
-def lancer(mysql):
+def lancer(mysql, tmp_path):
     en_route = []
 
     def _lancer(url=None, **plus):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
+        env = _environnement(url or mysql.url, tmp_path, **plus)
+        ici = Adresse(f"http://127.0.0.1:{port}")
+        ici.boite, ici.coffre, ici.journal = env["BOITE"], env["TENNETVIZ_COFFRE"], str(tmp_path / f"journal{port}")
         p = subprocess.Popen([sys.executable, "-m", "uvicorn", "web.serveur.app:app", "--port", str(port),
-                              "--log-level", "warning"], cwd=RACINE, env=_environnement(url or mysql.url, **plus),
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                              "--log-level", "info"], cwd=RACINE, env=env, stdout=subprocess.DEVNULL, stderr=open(ici.journal, "w"))
         en_route.append(p)
         for _ in range(120):
             try:
                 socket.create_connection(("127.0.0.1", port), 0.2).close()
-                return f"http://127.0.0.1:{port}"
+                return ici
             except OSError:
                 time.sleep(0.15)
         raise AssertionError("le serveur ne demarre pas")
@@ -91,7 +122,7 @@ def test_a_donnees_egales_MySQL_repond_comme_la_demonstration(lancer):
     from web.serveur import donnees
 
     moi = Navigateur(lancer())
-    assert moi.entrer() == {"connecte": True, "nom": "camille", "demo": False}
+    assert moi.entrer() == {"connecte": True, "nom": "camille", "demo": False, "passe": False}
     # Les paris regles : chaque champ de chaque ligne.
     for saison in (None, "Toutes"):
         vu = moi(f"/api/paris{'?saison=Toutes' if saison else ''}")[1]
@@ -136,6 +167,43 @@ def test_toutes_les_adresses_repondent(lancer):
     assert moi("/api/sante")[1]["orphelins"] is not None
 
 
+def test_en_arrivant_on_voit_ce_que_le_site_savait_puis_la_base(lancer, mysql):
+    """Tout de suite, l'ancien ; il le DIT, et la demande suivante est fraiche."""
+    adresse = lancer()
+    moi, autre = Navigateur(adresse), Navigateur(adresse, "203.0.113.8")
+    moi.entrer(), autre.entrer(2)
+    assert moi("/api/suivi?vite=1")[1]["perime"] is False, "la premiere fois, il n'y a rien a montrer"
+    moi("/api/paris")
+    try:
+        mysql.executer("UPDATE FootNet.Users SET bankroll = 1234 WHERE ID_USER = 1")
+        mysql.executer("INSERT INTO TeNNet.men_matchs (ID_MATCH, tourney_name, tourney_level, round, surface, tourney_date, "
+                       "match_settled, winner_name, loser_name, score, saison) SELECT 'neuf2027', tourney_name, tourney_level, round, "
+                       "surface, tourney_date, 1, winner_name, loser_name, '6-4 6-4', '2099' FROM TeNNet.men_matchs WHERE match_settled = 1 LIMIT 1")
+        mysql.executer("INSERT INTO TeNNet.predictions (ID_MATCH, pred_w_used, pred_l_used, is_ratio_odds_W, is_ratio_odds_L) VALUES ('neuf2027', 2, 2, 1, 1)")
+        mysql.executer("INSERT INTO TeNNet.Bet SELECT 999999, ID_USER, 'neuf2027', ID_MARKET, side_back_lay, bet, bet_libelle, odds, stake, "
+                       "created_at, delta_time_min, status, pred, liability, potential_profit FROM TeNNet.Bet WHERE ID_USER = 1 LIMIT 1")
+        t = time.perf_counter()
+        v, p = moi("/api/suivi?vite=1")[1], moi("/api/paris?vite=1")[1]
+        assert time.perf_counter() - t < 0.5
+        assert v["perime"] and p["perime"] and v["bankroll"] == 5480 and p["saison"] != "2099"
+        assert v["maintenant"][:10] == time.strftime("%Y-%m-%d")
+        assert autre("/api/paris?vite=1")[1]["perime"] is False, "ce que l'un a lu ne sert jamais a l'autre"
+        # Relance : il prepare d'avance les reponses des comptes connectes, et d'eux seuls.
+        moi.adresse = lancer()
+        for _ in range(60):
+            if moi("/api/suivi?vite=1")[1]["perime"]:
+                break
+            time.sleep(0.1)
+        assert moi("/api/paris?vite=1")[1]["perime"], "deja la, sans qu'on ait rien demande"
+        assert moi("/api/paris")[1]["saison"] == "2099", "la saison suivante se decouvre toute seule"
+        assert moi("/api/paris?vite=1")[1]["saison"] == "2099"
+        assert moi("/api/suivi")[1]["bankroll"] == 1234
+    finally:
+        mysql.executer("UPDATE FootNet.Users SET bankroll = 5480 WHERE ID_USER = 1")
+        for t, c in (("Bet", "ID_MATCH"), ("men_matchs", "ID_MATCH"), ("predictions", "ID_MATCH")):
+            mysql.executer(f"DELETE FROM TeNNet.{t} WHERE {c} = 'neuf2027'")
+
+
 @pytest.mark.parametrize("premier", ["suivi", "paris"])
 def test_un_pari_qui_se_regle_passe_AUSSITOT_dans_les_gains(lancer, mysql, premier):
     """Garde dix minutes en memoire, il n'etait ni en cours ni regle. Et le site
@@ -167,63 +235,15 @@ def test_chacun_ne_voit_que_SES_paris(lancer):
     assert autre("/api/suivi")[1]["en_cours"] == [] and autre("/api/suivi")[1]["bankroll"] == 300
 
 
-def test_la_porte(lancer, mysql):
-    adresse = lancer()
-    moi = Navigateur(adresse)
-    for nom, passe in (("camille", "raquette-8"), ("camille", ""), ("inconnue", "raquette-7"), ("demo", "demo"),
-                       ("camille' OR '1'='1", "x"), ("camille", "' OR ''='")):
-        statut, d = moi("/api/connexion", {"identifiant": nom, "passe": passe})
-        assert statut == 401 and "incorrect" in d["detail"], (nom, statut)
-        assert moi("/api/suivi")[0] == 401
-    assert Navigateur(adresse).entrer()["nom"] == "camille"
-    # Derriere nginx, l'adresse comptee est celle du visiteur, pas celle de nginx.
-    for _ in range(8):
-        assert moi("/api/connexion", {"identifiant": "camille", "passe": "non"}, **{"X-Forwarded-For": "203.0.113.9"})[0] == 401
-    bon = {"identifiant": "camille", "passe": COMPTES[1][1]}
-    assert "Trop d'essais" in moi("/api/connexion", bon, **{"X-Forwarded-For": "203.0.113.9"})[1]["detail"]
-    assert moi("/api/connexion", bon, **{"X-Forwarded-For": "203.0.113.10"})[0] == 200
-
-
-def test_changer_de_mot_de_passe_ferme_les_sessions(lancer, mysql):
-    import hashlib
-    adresse = lancer()
-    moi = Navigateur(adresse)
-    moi.entrer()
-    assert moi("/api/session")[1]["connecte"]
-    ancien = hashlib.md5(COMPTES[1][1].encode()).hexdigest()
-    try:
-        mysql.executer("UPDATE FootNet.Users SET password_st = :p WHERE ID_USER = 1", p=hashlib.md5(b"neuf").hexdigest())
-        neuf = Navigateur(adresse)
-        assert neuf("/api/connexion", {"identifiant": "camille", "passe": "neuf"})[0] == 200
-        assert neuf("/api/suivi")[0] == 200
-        assert moi("/api/suivi")[0] == 401, "l'ancienne session est fermee"
-    finally:
-        mysql.executer("UPDATE FootNet.Users SET password_st = :p WHERE ID_USER = 1", p=ancien)
-
-
-def test_une_session_survit_a_un_redemarrage_et_pas_a_un_autre_secret(lancer):
-    moi = Navigateur(lancer())
-    moi.entrer()
-    for secret, attendu in (("secret-de-test", True), ("un-autre", False)):
-        moi.adresse = lancer(TENNETVIZ_SECRET=secret)
-        assert moi("/api/session")[1]["connecte"] is attendu
-
-
-def test_seuls_les_comptes_admis_entrent(lancer):
-    adresse = lancer(TENNETVIZ_COMPTES="1")
-    Navigateur(adresse).entrer(1)
-    nom, passe = COMPTES[2]
-    assert Navigateur(adresse)("/api/connexion", {"identifiant": nom, "passe": passe})[0] == 401
-
-
 def test_base_coupee_on_le_DIT(lancer):
     """Ni « mot de passe incorrect », ni page vide."""
     moi = Navigateur(lancer("mysql+pymysql://site:factice@127.0.0.1:1/"))
-    statut, d = moi("/api/connexion", {"identifiant": "camille", "passe": COMPTES[1][1]})
-    assert statut == 503 and "injoignable" in d["detail"]
+    for chemin, corps in (("", {"identifiant": "camille", "passe": "x"}), ("/code", {"identifiant": "camille"})):
+        statut, d = moi("/api/connexion" + chemin, corps)
+        assert statut == 503 and "injoignable" in d["detail"]
 
 
-def test_le_site_ne_peut_RIEN_ecrire(mysql):
+def test_le_site_ne_peut_RIEN_ecrire(mysql, tmp_path):
     """Le compte MySQL du test a tous les droits : c'est la session qui refuse."""
     code = """
 import web.serveur, sqlalchemy as sa
@@ -244,27 +264,27 @@ for f, a in ((b.execute_query, ("TeNNet", "DELETE FROM Bet")), (b.delete_rows, (
 assert avant == len(b.read_sql_query("TeNNet", "SELECT ID_BET FROM Bet"))
 print("rien ecrit")
 """
-    r = subprocess.run([sys.executable, "-c", code], cwd=RACINE, env=_environnement(mysql.url), capture_output=True,
+    r = subprocess.run([sys.executable, "-c", code], cwd=RACINE, env=_environnement(mysql.url, tmp_path), capture_output=True,
                        text=True, timeout=60)
     assert r.returncode == 0 and "rien ecrit" in r.stdout, r.stdout + r.stderr[-800:]
 
 
-def test_une_requete_sans_fin_est_coupee(mysql):
+def test_une_requete_sans_fin_est_coupee(mysql, tmp_path):
     code = ("import web.serveur; from db_utils.db_utils import read_sql_query as l\n"
             "l('TeNNet', 'SELECT COUNT(*) FROM Bet a, Bet b, Bet c WHERE a.odds + b.odds + c.odds > 1e9')")
     t = time.time()
     r = subprocess.run([sys.executable, "-c", code], cwd=RACINE, capture_output=True, text=True, timeout=60,
-                       env=_environnement(mysql.url, TENNETVIZ_DUREE_MAX_S="1"))
+                       env=_environnement(mysql.url, tmp_path, TENNETVIZ_DUREE_MAX_S="1"))
     assert r.returncode != 0 and "maximum statement execution time" in r.stderr and time.time() - t < 25
 
 
-def test_le_controle_passe_et_ne_dit_RIEN_de_confidentiel(mysql):
-    r = subprocess.run([sys.executable, "-m", "web.verifier"], cwd=RACINE, env=_environnement(mysql.url),
+def test_le_controle_passe_et_ne_dit_RIEN_de_confidentiel(mysql, tmp_path):
+    r = subprocess.run([sys.executable, "-m", "web.verifier"], cwd=RACINE, env=_environnement(mysql.url, tmp_path),
                        capture_output=True, text=True, timeout=90)
     assert r.returncode == 0 and "Tout est lisible." in r.stdout, r.stdout + r.stderr[-800:]
-    for secret in ("factice", "camille", "127.0.0.1", "5480", "€", "raquette"):
+    for secret in ("factice", "camille", "exemple.fr", "127.0.0.1", "5480", "€", "raquette"):
         assert secret not in r.stdout + r.stderr, secret
     casse = subprocess.run([sys.executable, "-m", "web.verifier"], cwd=RACINE, capture_output=True, text=True, timeout=60,
-                           env=_environnement(mysql.url.replace("factice", "mauvais")))
+                           env=_environnement(mysql.url.replace("factice", "mauvais"), tmp_path))
     assert casse.returncode == 1 and "NON" in casse.stdout
     assert "mauvais" not in casse.stdout + casse.stderr and "site" not in casse.stdout.split("attend")[0]
