@@ -1267,6 +1267,15 @@ def test_glisser_de_cote_change_de_page(telephone):
     assert telephone.js("!document.querySelector('main > .tenu') && !document.querySelector('main > div').style.transform"), "la page est revenue a sa place"
 
 
+def test_on_glisse_aussi_dans_le_VIDE_sous_une_page_courte(telephone):
+    telephone.js("Object.assign(document.querySelector('main > div').style, {height: '120px', overflow: 'hidden', position: 'relative'})")
+    assert telephone.js("document.elementFromPoint(300, 600).tagName") == "MAIN", "rien a cet endroit"
+    assert telephone.js("document.documentElement.scrollHeight - innerHeight") <= 0, "et la page ne defile pas pour autant"
+    avant = telephone.js("location.hash")
+    _glisse(telephone, 300, 600, -180)
+    attendre(telephone, f"location.hash !== {json.dumps(avant)}", "la page suivante")
+
+
 def test_un_petit_geste_ou_un_geste_en_biais_ne_change_RIEN(telephone):
     _glisse(telephone, 220, 250, -40, pas=14)  # trop court
     time.sleep(0.4)

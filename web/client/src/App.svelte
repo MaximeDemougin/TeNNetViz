@@ -78,5 +78,5 @@
   main { margin-left: 240px; padding: 28px 36px 48px; } main > div { max-width: 920px; margin: 0 auto; } .large > div { max-width: 1560px; } /* La base se relit : un trait qui court en haut, et rien qui bouge dessous. */
   .relit { position: fixed; inset: 0 0 auto; z-index: 40; height: 3px; overflow: hidden; } .relit::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 30%; border-radius: 99px; background: var(--balle); animation: courir 1.1s ease-in-out infinite; } @keyframes courir { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
   .seule { margin: 0; } main > div { transition: transform 0.3s var(--souple); } main > .tenu { transition: none; } .panne { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 12px 12px 18px; margin-bottom: 14px; background: color-mix(in srgb, var(--rouge) 15%, transparent); border-radius: 14px; font-weight: 600; } .demo { color: var(--e3); text-align: center; margin-top: 30px; font-size: 15px; }
-  @media (max-width: 900px) { main { margin: 0; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); } }
+  @media (max-width: 900px) { /* Toute la hauteur : sous une page courte, le vide prend aussi les gestes. */ main { margin: 0; min-height: 100dvh; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); } }
 </style>
