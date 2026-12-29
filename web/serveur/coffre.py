@@ -32,6 +32,10 @@ CREATE TABLE IF NOT EXISTS codes (cle TEXT PRIMARY KEY, pour TEXT, compte INTEGE
 """
 
 
+class Occupe(Exception):
+    """Trop de mots de passe a verifier en meme temps."""
+
+
 def empreinte(x: str) -> str:
     return hashlib.sha256(x.encode()).hexdigest()
 
@@ -44,8 +48,12 @@ def jeton() -> str:
 
 
 def _scrypt(passe: str, sel: bytes, n: int, r: int, p: int) -> bytes:
-    with _UN_A_LA_FOIS:
+    if not _UN_A_LA_FOIS.acquire(timeout=5):
+        raise Occupe
+    try:
         return hashlib.scrypt(passe.encode(), salt=sel, n=n, r=r, p=p, maxmem=64 * 2**20, dklen=32)
+    finally:
+        _UN_A_LA_FOIS.release()
 
 
 def hacher(passe: str) -> str:
@@ -103,6 +111,10 @@ class Coffre:
     def connu(self, appareil: str | None, compte: int, duree: float) -> bool:
         return bool(appareil) and bool(self("SELECT 1 FROM appareils WHERE cle = ? AND compte = ? AND vu > ?",
                                             empreinte(appareil), compte, time.time() - duree))
+
+    def deja_venu(self, appareil: str | None, duree: float) -> bool:
+        """Pour un compte ou un autre : de quoi le distinguer d'un inconnu."""
+        return bool(appareil) and bool(self("SELECT 1 FROM appareils WHERE cle = ? AND vu > ?", empreinte(appareil), time.time() - duree))
 
     def retenir(self, appareil: str, compte: int, nom: str) -> None:
         m = time.time()

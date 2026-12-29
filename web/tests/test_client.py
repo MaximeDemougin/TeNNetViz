@@ -790,6 +790,76 @@ def test_une_carte_se_souleve_sous_la_souris(site, page):
     assert site.js("getComputedStyle(document.querySelectorAll('.billet')[0]).translate") == "none"
 
 
+def test_la_fiche_raconte_le_match(site):
+    """Stats et points, MON joueur a gauche, qu'il ait gagne ou perdu."""
+    _, p = dedans(site, "paris")
+    vus = set()
+    for rang, o in list(enumerate(reversed(p)))[:14]:
+        f = site.js(f"fetch('/api/fiche?' + new URLSearchParams({json.dumps({k: str(o[k]) for k in ('id', 'tennet', 'circuit', 'match')})})).then(r => r.json())")["match"]
+        sens = "perdu" if o["gain"] < 0 else "gagne"
+        if sens in vus or not f["stats"] or not f["recit"]:
+            continue
+        vus.add(sens)
+        site.js(f"document.querySelectorAll('tbody tr.clic')[{rang}].click()")
+        attendre(site, f"document.querySelector('.panneau .noms b')?.textContent === {json.dumps(o['joueur'])}", o["joueur"])
+        moi, lui = ("a", "b") if o["match"].startswith(o["joueur"] + " - ") else ("b", "a")
+        L = site.js("[...document.querySelectorAll('.panneau .jeu dl div')].map(d => [d.querySelector('dt').textContent, ...[...d.querySelectorAll('dd b')].map(b => b.textContent)])")
+        assert [x[0] for x in L] == [s["nom"] for s in f["stats"]]
+        assert L[0][1:] == [str(f["stats"][0][moi]), str(f["stats"][0][lui])], "les points gagnes, dans le bon sens"
+        n = int(moi == "b")
+        for k, s in enumerate(sorted({j["set"] for j in f["recit"]["jeux"]})):
+            J = [j for j in f["recit"]["jeux"] if j["set"] == s]
+            site.js(f"document.querySelectorAll('.panneau .choix button')[{k}].click()")
+            attendre(site, f"document.querySelectorAll('.panneau ol li').length === {len(J)}", f"set {s}")
+            assert site.js("document.querySelectorAll('.panneau .pts .nous').length") == sum(q == n for j in J for q in j["points"])
+            assert site.js("document.querySelectorAll('.panneau .pts .eux').length") == sum(q == 1 - n for j in J for q in j["points"])
+            assert site.js("[...document.querySelectorAll('.panneau ol em')].filter(e => e.textContent === 'Break').length") == sum(j["break"] for j in J)
+        # Le doigt sur la courbe : le jeu vise se montre dans la liste.
+        site.js("document.querySelector('.panneau .elan svg').scrollIntoView({block: 'center'})")
+        x, y, w = site.js("(() => { const b = document.querySelector('.panneau .elan svg').getBoundingClientRect(); return [b.x, b.y + 60, b.width]; })()")
+        _souris(site, "mouseMoved", x + w * .02, y)
+        attendre(site, "document.querySelectorAll('.panneau li.vise').length === 1", "le jeu sous la souris")
+        _souris(site, "mouseMoved", 5, 5)
+    assert vus == {"perdu", "gagne"}
+    assert site.js("__erreurs") == []
+
+
+def test_les_points_d_un_match_en_direct_se_voient(site):
+    """Les siens et les miens, de deux couleurs : l'une manquait, et ses points avec."""
+    dedans(site, "direct")
+    try:
+        ecran(site, 390, 844)
+        dedans(site, "direct")
+        site.js("[...document.querySelectorAll('main button')].find(b => /[A-Z]\\./.test(b.textContent)).click()")
+        attendre(site, "[...document.querySelectorAll('dialog [role=tab]')].some(b => b.textContent.startsWith('Points'))", "l'onglet")
+        site.js("[...document.querySelectorAll('dialog [role=tab]')].find(b => b.textContent.startsWith('Points')).click()")
+        attendre(site, "!!document.querySelector('dialog .pts .nous') && !!document.querySelector('dialog .pts .eux')", "les points")
+        nous, eux = (site.js(f"getComputedStyle(document.querySelector('dialog .pts .{c}')).backgroundColor") for c in ("nous", "eux"))
+        assert nous != eux and "rgba(0, 0, 0, 0)" not in (nous, eux)
+        site.js("[...document.querySelectorAll('dialog [role=tab]')].find(b => b.textContent.startsWith('Stats')).click()")
+        attendre(site, "document.querySelectorAll('dialog dl dt').length >= 3", "les stats")
+        fermer(site)
+    finally:
+        ecran(site, 1440, 900)
+
+
+@pytest.mark.parametrize("largeur", [360, 390])
+def test_la_fiche_tient_sur_un_petit_telephone(site, largeur):
+    try:
+        ecran(site, largeur, 780)
+        dedans(site)
+        site.js("document.querySelector('.liste .m.regle').click()")
+        attendre(site, "!!document.querySelector('dialog .jeu ol')", "le recit")
+        time.sleep(0.5)
+        larges = site.js("(() => { const d = document.querySelector('dialog'), L = d.getBoundingClientRect(); return [...d.querySelectorAll('.jeu *, .corps *')].filter(e => { const b = e.getBoundingClientRect(); return b.width && !e.closest('.choix, svg') && (b.right > L.right + 1 || b.left < L.left - 1); }).map(e => e.className?.baseVal ?? e.className); })()")
+        assert larges == []
+        x, t = site.js("(() => { const a = document.querySelector('dialog .x').getBoundingClientRect(), b = document.querySelector('dialog .sets2').getBoundingClientRect(); return [a.bottom, b.top]; })()")
+        assert t >= x - 1, "la croix ne cache pas le score"
+        fermer(site)
+    finally:
+        ecran(site, 1440, 900)
+
+
 def test_la_fiche_garde_son_onglet_quand_la_minute_passe(site):
     dedans(site, "en-jeu")
     site.js("document.querySelectorAll('.billet button')[2].click()")

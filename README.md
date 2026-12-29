@@ -91,6 +91,11 @@ TENNETVIZ_DEMO=1 uvicorn web.serveur.app:app --port 8700   # puis « demo » / �
   dix pages.
 - S'installe sur l'écran d'accueil (`public/manifest.webmanifest`) : plein écran, et quatre
   raccourcis à l'appui long sur l'icône (Android).
+- Une fiche raconte le match (`web/serveur/match.py`) : les stats relevées avec le résultat
+  (`men_matchs`, `women_matchs`, `double_matchs`) et, si la collecte du direct l'a suivi, ses
+  points (`live_points`, retrouvés par `live_matches.ID_MATCH`). Un joueur qu'on ne reconnaît
+  pas à coup sûr, ou des points qui ne mènent pas au score : rien ne s'affiche. Un point
+  manqué se montre manquant.
 - Émojis (`src/lib/emojis.js`) : ceux du site d'origine, un par sens. Ils passent par le
   style, donc ni l'export ni la copie ne les voient.
 - Un pari en cours qui se règle s'annonce à l'écran (`Annonces.svelte`), une fois.

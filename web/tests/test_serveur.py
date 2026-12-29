@@ -133,7 +133,8 @@ def test_la_fiche_met_les_deux_joueurs_face_a_face(connecte):
     for o in (p[-1], next(x for x in reversed(p) if x["circuit"] == "Doubles")):
         f = connecte.get("/api/fiche", params={k: o[k] for k in ("id", "tennet", "circuit")}).json()
         assert len(f["mesures"]) > 3 and all(m["a"] is not None for m in f["mesures"]), o["circuit"]
-    assert connecte.get("/api/fiche", params={"id": "inconnu"}).json() == {"modele": [], "marche": [], "mesures": []}
+    assert connecte.get("/api/fiche", params={"id": "inconnu"}).json() == {
+        "modele": [], "marche": [], "mesures": [], "match": {"minutes": None, "stats": [], "recit": None}}
 
 
 def test_le_direct_et_le_detail_d_un_match(connecte):
@@ -141,6 +142,8 @@ def test_le_direct_et_le_detail_d_un_match(connecte):
     assert d["en_cours"] and all(len(m["joueurs"]) == 2 for m in d["en_cours"] + d["finis"])
     m = connecte.get("/api/direct/match", params={"ids": d["en_cours"][0]["event_ids"]}).json()
     assert m["serie"] and m["jeux"] and 0 < m["chance_a"] < 1
+    assert len(m["recit"]["jeux"]) in (len(m["jeux"]), len(m["jeux"]) + 1), "les points du direct, eux aussi"
+    assert [j["break"] for j in m["jeux"]] == [j["break"] for j in m["recit"]["jeux"]][:len(m["jeux"])]
     assert connecte.get("/api/direct/match", params={"ids": "0"}).status_code == 404
 
 

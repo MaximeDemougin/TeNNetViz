@@ -36,7 +36,8 @@ def principal(sortie: str) -> None:
         d[f"direct/match|{m['event_ids']}"] = lire("direct/match", ids=m["event_ids"])
     regles = [dict(zip(p["colonnes"], x)) for x in p["lignes"][-FICHES:]]
     for o in regles + d["suivi"]["en_cours"] + d["suivi"]["a_venir"]:
-        d[f"fiche|{o['id']}"] = lire("fiche", id=o["id"], tennet=o["tennet"], circuit=o["circuit"])
+        d[f"fiche|{o['id']}"] = lire("fiche", id=o["id"], tennet=o["tennet"], circuit=o["circuit"],
+                                     match=o.get("match") or f"{o['a']['nom']} - {o['b']['nom']}")
     with open(sortie, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
 

@@ -19,6 +19,7 @@
   --atp: #60d4fe; --wta: #fea4d2; --dbl: #bc79fa;
   --marque: #2ebd96;  /* TeNNet : le logo, la page ouverte */
   --balle: #d9f24b;   /* ca se joue : le score, le set, le direct */
+  --s-dur: #23507c; --s-terre: #84452a; --s-gazon: #2c5f3e; /* les terrains : le fond d'une affiche, jamais un sens */
   --lay: #fea4d2; --bleu-clair: #a6cfff;
   /* La bulle : claire, donc ses propres encres. */
   --b-fond: #f4f5f9; --b-encre: #141824; --b-e2: #545d70; --b-vert: #087a4b; --b-rouge: #c22f27;

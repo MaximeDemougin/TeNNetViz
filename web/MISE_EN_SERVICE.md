@@ -74,6 +74,8 @@ curl -s http://127.0.0.1:8700/api/session   # {"connecte":false,"nom":null,"demo
 nginx à son nom, avec le même contenu que `nginx.conf` mais `location / {`, et
 son certificat (`certbot --nginx -d <domaine>`).
 
+Avec les protections décrites plus bas, c'est `nginx-site.conf` qu'on y inclut.
+
 **Un sous-dossier d'une adresse déjà en service** : coller `web/deploiement/nginx.conf` dans le bloc `server` en 443, avant
 `location / {`, après avoir copié le fichier d'origine. Puis `sudo nginx -t`
 et `sudo systemctl reload nginx`. Le site est à `https://<serveur>/tennet/`.
@@ -122,6 +124,35 @@ de passe marchent de nouveau, rien n'a changé en base.
 - Une session dure 30 jours (`TENNETVIZ_SESSION_JOURS`).
 - Huit essais ratés par minute et par adresse, trente par quart d'heure et par
   identifiant ; cinq codes par quart d'heure et vingt par jour et par compte.
+
+## Protéger la machine
+
+Le robot tourne au même endroit : une attaque du site ne doit jamais le ralentir.
+
+1. **Le service** (`tennetviz.service`) : un cœur au plus, une mémoire bornée, le
+   premier arrêté si la machine en manque. Recopier l'unité, `daemon-reload`,
+   relancer, puis vérifier que le plafond est bien appliqué :
+   `cat /sys/fs/cgroup$(systemctl --user show -P ControlGroup tennetviz)/cpu.max`
+   → `100000 100000`. Si le fichier manque, le processeur n'est pas délégué aux
+   services utilisateur : le mettre en service système.
+2. **nginx** : `nginx-limites.conf` dans `/etc/nginx/conf.d/tennetviz-limites.conf`,
+   `nginx-site.conf` dans `/etc/nginx/snippets/tennetviz-site.conf`, et un `include`
+   de ce dernier dans le bloc `server` du domaine, à la place de son
+   `location / { … }`. `sudo nginx -t` avant de recharger.
+3. **fail2ban** : `fail2ban.conf` dans `/etc/fail2ban/jail.d/tennetviz.conf`, puis
+   `sudo fail2ban-client reload` et `sudo fail2ban-client status tennetviz`.
+
+Contrôle : la connexion marche, `curl -s -o /dev/null -w '%{http_code}' https://<domaine>/api/paris`
+donne 401 et `/nimporte` 404 ; les autres sites de la machine répondent. Retour
+arrière : l'ancien `location /`, retirer les trois fichiers, recharger.
+
+Mesuré sur une copie locale, 200 adresses à la fois : 11 000 demandes par seconde
+encaissées, dont presque aucune n'atteint Python ; une page demandée pendant
+l'attaque arrive en 28 ms.
+
+**Ce que cela n'arrête pas** : une attaque qui remplit la ligne avant d'atteindre la
+machine. Elle se traite chez l'hébergeur (OVH a un anti-DDoS réseau) ou en mettant
+le site ailleurs que sur la machine du robot, la seule vraie séparation.
 
 ## Emails en panne, téléphone volé
 

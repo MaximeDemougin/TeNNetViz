@@ -6,12 +6,19 @@ After=network-online.target
 [Service]
 WorkingDirectory=%h/tennetviz
 EnvironmentFile=%h/.config/tennet/site.env
-ExecStart=%h/tennetviz/.venv/bin/uvicorn web.serveur.app:app --host 127.0.0.1 --port 8700 --log-level warning
+ExecStart=%h/tennetviz/.venv/bin/uvicorn web.serveur.app:app --host 127.0.0.1 --port 8700 --log-level warning --limit-concurrency 80 --backlog 128 --timeout-keep-alive 10
 Restart=on-failure
 RestartSec=5
-# Le robot passe avant le site : moins de processeur, et une memoire bornee.
+# Le robot passe TOUJOURS avant le site. Quoi qu'il arrive au site, il ne prend
+# jamais plus d'un coeur, ni plus de cette memoire ; et s'il en manque a la machine,
+# c'est lui qu'elle arrete.
 Nice=10
+CPUQuota=100%
+CPUWeight=20
+MemoryHigh=1000M
 MemoryMax=1500M
+TasksMax=128
+OOMScoreAdjust=800
 
 [Install]
 WantedBy=default.target

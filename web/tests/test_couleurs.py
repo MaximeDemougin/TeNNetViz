@@ -89,3 +89,12 @@ def test_aucun_degrade():
     for f in [SRC / "style.css", *FICHIERS]:
         for g in re.findall(r"(?:linear|radial|conic)-gradient\([^;]*", f.read_text(encoding="utf-8")):
             assert "calc(50% - 0.5px), var(--zero) 0 calc(50% + 0.5px)" in g, (f.name, g[:80])
+
+
+@pytest.mark.parametrize("terrain", ["s-dur", "s-terre", "s-gazon", "leve2"])
+def test_l_affiche_se_lit_sur_chaque_terrain(terrain):
+    """Le nom du perdant et ses sets sont a 74 % : c'est ce melange qu'on mesure."""
+    fond, encre = ([int(J[x][i:i + 2], 16) for i in (1, 3, 5)] for x in (terrain, "encre"))
+    pale = "#" + "".join(f"{round(e * .74 + f * .26):02x}" for e, f in zip(encre, fond))
+    for texte in (J["encre"], J["balle"], pale):
+        assert contraste(texte, J[terrain]) >= 4.5, (terrain, texte, round(contraste(texte, J[terrain]), 2))

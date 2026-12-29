@@ -32,6 +32,7 @@ acces.verifier_le_mode()
 from demo import active as demo_active  # noqa: E402
 from utils import now_paris  # noqa: E402
 from web.serveur import donnees  # noqa: E402
+from web.serveur.coffre import Occupe  # noqa: E402
 
 logger = logging.getLogger(__name__)
 # Une ligne par requete SQL, chaque minute : rien a en faire dans un journal.
@@ -119,6 +120,8 @@ def lire(quoi: str, f, *args):
         return f(*args)
     except acces.Refus as refus:
         raise HTTPException(refus.statut, str(refus)) from None
+    except Occupe:
+        raise HTTPException(503, "Trop de monde à la porte. Réessaie dans un instant.") from None
     except Exception:
         # « Aucun pari » et « base injoignable » ne doivent pas se ressembler.
         logger.exception("%s illisible", quoi)
@@ -264,8 +267,9 @@ def paris(saison: str | None = Query(None, max_length=10), vite: bool = False, s
 
 @app.get("/api/fiche")
 def fiche(id: str = Query(max_length=64), tennet: str = Query("", max_length=32),
-          circuit: str = Query("", max_length=16), s: dict = Depends(session)) -> dict:
-    return lire("fiche", donnees.fiche, id, tennet, circuit)
+          circuit: str = Query("", max_length=16), match: str = Query("", max_length=160),
+          s: dict = Depends(session)) -> dict:
+    return lire("fiche", donnees.fiche, id, tennet, circuit, match)
 
 
 @app.get("/api/direct")

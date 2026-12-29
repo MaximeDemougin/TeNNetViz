@@ -532,6 +532,107 @@ def _matchs_collectes() -> pd.DataFrame:
     return pd.DataFrame(lignes).sort_values(["day", "start_ts"], ascending=False)
 
 
+# ── Un match raconte ──────────────────────────────────────────────────
+
+
+@lru_cache(maxsize=512)
+def _match_joue(ident: str) -> dict | None:
+    """Les points et les stats d'un match regle, tires pour tomber JUSTE sur son
+    score : le recit d'un 6-4 6-3 doit finir a 6-4 6-3."""
+    r = monde()["regles"]
+    r = r[r["ID_MATCH"] == ident]
+    if r.empty:
+        return None
+    r = r.iloc[0]
+    rng = np.random.default_rng(int(ident[2:]))
+    st = {c: dict.fromkeys(("ace", "df", "svpt", "1stIn", "1stWon", "2ndWon", "SvGms", "bpSaved", "bpFaced"), 0) for c in (0, 1)}
+    t, sert, finis, releves = _epoch(r["tourney_date"]), int(rng.integers(0, 2)), [], []
+
+    def noter(jeux, pts):
+        nonlocal t
+        t += float(rng.uniform(22, 48))
+        releves.append({"recv_ts": t, "score": ",".join(f"{a}-{b}" for a, b in [*finis, jeux]), "points": pts,
+                        "indicator": "1,0" if sert == 0 else "0,1", "status": "InPlay"})
+
+    for a, b in [tuple(int(x) for x in s.split("-")) for s in str(r["score"]).split()]:
+        # Qui gagne chaque jeu : le dernier au vainqueur du set, le reste melange
+        # sans jamais finir le set trop tot. De plusieurs ordres, celui ou l'on
+        # garde le plus souvent son service.
+        dernier, essais = int(b > a), []
+        while len(essais) < 14:
+            suite = [0] * a + [1] * b
+            suite.remove(dernier)
+            rng.shuffle(suite)
+            x = [0, 0]
+            for g in suite:
+                x[g] += 1
+                if max(x) >= 6 and abs(x[0] - x[1]) >= 2:
+                    break
+            else:
+                essais.append((sum(g == (sert + k) % 2 for k, g in enumerate([*suite, dernier])), suite))
+        suite = max(essais, key=lambda e: e[0])[1]
+        jeux = [0, 0]
+        for g in [*suite, dernier]:
+            decisif = jeux == [6, 6]
+            while True:  # des points tires au sort jusqu'a donner le jeu au bon joueur
+                p, pts = [0, 0], []
+                pour = 0.63 if g == sert else 0.4
+                while not (max(p) >= (7 if decisif else 4) and abs(p[0] - p[1]) >= 2):
+                    q = sert if rng.random() < pour else 1 - sert
+                    p[q] += 1
+                    pts.append(q)
+                if p[g] > p[1 - g]:
+                    break
+            noter(tuple(jeux), "0-0")
+            p = [0, 0]
+            for q in pts:
+                if not decisif:
+                    e = st[sert]
+                    # Une balle de break : le relanceur est a un point du jeu.
+                    if p[1 - sert] >= 3 and p[1 - sert] > p[sert]:
+                        e["bpFaced"] += 1
+                        e["bpSaved"] += int(q == sert)
+                    premiere = rng.random() < 0.62
+                    e["svpt"] += 1
+                    e["1stIn"] += int(premiere)
+                    if q == sert:
+                        e["1stWon" if premiere else "2ndWon"] += 1
+                        e["ace"] += int(premiere and rng.random() < 0.11)
+                    elif not premiere:
+                        e["df"] += int(rng.random() < 0.2)
+                p[q] += 1
+                if max(p) >= (7 if decisif else 4) and abs(p[0] - p[1]) >= 2:
+                    break
+                if decisif:
+                    noter(tuple(jeux), f"{p[0]}-{p[1]}")
+                elif min(p) >= 3:
+                    noter(tuple(jeux), "40-40" if p[0] == p[1] else "A-40" if p[0] > p[1] else "40-A")
+                else:
+                    noter(tuple(jeux), f"{_PTS[p[0]]}-{_PTS[p[1]]}")
+            st[sert]["SvGms"] += int(not decisif)
+            jeux[g] += 1
+            sert = 1 - sert
+        finis.append(tuple(jeux))
+    releves.append({**releves[-1], "recv_ts": t + 5, "score": ",".join(f"{a}-{b}" for a, b in finis), "points": "0-0"})
+    return {"points": releves, "minutes": int((t - releves[0]["recv_ts"]) / 60), "score": r["score"],
+            "surface": r["surface"], **{f"{c}_{k}": v for i, c in enumerate("wl") for k, v in st[i].items()}}
+
+
+def _collecte_de(ident: str) -> pd.DataFrame:
+    m = _matchs_collectes()
+    return m[m["ID_MATCH"] == ident]
+
+
+def _points_gardes(idents: list[str]) -> pd.DataFrame:
+    """Les points d'un match passe, s'il fait partie des matchs collectes."""
+    m = _matchs_collectes()
+    lignes = []
+    for e, i in m[m["event_id"].isin(idents)][["event_id", "ID_MATCH"]].itertuples(index=False):
+        d = _match_joue(i)
+        lignes += [{"event_id": e, **p} for p in d["points"]] if d else []
+    return pd.DataFrame(lignes)
+
+
 # ── L'aiguillage ──────────────────────────────────────────────────────
 
 
@@ -562,11 +663,24 @@ def lire(schema: str, query: str, params: dict | None = None) -> pd.DataFrame:
         return _series_live(re.findall(r"'([^']+)'", q))
     if "from live_qa_daily" in bas:
         return _bilan_collecte()
+    if "from live_matches where id_match" in bas:
+        return _collecte_de(str((params or {}).get("id")))
     if "from live_matches" in bas:
         return _matchs_collectes()
+    if bas.startswith("select minutes, score, surface"):
+        d = _match_joue(str((params or {}).get("id")))
+        # Comme en vrai : Flashscore ne donne pas les stats de tous les matchs.
+        if d is None:
+            return pd.DataFrame()
+        vide = int(str(params["id"])[2:]) % 11 == 0
+        return pd.DataFrame([{k: None if vide and k[:2] in ("w_", "l_") else v for k, v in d.items() if k != "points"}])
     if "from live_points" in bas:
-        s = _series_live(re.findall(r"'([^']+)'", q))
-        return s.rename(columns={"ts": "recv_ts"}) if len(s) else s
+        idents = re.findall(r"'([^']+)'", q)
+        gardes, s = _points_gardes(idents), _series_live(idents)
+        if len(s):  # comme la vraie table : « 1,0 », le premier sert
+            s = s.rename(columns={"ts": "recv_ts"}).assign(indicator=s["server"].map({"0": "1,0", "1": "0,1"}))
+            s = s[["event_id", "recv_ts", "score", "points", "indicator"]]
+        return pd.concat([gardes, s], ignore_index=True) if len(gardes) else s
     if "select bankroll" in bas:
         return pd.DataFrame({"bankroll": [5480]})
     if bas.startswith("select m.saison"):

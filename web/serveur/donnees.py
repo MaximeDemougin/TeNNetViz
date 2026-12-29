@@ -31,6 +31,7 @@ from demo import active as demo_active
 from liste_dense import lignes, mouvements_de_prix
 from occasions import AVANTAGE_MIN, preparer as preparer_les_matchs
 from regles import points, retards
+from web.serveur.match import raconter, recit
 from utils import now_paris, to_paris
 
 logger = logging.getLogger(__name__)
@@ -246,7 +247,7 @@ def _face_a_face(df, colonnes) -> list[dict]:
             if a in r.index and b in r.index]
 
 
-def fiche(ident: str, tennet: str, nom_du_circuit: str) -> dict:
+def fiche(ident: str, tennet: str, nom_du_circuit: str, match: str = "") -> dict:
     double = nom_du_circuit.lower() == "doubles"
     cle = ident if double else tennet
     f = data.load_match_features(cle, nom_du_circuit) if cle else None
@@ -263,6 +264,7 @@ def fiche(ident: str, tennet: str, nom_du_circuit: str) -> dict:
         "marche": _face_a_face(data.load_match_odds(ident),
                                [("Moyenne", "AvgW", "AvgL"), ("Meilleure", "MaxW", "MaxL")]),
         "mesures": mesures,
+        "match": raconter(ident, nom_du_circuit, camps(match)),
     }
 
 
@@ -358,6 +360,7 @@ def direct_match(compte: int, idents: str) -> dict | None:
         "statistiques": [{"nom": nom, "a": m.get(f"{c}_a"), "b": m.get(f"{c}_b")} for c, nom in STATISTIQUES
                          if not (pd.isna(m.get(f"{c}_a")) and pd.isna(m.get(f"{c}_b")))],
         "jeux": live_data.chronologie(m.get("chronologie")),
+        "recit": recit(serie),
         "serie": [] if serie is None or serie.empty else [
             {"t": _heure(r["ts"]), **{c: r[c] for c in colonnes}} for r in serie.to_dict("records")],
         "positions": {c: {**{k: p[c].get(k) for k in garde}, "sens": sens[c]} for c in sens},

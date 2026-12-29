@@ -43,7 +43,7 @@ export const deconnecterAppareil = (id) => poster('api/compte/deconnecter', { id
 /** `vite` : ce que le serveur savait deja, tout de suite ; `perime` dit s'il faut relire. */
 export const suivi = (vite) => lire('suivi', { vite });
 export const paris = (saison, vite) => lire('paris', { saison, vite });
-export const fiche = ({ id, tennet, circuit }) => lire('fiche', { id, tennet, circuit });
+export const fiche = ({ id, tennet, circuit, match, a, b }) => lire('fiche', { id, tennet, circuit, match: match ?? (a && b ? `${a.nom} - ${b.nom}` : '') });
 export const direct = () => lire('direct');
 export const directMatch = (ids) => lire('direct/match', { ids });
 export const sante = () => lire('sante');

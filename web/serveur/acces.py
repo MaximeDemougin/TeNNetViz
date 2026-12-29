@@ -47,6 +47,10 @@ IDENTIFIANT_DEMO, PASSE_DEMO = "demo", "demo"
 #: (essais rates, secondes) avant de faire attendre.
 ESSAIS_MAX, ESSAIS_S = 8, 60.0
 ESSAIS_COMPTE_MAX, ESSAIS_COMPTE_S = 30, 900.0
+#: Mots de passe verifies par minute, tous inconnus reunis. Verifier coute expres
+#: un sixieme de seconde : sans plafond, il suffirait d'en envoyer pour occuper la
+#: machine. Un appareil deja venu n'est pas compte.
+INCONNUS_MAX, INCONNUS_S = 60, 60.0
 PASSE_MIN = 12
 
 
@@ -173,6 +177,10 @@ def connecter(identifiant: str, passe: str, adresse: str, appareil: str | None, 
     """Le mot de passe. Appareil connu : on entre ; sinon, un code part."""
     limites = _limites(adresse, identifiant.strip().lower())
     _verifier_les_limites(limites)
+    if not coffre().deja_venu(appareil, APPAREIL_S):
+        tous = (("tous", INCONNUS_MAX, INCONNUS_S),)
+        _verifier_les_limites(tous)
+        _rater(tous)
     if demo_active():
         bon = hmac.compare_digest(identifiant.strip().lower().encode(), IDENTIFIANT_DEMO.encode())
         bon &= hmac.compare_digest(passe.encode(), PASSE_DEMO.encode())

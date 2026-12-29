@@ -50,7 +50,7 @@ def _types(df: pd.DataFrame) -> dict:
             t[c] = DATETIME()
         elif "float" in str(d):
             t[c] = DECIMAL(12, 3)
-        elif "int" in str(d):
+        elif "int" in str(d).lower():
             t[c] = INTEGER()
         else:
             t[c] = VARCHAR(120)
@@ -101,6 +101,13 @@ def _tables() -> dict[str, dict[str, pd.DataFrame]]:
     carnet = ws.drop(columns=["pred_w_used", "pred_l_used", "compet", "tourney_name", "round", "surface",
                               "tourney_date", "match_settled", "winner_name", "loser_name"]).rename(
         columns={"ws_winner_name": "winner_name", "ws_loser_name": "loser_name"})
+    # Les stats du resultat, pour les matchs collectes ; NULL ailleurs, comme en vrai.
+    lu = {i: base.lire("", "SELECT minutes, score, surface", {"id": i}) for i in base._matchs_collectes()["ID_MATCH"]}
+    suivis = {i: d.iloc[0].to_dict() for i, d in lu.items() if len(d)}
+    colonnes = ["minutes", *(f"{c}_{s}" for c in "wl" for s in ("ace", "df", "svpt", "1stIn", "1stWon", "2ndWon", "SvGms", "bpSaved", "bpFaced"))]
+    for t in (matchs, doubles):
+        for c in colonnes:
+            t[c] = pd.array([(suivis.get(i) or {}).get(c) for i in t["ID_MATCH"]], dtype="Int64")
     simples = matchs.drop(columns="compet")
     attributs = [c for c in base._features({"match_id": "x"}).columns if c != "ID_MATCH"]
     mesures = pd.DataFrame([{"ID_MATCH": m["ID_MATCH"], "ID_TENNET": m["ID_TENNET"], **{c: 50.0 for c in attributs}}
@@ -108,6 +115,8 @@ def _tables() -> dict[str, dict[str, pd.DataFrame]]:
     direct = base._direct_maintenant()
     idents = [str(i) for i in direct["event_id"]]
     serie = pd.concat([base._series_live([i]) for i in idents], ignore_index=True)
+    evenements = ", ".join(f"'{e}'" for e in base._matchs_collectes()["event_id"])
+    points = base.lire("", f"SELECT * FROM live_points WHERE event_id IN ({evenements}) ORDER BY recv_ts")
     return {
         "TeNNet": {
             "Bet": paris, "men_matchs": simples[matchs["compet"] == "atp"],
@@ -121,7 +130,7 @@ def _tables() -> dict[str, dict[str, pd.DataFrame]]:
                                             "password_st": hashlib.md5(p.encode()).hexdigest(), "email": e}
                                            for i, (n, p, e) in COMPTES.items()])},
         "TeNNet_test": {
-            "live_now": direct, "live_series": serie, "live_points": serie.rename(columns={"ts": "recv_ts"}),
+            "live_now": direct, "live_series": serie, "live_points": points,
             "live_qa_daily": base._bilan_collecte(), "live_matches": base._matchs_collectes()},
     }
 

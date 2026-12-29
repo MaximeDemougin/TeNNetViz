@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.cookiejar import CookieJar
 from pathlib import Path
@@ -223,6 +224,25 @@ def test_un_pari_qui_se_regle_passe_AUSSITOT_dans_les_gains(lancer, mysql, premi
         assert x["id"] in regles(moi("/api/paris")[1])
     finally:
         mysql.executer("UPDATE TeNNet.men_matchs SET match_settled = 0, score = NULL, saison = NULL WHERE ID_MATCH = :i", i=x["id"])
+
+
+def test_une_fiche_raconte_le_match(lancer):
+    """Stats du resultat et points du direct : deux bases, un seul match, le meme
+    qu'en demonstration."""
+    from demo import base
+    from web.serveur import match
+    moi, vus = Navigateur(lancer()), 0
+    moi.entrer()
+    regles = base.monde()["regles"].drop_duplicates("ID_MATCH").set_index("ID_MATCH")
+    for i in base._matchs_collectes()["ID_MATCH"].tail(12):
+        if i not in regles.index:
+            continue
+        x = regles.loc[i]
+        camps = (x["winner_name"], x["loser_name"])
+        d = moi(f"/api/fiche?id={i}&circuit={x['compet']}&match={urllib.parse.quote(' - '.join(camps))}")[1]["match"]
+        assert d == json.loads(json.dumps(match.raconter(i, x["compet"], camps))) and d["recit"], i
+        vus += 1
+    assert vus > 5
 
 
 def test_chacun_ne_voit_que_SES_paris(lancer):

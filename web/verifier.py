@@ -118,6 +118,14 @@ def main(compte: int) -> int:
         f = donnees.fiche(x["id"], x["tennet"], x["circuit"])
         return f"{len(f['modele'])} avis, {len(f['marche'])} prix, {len(f['mesures'])} mesures", bool(f["modele"])
 
+    def recits():
+        from web.serveur.match import raconter
+        p = donnees.paris(compte, None)
+        derniers = [dict(zip(p["colonnes"], x)) for x in p["lignes"][-40:]]
+        vus = [raconter(x["id"], x["circuit"], donnees.camps(x["match"])) for x in derniers]
+        stats, points = (sum(bool(v[k]) for v in vus) for k in ("stats", "recit"))
+        return f"des {len(vus)} derniers paris : {stats} avec les stats du match, {points} point par point", True
+
     def direct():
         d = donnees.direct(compte)
         return f"{len(d['en_cours'])} en cours, {len(d['finis'])} finis, {d['etat']['titre'] if d['etat'] else 'flux en ordre'}", True
@@ -137,7 +145,7 @@ def main(compte: int) -> int:
         return f"{len(s['retards'])} en retard, {'ILLISIBLES' if n is None else len(n)} sans marché", n is not None
 
     for nom, f in (("paris de la saison", paris), ("toutes les saisons", toutes), ("suivi du jour", suivi),
-                   ("une fiche", fiche), ("en direct", direct), ("cotes OrbitX", cotes),
+                   ("une fiche", fiche), ("les matchs racontés", recits), ("en direct", direct), ("cotes OrbitX", cotes),
                    ("collecte", collecte), ("alertes", alertes)):
         essayer(nom, f)
     print("\nTout est lisible." if not rates else f"\n{rates} point(s) à regarder.")
