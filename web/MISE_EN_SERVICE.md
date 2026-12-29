@@ -154,6 +154,13 @@ l'attaque arrive en 28 ms.
 machine. Elle se traite chez l'hébergeur (OVH a un anti-DDoS réseau) ou en mettant
 le site ailleurs que sur la machine du robot, la seule vraie séparation.
 
+## Bilan, dépôts et retraits
+
+Le site relève chaque minute le solde écrit par le robot (`FootNet.Users.bankroll`) et y
+repère les dépôts et les retraits. Le relevé, les corrections et les frais notés sont dans
+`~/.local/share/tennetviz/caisse.db`, jamais dans la base. **À sauvegarder** : les frais ne
+se retrouvent nulle part ailleurs. Reprendre d'anciens soldes : `python -m web.caisse`.
+
 ## Emails en panne, téléphone volé
 
 ```bash

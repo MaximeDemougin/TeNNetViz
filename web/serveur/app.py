@@ -17,6 +17,7 @@ import time
 from collections import OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
@@ -31,7 +32,7 @@ acces.verifier_le_mode()
 
 from demo import active as demo_active  # noqa: E402
 from utils import now_paris  # noqa: E402
-from web.serveur import donnees  # noqa: E402
+from web.serveur import caisse, donnees  # noqa: E402
 from web.serveur.coffre import Occupe  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -56,6 +57,8 @@ def _preparer_les_reponses() -> None:
 @asynccontextmanager
 async def _vie(_):
     threading.Thread(target=_preparer_les_reponses, daemon=True).start()
+    if not demo_active():
+        threading.Thread(target=caisse.surveiller, daemon=True).start()
     yield
 
 
@@ -283,6 +286,45 @@ def direct_match(ids: str = Query(max_length=400), s: dict = Depends(session)) -
     if m is None:
         raise HTTPException(404, "Ce match n'est plus publié.")
     return m
+
+
+class Mouvement(BaseModel):
+    t: str = Field(max_length=19)
+    #: 0 : ce n'est pas un depot ni un retrait. Rien : la correction s'oublie.
+    montant: float | None = Field(None, ge=-1e7, le=1e7, allow_inf_nan=False)
+
+
+@app.get("/api/caisse")
+def depots_et_retraits(s: dict = Depends(session)) -> dict:
+    return lire("caisse", caisse.caisse, s["compte"])
+
+
+@app.post("/api/caisse")
+def corriger_un_mouvement(corps: Mouvement, s: dict = Depends(session)) -> dict:
+    return lire("caisse", caisse.corriger, s["compte"], corps.t, corps.montant)
+
+
+class Frais(BaseModel):
+    id: int | None = None
+    nom: str = Field(max_length=60)
+    montant: float = Field(gt=0, le=1e6, allow_inf_nan=False)
+    chaque: Literal["mois", "an", "fois"]
+    debut: dt.date = Field(ge=dt.date(2015, 1, 1), le=dt.date(2100, 1, 1))
+    fin: dt.date | None = Field(None, le=dt.date(2100, 1, 1))
+
+
+class UnFrais(BaseModel):
+    id: int
+
+
+@app.post("/api/frais")
+def noter_un_frais(corps: Frais, s: dict = Depends(session)) -> dict:
+    return lire("frais", caisse.noter_un_frais, s["compte"], corps.model_dump())
+
+
+@app.post("/api/frais/retirer")
+def retirer_un_frais(corps: UnFrais, s: dict = Depends(session)) -> dict:
+    return lire("frais", caisse.retirer_un_frais, s["compte"], corps.id)
 
 
 @app.get("/api/sante")

@@ -47,6 +47,10 @@ export const fiche = ({ id, tennet, circuit, match, a, b }) => lire('fiche', { i
 export const direct = () => lire('direct');
 export const directMatch = (ids) => lire('direct/match', { ids });
 export const sante = () => lire('sante');
+export const caisse = () => lire('caisse');
+export const noterUnFrais = (f) => poster('api/frais', f);
+export const retirerUnFrais = (id) => poster('api/frais/retirer', { id });
+export const corrigerMouvement = (t, montant) => poster('api/caisse', { t, montant });
 export const couverture = (debut) => lire('couverture', { debut });
 export const cotes = () => lire('cotes');
 export const collecte = () => lire('collecte');

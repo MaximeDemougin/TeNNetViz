@@ -1,5 +1,6 @@
 <script>
   // Ce que la saison a coute au pire, ses series, et ce qui peut suivre.
+  import Caisse from '../composants/Caisse.svelte';
   import Emo from '../composants/Emo.svelte';
   import Faits from '../composants/Faits.svelte';
   import Graphe from '../composants/Graphe.svelte';
@@ -31,6 +32,7 @@
   </div>
   <Projection paris={d} />
   {/if}
+  <Caisse />
 </div>
 
 <style>
