@@ -38,7 +38,8 @@ ADRESSES = ["suivi", "caisse", "paris", "fiche?id=x", "direct", "direct/match?id
             "cotes", "collecte", "collecte/match?ids=1", "compte"]
 #: Celles qui changent quelque chose : une session aussi, et rien d'autre.
 ACTIONS = {"compte/passe": {"nouveau": "x" * 20}, "compte/deconnecter": {},
-           "frais": {"nom": "Serveur", "montant": 10, "chaque": "mois", "debut": "2026-01-01"}, "frais/retirer": {"id": 1}}
+           "frais": {"nom": "Serveur", "montant": 10, "chaque": "mois", "debut": "2026-01-01"}, "frais/retirer": {"id": 1},
+           "caisse/noter": {"quoi": "depot", "montant": 10, "jour": "2026-01-01"}, "caisse/retirer": {"id": 1}, "caisse/separer": {"t": "x"}}
 OUVERTES = {"session", "connexion", "connexion/code", "connexion/verifier", "deconnexion", "{reste:path}"}
 
 

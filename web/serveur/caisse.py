@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import calendar
 import datetime as dt
+import itertools
 import logging
 import math
 import os
@@ -53,6 +54,8 @@ _TABLES = """
 CREATE TABLE IF NOT EXISTS soldes (compte INTEGER, t TEXT, solde REAL, PRIMARY KEY (compte, t)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS corrections (compte INTEGER, t TEXT, montant REAL, PRIMARY KEY (compte, t)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS frais (id INTEGER PRIMARY KEY, compte INTEGER, nom TEXT, montant REAL, chaque TEXT, debut TEXT, fin TEXT);
+CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, de INTEGER, vers INTEGER, montant REAL, jour TEXT);
+CREATE TABLE IF NOT EXISTS seuls (compte INTEGER, t TEXT, PRIMARY KEY (compte, t)) WITHOUT ROWID;
 """
 
 
@@ -181,7 +184,7 @@ def reperer(soldes: pd.Series, gains: pd.Series) -> list[dict]:
         mieux = min(bons)[0]
         pas_rond, _, k, saut = min(b[1:] for b in bons if b[0] <= mieux + PLAT)
         pris.add(k)
-        trouves.append({"t": sauts.index[k], "montant": round(saut) if pas_rond else round(saut / 10) * 10, "exact": not pas_rond})
+        trouves.append({"t": sauts.index[k], "avant": s.index[s.index.get_loc(sauts.index[k]) - 1], "montant": round(saut) if pas_rond else round(saut / 10) * 10, "exact": not pas_rond})
         # On l'efface du niveau, pour voir s'il en cachait un autre.
         n = n - np.where(fins > ts[k], saut, 0.0)
     return sorted(trouves, key=lambda m: m["t"])
@@ -234,17 +237,126 @@ def _calculer(compte: int) -> dict:
     jours = s.resample("D").max().ffill()
     return {"depuis": s.index[0].strftime("%Y-%m-%dT%H:%M"), "solde": round(float(s.iloc[-1]), 2),
             "courbe": [[t.strftime("%Y-%m-%d"), round(float(v), 2)] for t, v in jours.items()],
-            "mouvements": [{**m, "t": m["t"].strftime("%Y-%m-%dT%H:%M:%S")} for m in reperer(s, g)]}
+            "mouvements": [{**m, **{k: m[k].strftime("%Y-%m-%dT%H:%M:%S") for k in ("t", "avant")}} for m in reperer(s, g)]}
+
+
+def _reperes(compte: int) -> list[dict]:
+    """Ceux que le solde montre, avec leurs corrections."""
+    corriges = dict(_base("SELECT t, montant FROM corrections WHERE compte = ?", compte))
+    return [{**m, "montant": corriges.get(m["t"], m["montant"]), "corrige": m["t"] in corriges, "sens": 1 if m["montant"] > 0 else -1,
+             "exact": m["exact"] or m["t"] in corriges} for m in _calculer(compte)["mouvements"]]
+
+
+# ── Les transferts ────────────────────────────────────────────────────
+#
+# Entre deux comptes du site, l'un perd ce que l'autre recoit : ce n'est ni un
+# depot ni un retrait. Le site les rapproche seul quand les deux soldes le
+# montrent. Sinon -- robot a l'arret, argent passe par la banque, une partie
+# renvoyee aussitot -- on le NOTE, et le mouvement du solde qu'il explique
+# s'efface derriere lui.
+
+ECART_JOURS = pd.Timedelta(3, "D")
+
+
+def _comptes() -> dict[int, str]:
+    if demo_active():
+        return {1: "demo", 2: "Camille"}
+    from web.serveur import acces
+
+    dits = dict(x.split("=", 1) for x in os.getenv("TENNETVIZ_PRENOMS", "").split(",") if "=" in x)
+    return {c["compte"]: dits.get(str(c["compte"]), c["nom"]).strip() for c in acces.comptes()}
+
+
+def rapprocher(par_compte: dict[int, list[dict]], seuls=frozenset()) -> dict[tuple[int, str], int]:
+    """(compte, t) -> l'autre compte. Les plus proches dans le temps d'abord, et un
+    mouvement ne sert qu'une fois."""
+    l = [(c, m, pd.Timestamp(m["t"])) for c, ms in par_compte.items() for m in ms if m["montant"] and (c, m["t"]) not in seuls]
+    paires = sorted((abs(t - u), c, m["t"], d, n["t"]) for c, m, t in l for d, n, u in l
+                    if c < d and m["montant"] * n["montant"] < 0 and abs(t - u) <= ECART_JOURS
+                    and abs(m["montant"] + n["montant"]) <= max(60.0, 0.02 * abs(m["montant"])))
+    vus: dict[tuple[int, str], int] = {}
+    for _, c, t, d, u in paires:
+        if (c, t) not in vus and (d, u) not in vus:
+            vus[c, t], vus[d, u] = d, c
+    return vus
+
+
+def expliquer(reperes: list[dict], notes: list[dict]) -> tuple[set[str], set[int]]:
+    """Les mouvements du solde deja dits par une note, ou par plusieurs ensemble."""
+    dits, servis = set(), set()
+    for m in reperes:
+        a, t = pd.Timestamp(m["avant"]) - pd.Timedelta(5, "D"), pd.Timestamp(m["t"]) + pd.Timedelta(1, "D")
+        la = [n for n in notes if n["id"] not in servis and a <= pd.Timestamp(n["jour"]) <= t][:8]
+        choix = [(k, abs(sum(n["montant"] for n in c) - m["montant"]), [n["id"] for n in c])
+                 for k in range(1, len(la) + 1) for c in itertools.combinations(la, k)]
+        choix = [c for c in choix if m["montant"] and c[1] <= max(60.0, 0.05 * abs(m["montant"]))]
+        if choix:
+            dits.add(m["t"])
+            servis.update(min(choix)[2])
+    return dits, servis
+
+
+def _notes(compte: int) -> list[dict]:
+    return [{"id": i, "jour": j, "montant": x if vers == compte else -x, "avec": de if vers == compte else vers}
+            for i, de, vers, x, j in _base("SELECT id, de, vers, montant, jour FROM notes WHERE de = ? OR vers = ? ORDER BY jour, id", compte, compte)]
 
 
 def caisse(compte: int) -> dict:
-    r = _calculer(compte)
-    corriges = dict(_base("SELECT t, montant FROM corrections WHERE compte = ?", compte))
-    l = [{**m, "montant": corriges.get(m["t"], m["montant"]), "corrige": m["t"] in corriges, "sens": 1 if m["montant"] > 0 else -1,
-          "exact": m["exact"] or m["t"] in corriges} for m in r["mouvements"]]
-    return {**r, "mouvements": l,
-            "depose": sum(m["montant"] for m in l if m["montant"] > 0),
-            "retire": -sum(m["montant"] for m in l if m["montant"] < 0), **frais(compte)}
+    noms = _comptes()
+    qui = {compte: None} if demo_active() else noms
+    # Pour chacun : ce que ses notes n'expliquent pas. C'est cela qu'on rapproche.
+    notes, reste, servis = {}, {}, {}
+    for c in {*qui, compte}:
+        l = _reperes(c)
+        notes[c] = _notes(c)
+        dits, servis[c] = expliquer(l, notes[c])
+        reste[c] = [m for m in l if m["t"] not in dits]
+    avec = rapprocher(reste, frozenset(_base("SELECT compte, t FROM seuls")))
+    nom = lambda c: noms.get(c, "un autre compte")  # noqa: E731
+    l = [{**{k: v for k, v in m.items() if k != "avant"}, "id": None, "avec": nom(avec[compte, m["t"]]) if (compte, m["t"]) in avec else None}
+         for m in reste[compte]]
+    l += [{"id": n["id"], "t": n["jour"], "montant": n["montant"], "exact": True, "corrige": False, "sens": 1 if n["montant"] > 0 else -1,
+           "avec": nom(n["avec"]) if n["avec"] is not None else None, "vu": n["id"] in servis[compte]} for n in notes[compte]]
+    l.sort(key=lambda m: m["t"])
+    return {**_calculer(compte), "mouvements": l, "autres": [{"compte": c, "nom": n} for c, n in noms.items() if c != compte],
+            "depose": sum(m["montant"] for m in l if m["montant"] > 0 and not m["avec"]),
+            "retire": -sum(m["montant"] for m in l if m["montant"] < 0 and not m["avec"]),
+            "transferts": sum(m["montant"] for m in l if m["avec"]), **frais(compte)}
+
+
+def noter_un_mouvement(compte: int, quoi: str, montant: float, jour: dt.date, avec: int | None) -> dict:
+    """« depot », « retrait », « recu » de quelqu'un, « envoye » a quelqu'un. Un
+    transfert se note une fois : il apparait chez les deux."""
+    from web.serveur.acces import Refus
+
+    if quoi in ("recu", "envoye"):
+        if avec == compte or avec not in _comptes():
+            raise Refus("Choisis avec qui.", 400)
+    else:
+        avec = None
+    if jour > now_paris().date():
+        raise Refus("Cette date n'est pas encore passée.", 400)
+    de, vers = (avec, compte) if quoi in ("depot", "recu") else (compte, avec)
+    with _verrou:
+        if _base("SELECT COUNT(*) FROM notes WHERE de = ? OR vers = ?", compte, compte)[0][0] >= 500:
+            raise Refus("Trop de mouvements notés.", 400)
+        if avec is not None and _base("SELECT 1 FROM notes WHERE de = ? AND vers = ? AND montant = ? AND jour = ?", de, vers, round(montant, 2), jour.isoformat()):
+            raise Refus("Ce transfert est déjà noté.", 400)
+        _base("INSERT INTO notes (de, vers, montant, jour) VALUES (?, ?, ?, ?)", de, vers, round(montant, 2), jour.isoformat())
+    return caisse(compte)
+
+
+def retirer_un_mouvement(compte: int, ident: int) -> dict:
+    """L'un ou l'autre peut l'effacer : il disparait chez les deux."""
+    _base("DELETE FROM notes WHERE id = ? AND (de = ? OR vers = ?)", ident, compte, compte)
+    return caisse(compte)
+
+
+def separer(compte: int, t: str) -> dict:
+    """Deux montants egaux par hasard : ce n'est pas un transfert."""
+    if t in [m["t"] for m in _calculer(compte)["mouvements"]]:
+        _base("INSERT OR IGNORE INTO seuls VALUES (?, ?)", compte, t)
+    return caisse(compte)
 
 
 def corriger(compte: int, t: str, montant: float | None) -> dict:

@@ -304,6 +304,36 @@ def corriger_un_mouvement(corps: Mouvement, s: dict = Depends(session)) -> dict:
     return lire("caisse", caisse.corriger, s["compte"], corps.t, corps.montant)
 
 
+class Note(BaseModel):
+    quoi: Literal["depot", "retrait", "recu", "envoye"]
+    montant: float = Field(gt=0, le=1e7, allow_inf_nan=False)
+    jour: dt.date = Field(ge=dt.date(2015, 1, 1))
+    avec: int | None = None
+
+
+class Repere(BaseModel):
+    t: str = Field(max_length=19)
+
+
+class UneNote(BaseModel):
+    id: int
+
+
+@app.post("/api/caisse/noter")
+def noter_un_mouvement(corps: Note, s: dict = Depends(session)) -> dict:
+    return lire("caisse", caisse.noter_un_mouvement, s["compte"], corps.quoi, corps.montant, corps.jour, corps.avec)
+
+
+@app.post("/api/caisse/retirer")
+def retirer_un_mouvement(corps: UneNote, s: dict = Depends(session)) -> dict:
+    return lire("caisse", caisse.retirer_un_mouvement, s["compte"], corps.id)
+
+
+@app.post("/api/caisse/separer")
+def separer(corps: Repere, s: dict = Depends(session)) -> dict:
+    return lire("caisse", caisse.separer, s["compte"], corps.t)
+
+
 class Frais(BaseModel):
     id: int | None = None
     nom: str = Field(max_length=60)

@@ -25,7 +25,7 @@ import tempfile
 from pathlib import Path
 
 JOURS = 60
-TABLES = ("soldes", "corrections", "frais")
+TABLES = ("soldes", "corrections", "frais", "notes")
 
 
 def copier(source: Path, dossier: Path, jour: dt.date) -> Path:

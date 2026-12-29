@@ -105,3 +105,53 @@ def test_un_frais_mal_ecrit_est_refuse(faux):
     f = {"nom": "Serveur", "montant": 10, "chaque": "mois", "debut": "2026-01-01"}
     assert c.post("/api/frais", json={**f, **faux}).status_code in (400, 422)
     assert c.get("/api/caisse").json()["frais"] == []
+
+
+# ── Les transferts ────────────────────────────────────────────────────
+
+
+def vu(t, montant, avant=None):
+    return {"t": t, "avant": avant or t, "montant": montant, "exact": True}
+
+
+def test_l_un_perd_ce_que_l_autre_recoit():
+    m = {1: [vu("2026-12-04T10:00:00", 4000), vu("2026-12-20T10:00:00", 500)], 8: [vu("2026-12-04T06:31:57", -3946)],
+         9: [vu("2026-12-20T09:00:00", 500), vu("2026-12-28T09:00:00", -500)]}
+    assert caisse.rapprocher(m) == {(1, "2026-12-04T10:00:00"): 8, (8, "2026-12-04T06:31:57"): 1}, "deux depots, ou huit jours d'ecart : non"
+    assert caisse.rapprocher(m, {(8, "2026-12-04T06:31:57")}) == {}
+
+
+def test_un_mouvement_ne_sert_qu_une_fois():
+    m = {1: [vu("2026-12-04T10:00:00", 1000)], 8: [vu("2026-12-04T09:00:00", -1000)], 9: [vu("2026-12-04T02:00:00", -1000)]}
+    assert caisse.rapprocher(m) == {(1, "2026-12-04T10:00:00"): 8, (8, "2026-12-04T09:00:00"): 1}
+
+
+def test_recu_puis_renvoye_en_partie_pendant_l_arret_du_robot():
+    """Le solde ne montre que la difference : les deux notes l'expliquent ensemble."""
+    notes = [{"id": 1, "jour": "2026-12-29", "montant": 4000}, {"id": 2, "jour": "2026-12-30", "montant": -1500}, {"id": 3, "jour": "2026-12-01", "montant": 2500}]
+    assert caisse.expliquer([vu("2026-12-31T10:00:00", 2500, "2026-12-29T10:55:03")], notes) == ({"2026-12-31T10:00:00"}, {1, 2})
+    assert caisse.expliquer([vu("2026-12-31T10:00:00", -900, "2026-12-29T10:55:03")], notes) == (set(), set())
+
+
+def test_un_transfert_note_apparait_chez_les_deux(monkeypatch):
+    monkeypatch.setattr(caisse, "_comptes", lambda: {71: "Max", 72: "Charles", 73: "Mael"})
+    monkeypatch.setattr(caisse, "demo_active", lambda: False)
+    monkeypatch.setattr(caisse, "chemin", lambda: ":memory:")
+    j = dt.date(2026, 1, 5)
+    a = caisse.noter_un_mouvement(71, "recu", 4000, j, 72)
+    b, c = caisse.caisse(72), caisse.caisse(73)
+    assert [(m["montant"], m["avec"]) for m in a["mouvements"]] == [(4000, "Charles")] and (a["depose"], a["transferts"]) == (0, 4000)
+    assert [(m["montant"], m["avec"]) for m in b["mouvements"]] == [(-4000, "Max")] and (b["retire"], b["transferts"]) == (0, -4000)
+    assert c["mouvements"] == [], "le troisieme n'en sait rien"
+    i = a["mouvements"][0]["id"]
+    with pytest.raises(Refus, match="déjà"):
+        caisse.noter_un_mouvement(72, "envoye", 4000, j, 71)
+    for avec in (71, 99, None):
+        with pytest.raises(Refus):
+            caisse.noter_un_mouvement(71, "envoye", 10, j, avec)
+    with pytest.raises(Refus):
+        caisse.noter_un_mouvement(71, "depot", 10, dt.date(2099, 1, 1), None)
+    caisse.retirer_un_mouvement(73, i)
+    assert len(caisse.caisse(71)["mouvements"]) == 1, "pas le sien : rien ne bouge"
+    caisse.retirer_un_mouvement(72, i)
+    assert caisse.caisse(71)["mouvements"] == []
