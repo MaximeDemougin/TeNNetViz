@@ -19,7 +19,8 @@
   const base = $derived(filtrer(M, choix.f).filter((m) => m.texte.includes(sansAccents(q.trim())))), O = $derived(base.filter((m) => m.ok)), libres = $derived(O.filter((m) => !m.parie)), V = $derived({ prendre: libres, ok: O, tous: base }[vue]);
   const tournoi = (m) => m.tournoi + m.circuit, rang = $derived(new Map([...V].reverse().map((m) => [tournoi(m), m.t || 9e15])));
   const L = $derived(ordre === 'marge' ? [...V].sort((a, b) => b.marge - a.marge) : ordre === 'heure' ? V : [...V].sort((a, b) => rang.get(tournoi(a)) - rang.get(tournoi(b)) || tournoi(a).localeCompare(tournoi(b)) || a.t - b.t));
-  $effect.pre(() => { V; n = 30; });
+  // On repart du debut quand ON change la liste ; pas quand la minute l'actualise.
+  $effect.pre(() => { vue; ordre; q; choix.f; n = 30; });
   const groupes = $derived.by(() => { const G = new Map(); for (const m of L.slice(0, n)) { const k = ordre === 'tournoi' ? tournoi(m) : ''; if (!G.has(k)) G.set(k, []); G.get(k).push(m); } return [...G]; });
 </script>
 

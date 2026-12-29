@@ -52,9 +52,9 @@ site de scores : une liste serrée, et la fiche du match choisi à droite (elle 
 par-dessus au téléphone). Dix entrées de menu, qui couvrent les treize pages
 d'origine : le tableau croisé est dans Historique ; les cotes OrbitX, la collecte et
 les joueurs mal trouvés sont des onglets d'Alertes. Les filtres du haut valent pour
-toutes les pages d'analyse, « retour » défait le dernier. Le site Streamlit reste celui
-en service ; mettre celui-ci sur les vraies données est décrit dans
-[`web/MISE_EN_SERVICE.md`](web/MISE_EN_SERVICE.md).
+toutes les pages d'analyse, « retour » défait le dernier. En service sur les vraies
+données depuis le 29/12/2026 ; installation, mise à jour et retour arrière dans
+[`web/MISE_EN_SERVICE.md`](web/MISE_EN_SERVICE.md). Le site Streamlit tourne encore à côté.
 
 ```bash
 pip install -r web/requirements.txt

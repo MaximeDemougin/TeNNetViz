@@ -47,9 +47,21 @@ async def proteger(request: Request, suite):
     reponse.headers["Content-Security-Policy"] = (
         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
         "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
-    if request.url.path.startswith("/api/"):
+    # Un site prive a une adresse publique : aucun moteur n'a a le montrer.
+    reponse.headers["X-Robots-Tag"] = "noindex, nofollow"
+    chemin = request.url.path
+    if chemin.startswith("/api/"):
         # Des montants : rien ne doit rester dans un cache partage.
         reponse.headers["Cache-Control"] = "no-store"
+    elif chemin.startswith("/assets/") and reponse.status_code == 200:
+        # Leur nom change avec leur contenu : on les garde pour de bon.
+        reponse.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif chemin.startswith("/polices/"):
+        reponse.headers["Cache-Control"] = "public, max-age=604800"
+    else:
+        # La page, elle, se redemande : gardee, elle appellerait apres une mise
+        # a jour des fichiers qui n'existent plus, et resterait blanche.
+        reponse.headers["Cache-Control"] = "no-cache"
     return reponse
 
 

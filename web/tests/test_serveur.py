@@ -4,6 +4,7 @@
 """
 
 import os
+import re
 import subprocess
 import sys
 
@@ -204,7 +205,10 @@ def test_une_panne_des_matchs_a_venir_n_emporte_pas_le_reste(connecte, monkeypat
 
 
 def test_un_premier_jour_vide(connecte, monkeypatch):
-    monkeypatch.setattr(data, "_prepare_bets_data_cached", lambda *a, **k: pd.DataFrame())
+    def rien(*a, **k):
+        return pd.DataFrame()
+    rien.clear = lambda: None  # comme la vraie, qui sait oublier
+    monkeypatch.setattr(data, "_prepare_bets_data_cached", rien)
     monkeypatch.setattr(data, "load_future_matchs", lambda: pd.DataFrame())
     assert connecte.get("/api/paris").json()["lignes"] == []
     r = connecte.get("/api/suivi").json()
@@ -253,3 +257,21 @@ def test_aucun_match_sans_marche_n_est_pas_une_PANNE(monkeypatch):
 
     monkeypatch.setattr(data, "read_sql_query", en_panne)
     assert donnees.sante(1)["orphelins"] is None
+
+
+def test_ce_que_le_navigateur_garde(client):
+    """La page se redemande toujours ; ses fichiers, nommes d'apres leur contenu, jamais."""
+    page = client.get("/")
+    assert page.headers["cache-control"] == "no-cache"
+    fichiers = re.findall(r"assets/[\w.-]+", page.text)
+    assert len(fichiers) >= 2
+    for f in fichiers:
+        assert "immutable" in client.get(f"/{f}").headers["cache-control"]
+    assert "immutable" not in client.get("/assets/parti.js").headers["cache-control"], "un fichier absent ne se retient pas"
+    assert client.get("/api/session").headers["cache-control"] == "no-store"
+
+
+def test_aucun_moteur_de_recherche_n_a_a_montrer_ce_site(client):
+    for a in ("/", "/api/session", "/robots.txt"):
+        assert "noindex" in client.get(a).headers["x-robots-tag"], a
+    assert client.get("/robots.txt").text.splitlines() == ["User-agent: *", "Disallow: /"]

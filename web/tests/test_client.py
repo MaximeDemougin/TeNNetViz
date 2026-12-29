@@ -623,11 +623,15 @@ def test_les_jours_passes_ont_leur_total_et_se_remontent(site):
 def test_une_carte_dit_ou_quand_qui_et_combien(site):
     s, p = dedans(site)
     vues = site.js("[...document.querySelectorAll('.liste .m')].map(m => [m.querySelector('.j b').textContent, m.querySelector('.ou span:not(.emo)').textContent, m.querySelector('.f b').textContent, m.querySelector('.f small').textContent, m.classList.contains('regle')])")
-    attend = {o["joueur"]: o for o in s["en_cours"] if not o["commence"]}
+    # Un joueur peut avoir deux matchs le meme jour : une carte doit etre l'un des siens.
+    attend = {}
+    for o in s["en_cours"]:
+        if not o["commence"]:
+            attend.setdefault(o["joueur"], []).append((o["tournoi"], ecrit(o["possible"], 2), f"{ecrit(o['mise'], 2, False)} à {o['cote']:.2f}"))
+    commences = {o["joueur"] for o in s["en_cours"] if o["commence"]}
     for nom, ou, montant, sous, regle in vues:
-        if nom in attend and not regle:
-            o = attend[nom]
-            assert (ou, propre(montant), propre(sous)) == (o["tournoi"], ecrit(o["possible"], 2), f"{ecrit(o['mise'], 2, False)} à {o['cote']:.2f}")
+        if nom in attend and nom not in commences and not regle:
+            assert (ou, propre(montant), propre(sous)) in attend[nom]
     dernier = p[-1]
     un = next(v for v in vues if v[4])
     assert un[0] == dernier["joueur"] and propre(un[2]) == ecrit(dernier["gain"], 2)
@@ -742,8 +746,9 @@ def test_un_pari_en_cours_est_une_CARTE_comme_sur_le_site_d_origine(site):
     vues = site.js("[...document.querySelectorAll('.billet')].map(b => [b.querySelector('.moi').textContent, [...b.querySelectorAll('dl div')].map(d => [...d.children].map(x => x.textContent)), b.querySelector('.pied:last-child b').textContent])")
     assert sorted(v[0] for v in vues) == sorted(o["joueur"] for o in e)
     for nom, lignes_, gain_ in vues:
-        o = next(o for o in e if o["joueur"] == nom)
         l = {k: propre(v) for k, v in lignes_}
+        # Deux matchs le meme jour : la mise dit lequel.
+        o = next(o for o in e if o["joueur"] == nom and ecrit(o["mise"], 2, False) == l["Mise"])
         assert list(l) == ["Pari sur", "Mise", "Cote", "Prédiction", "Marge"], "toujours les memes, au meme endroit"
         assert l["Pari sur"] == nom and l["Mise"] == ecrit(o["mise"], 2, False) and l["Cote"] == f"{o['cote']:.2f}"
         assert l["Marge"].startswith(ecrit(o["attendu"], 2) + " (") and propre(gain_) == ecrit(o["possible"], 2)
@@ -800,6 +805,48 @@ def test_la_fiche_garde_son_onglet_quand_la_minute_passe(site):
     fermer(site)
 
 
+LUS = "performance.getEntriesByType('resource').filter(e => e.name.includes('/api/suivi')).length"
+
+
+def test_la_minute_ne_replie_pas_la_liste_qu_on_lit(site):
+    """Elle revenait a trente matchs a chaque actualisation, la suite a redemander."""
+    s, _ = dedans(site, "a-venir")
+    site.js("document.querySelectorAll('main [role=radio]')[2].click()")
+    assert len(s["a_venir"]) > 40
+    for _ in range(3):
+        site.js("scrollTo(0, 1e6)")
+        time.sleep(0.3)
+    assert site.js("document.querySelectorAll('.billet').length") == len(s["a_venir"])
+    ou, avant = site.js("scrollY"), site.js(LUS)
+    attendre(site, f"{LUS} > {avant + 1}", "deux actualisations")
+    time.sleep(0.2)
+    assert site.js("document.querySelectorAll('.billet').length") > 30 and abs(site.js("scrollY") - ou) < 400
+    # Changer de vue, si : on repart du debut.
+    site.js("scrollTo(0, 0)")
+    site.js("document.querySelectorAll('main [role=radio]')[0].click()")
+    site.js("document.querySelectorAll('main [role=radio]')[2].click()")
+    time.sleep(0.2)
+    assert site.js("document.querySelectorAll('.billet').length") == 30
+
+
+def test_un_pari_regle_ne_replie_pas_l_historique(site):
+    dedans(site, "paris")
+    for _ in range(4):
+        site.js("scrollTo(0, 1e6)")
+        time.sleep(0.3)
+    n = site.js("document.querySelectorAll('tbody tr').length")
+    assert n > 90
+    site.js("""const vraie = window.fetch; window.fetch = async (u, o) => { const r = await vraie(u, o); const s = String(u); if (!s.includes('api/suivi') && !s.includes('api/paris')) return r;
+        const d = await r.json(); if (s.includes('api/suivi')) d.en_cours.pop(); else { const l = [...d.lignes.at(-1)]; l[d.colonnes.indexOf('id')] = 'neuf'; d.lignes.push(l); }
+        return new Response(JSON.stringify(d), {status: 200, headers: {'content-type': 'application/json'}}); }""")
+    attendre(site, "!!document.querySelector('.an')", "un pari se regle")
+    assert site.js("document.querySelectorAll('tbody tr').length") >= n - 2
+    site.js("scrollTo(0, 0)")
+    pastille(site, "WTA")
+    time.sleep(0.3)
+    assert site.js("document.querySelectorAll('tbody tr').length") < n / 2, "un filtre, lui, repart du haut"
+
+
 def test_deux_lignes_identiques_ne_figent_RIEN(site):
     """Un pari place en deux fois : la base fictive n'en a pas, la vraie si."""
     s, _ = dedans(site, "en-jeu")
@@ -820,7 +867,12 @@ def test_les_opportunites_sont_celles_du_ROBOT(site):
     assert site.js("[...document.querySelectorAll('[role=radio] small')].map(x => +x.textContent)") == [len(bons), len(libres), len(s["a_venir"])]
     for k, l in ((0, bons), (1, libres)):
         site.js(f"document.querySelectorAll('main [role=radio]')[{k}].click()")
-        attendre(site, f"document.querySelectorAll('.billet').length === {len(l)}", f"{len(l)} matchs")
+        site.js("scrollTo(0, 0)")
+        attendre(site, f"document.querySelectorAll('.billet').length >= {min(30, len(l))}", f"{len(l)} matchs")
+        while site.js("[...document.querySelectorAll('.bt')].some(b => b.textContent === 'Voir la suite')"):
+            site.js("[...document.querySelectorAll('.bt')].find(b => b.textContent === 'Voir la suite').click()")
+            time.sleep(0.2)
+        assert site.js("document.querySelectorAll('.billet').length") == len(l)
     fort = max(libres, key=lambda m: max(m["a"]["marge"], m["b"]["marge"]))
     choisir_dans(site, "Ranger", "Par marge")
     meilleur = max((fort["a"], fort["b"]), key=lambda c: c["marge"])["nom"]
@@ -1297,10 +1349,12 @@ def test_au_telephone_on_atteint_le_tableau(site):
     try:
         ecran(site, 390, 844)
         dedans(site)
+        haut = site.js("document.documentElement.scrollHeight")
         for _ in range(4):
             site.js("scrollTo(0, 1e6)")
             time.sleep(0.2)
-        assert site.js("document.documentElement.scrollHeight") < 4500
+        assert site.js("document.documentElement.scrollHeight") == haut
+        assert site.js("document.querySelector('table').getBoundingClientRect().top < document.querySelector('.liste').getBoundingClientRect().top")
         assert site.js("document.querySelector('tbody tr:last-child').getBoundingClientRect().bottom") < 844
         assert len(site.js("[...document.querySelectorAll('.pouce a, .pouce button')].map(e => e.textContent)")) == 5
     finally:

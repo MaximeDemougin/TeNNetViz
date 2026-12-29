@@ -63,7 +63,11 @@ curl -s http://127.0.0.1:8700/api/session   # {"connecte":false,"nom":null,"demo
 
 ## 5. L'adresse
 
-Coller `web/deploiement/nginx.conf` dans le bloc `server` en 443, avant
+**Un domaine à soi** : `TENNETVIZ_CHEMIN=/` dans les réglages, et un bloc `server`
+nginx à son nom, avec le même contenu que `nginx.conf` mais `location / {`, et
+son certificat (`certbot --nginx -d <domaine>`).
+
+**Un sous-dossier d'une adresse déjà en service** : coller `web/deploiement/nginx.conf` dans le bloc `server` en 443, avant
 `location / {`, après avoir copié le fichier d'origine. Puis `sudo nginx -t`
 et `sudo systemctl reload nginx`. Le site est à `https://<serveur>/tennet/`.
 

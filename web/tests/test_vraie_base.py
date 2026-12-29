@@ -136,6 +136,27 @@ def test_toutes_les_adresses_repondent(lancer):
     assert moi("/api/sante")[1]["orphelins"] is not None
 
 
+@pytest.mark.parametrize("premier", ["suivi", "paris"])
+def test_un_pari_qui_se_regle_passe_AUSSITOT_dans_les_gains(lancer, mysql, premier):
+    """Garde dix minutes en memoire, il n'etait ni en cours ni regle. Et le site
+    demande les deux ensemble : l'ordre d'arrivee ne doit rien changer."""
+    moi = Navigateur(lancer())
+    moi.entrer()
+    avant = moi("/api/paris")[1]
+    x = next(p for p in moi("/api/suivi")[1]["en_cours"] if p["circuit"] == "ATP")
+    regles = lambda d: {y[d["colonnes"].index("id")] for y in d["lignes"]}  # noqa: E731
+    assert x["id"] not in regles(avant)
+    try:
+        mysql.executer("UPDATE TeNNet.men_matchs SET match_settled = 1, score = '6-4 6-4', saison = :s WHERE ID_MATCH = :i",
+                       s=avant["saison"], i=x["id"])
+        time.sleep(2.2)  # la memoire des paris en cours : une seconde dans ces tests, trente en vrai
+        if premier == "suivi":
+            assert x["id"] not in {p["id"] for p in moi("/api/suivi")[1]["en_cours"]}
+        assert x["id"] in regles(moi("/api/paris")[1])
+    finally:
+        mysql.executer("UPDATE TeNNet.men_matchs SET match_settled = 0, score = NULL, saison = NULL WHERE ID_MATCH = :i", i=x["id"])
+
+
 def test_chacun_ne_voit_que_SES_paris(lancer):
     adresse = lancer()
     moi, autre = Navigateur(adresse), Navigateur(adresse)

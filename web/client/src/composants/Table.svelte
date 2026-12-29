@@ -5,11 +5,13 @@
   import Icone from './Icone.svelte';
   import Suite from './Suite.svelte';
   import { survol } from '../lib/bulle.svelte.js';
+  import { etat } from '../lib/etat.svelte.js';
   import { garder, lireGarde } from '../lib/garde.js';
   let { colonnes, lignes, cle, clic = null, choisi = () => false, pas = 40, auto = true, vide = 'Rien à montrer.', dessin = null, groupe = null, entete = null, titre = '', nom = 'table', teinter = () => '', bulle = null, entrer = null, sortir = null, tri = $bindable(null) } = $props();
   let n = $state(40), tout = $state(false);
   $effect.pre(() => { tout = lireGarde(`tout-${nom}`) === '1'; });
-  $effect.pre(() => { lignes; tri; n = pas; });
+  // On repart du haut au tri et au filtre ; un pari qui se regle, lui, ne replie rien.
+  $effect.pre(() => { etat.f; etat.saison; tri; n = pas; });
   const C = $derived(colonnes.filter((c) => tout || !c.plus)), cachees = $derived(colonnes.filter((c) => c.plus)), absent = (v) => v === null || v === undefined || Number.isNaN(v);
   const L = $derived.by(() => {
     const c = tri && colonnes.find((x) => x.cle === tri[0]);

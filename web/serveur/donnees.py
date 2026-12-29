@@ -14,7 +14,9 @@ import datetime as dt
 import logging
 import math
 import re
+import threading
 import time
+from collections import defaultdict
 from urllib.parse import quote
 
 import numpy as np
@@ -115,8 +117,30 @@ def _identifiant(v) -> str:
 
 # ── Les paris regles ──────────────────────────────────────────────────
 
+_verrous: dict[int, threading.Lock] = defaultdict(threading.Lock)
+_vus: dict[int, set[str]] = {}
+
+
+def _paris_en_cours(compte: int) -> pd.DataFrame:
+    """Les paris en cours. Quand l'un d'eux n'y est plus, il vient de se regler :
+    les paris regles, gardes dix minutes en memoire, se relisent. Sans cela il
+    n'etait NULLE PART pendant ce temps, et son annonce ne venait jamais.
+
+    `paris` passe aussi par ici : le site demande les deux en meme temps, et la
+    premiere reponse partie ne doit pas etre l'ancienne."""
+    with _verrous[compte]:
+        d = data._prepare_bets_data_cached(compte, False, None)
+        vus = set() if d is None or d.empty else set(d["ID_MATCH"].astype(str))
+        if _vus.get(compte, vus) - vus:
+            for f in (data._load_bets_cached, data._prepare_bets_data_cached, data.saisons_disponibles,
+                      data._load_bankroll_cached):
+                f.clear()
+        _vus[compte] = vus
+    return d
+
 
 def paris(compte: int, saison: str | None) -> dict:
+    _paris_en_cours(compte)
     saisons = [str(s) for s in data.saisons_disponibles(compte)]
     if saison != "Toutes" and saison not in saisons:
         saison = saisons[0] if saisons else None
@@ -177,8 +201,8 @@ def _a_venir(futurs: pd.DataFrame, paries: set[str]) -> list[dict]:
 def suivi(compte: int) -> dict:
     """Ce qui bouge dans la journee ; le navigateur le redemande chaque minute."""
     m = pd.Timestamp(now_paris())
+    en_cours = _paris_en_cours(compte)
     saisons = [str(s) for s in data.saisons_disponibles(compte)]
-    en_cours = data._prepare_bets_data_cached(compte, False, None)
     try:
         brut = data.load_future_matchs()
         futurs = preparer_les_matchs(brut) if brut is not None and len(brut) else pd.DataFrame()
