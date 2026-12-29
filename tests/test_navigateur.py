@@ -135,13 +135,30 @@ def _port_libre():
         return s.getsockname()[1]
 
 
+def _balayer(dossier=Path("/tmp")):
+    """Un essai coupe net laisse son profil (50 Mo). On retire ceux dont le Chrome
+    n'existe plus -- jamais celui d'un essai en cours, ni un profil tout neuf."""
+    for d in dossier.glob("chrome-test-*"):
+        try:
+            if time.time() - d.stat().st_mtime < 120:
+                continue
+            pid = (d / "SingletonLock").readlink().name.rsplit("-", 1)[-1]
+            if Path(f"/proc/{pid}").exists():
+                continue
+        except OSError:
+            pass  # ni verrou ni processus : personne ne s'en sert
+        shutil.rmtree(d, ignore_errors=True)
+
+
 class _Navigateur:
     """Un chrome pilote par le protocole DevTools, le temps d'une mesure."""
 
     def __init__(self, port):
         # Sitot connecte avec « demo », Chrome ouvre sa boite « mot de passe compromis » :
         # elle n'est pas dans la page, et plus aucun geste n'arrive. Le profil la refuse.
-        profil = Path(f"/tmp/chrome-test-{port}/Default")
+        _balayer()
+        self.dossier = Path(f"/tmp/chrome-test-{port}")
+        profil = self.dossier / "Default"
         profil.mkdir(parents=True, exist_ok=True)
         (profil / "Preferences").write_text(json.dumps({
             "credentials_enable_service": False,
@@ -197,7 +214,16 @@ class _Navigateur:
             self.ws.close()
         finally:
             self.proc.terminate()
-            self.proc.wait(timeout=10)
+            try:
+                self.proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait(timeout=10)
+            for _ in range(20):  # ses derniers processus ecrivent encore un instant
+                shutil.rmtree(self.dossier, ignore_errors=True)
+                if not self.dossier.exists():
+                    break
+                time.sleep(0.1)
 
 
 @pytest.fixture(scope="module")
