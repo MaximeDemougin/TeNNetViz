@@ -169,12 +169,6 @@ export function croiser(d, lignes, colonnes) {
   const L = regrouper(d, lignes), C = regrouper(d, colonnes).map(({ liste, ...c }) => c);
   return { colonnes: C, lignes: L.map(({ liste, ...l }) => { const G = new Map(regrouper(liste, colonnes).map((g) => [g.nom, g])); return { ...l, cases: C.map((c) => { const g = G.get(c.nom); return g ? (({ liste: _, ...x }) => x)(g) : null; }) }; }) };
 }
-/** Le rendement des `n` derniers paris, pari apres pari. */
-export function glissant(d, n = 50) {
-  let g = 0, m = 0; const out = [];
-  d.forEach((o, i) => { g += o.gain; m += o.mise; if (i >= n) { g -= d[i - n].gain; m -= d[i - n].mise; } if (i >= n - 1) out.push([i, m ? (g / m) * 100 : 0]); });
-  return out;
-}
 
 // ── Les joueurs ───────────────────────────────────────────────────────
 export function joueurs(d) {

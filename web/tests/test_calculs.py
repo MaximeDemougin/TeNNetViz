@@ -28,7 +28,7 @@ import { readFileSync } from 'node:fs';
 const { paris, unites } = JSON.parse(readFileSync(0, 'utf8')), d = c.lire(paris, unites), t = c.pourLeModele(d), dims = %s;
 const { serie, ...creux } = c.creux(d);
 console.log(JSON.stringify({ synthese: c.synthese(d), bande: c.bande(d), hasard: c.hasard(d), creux: { ...creux, somme: serie.reduce((a, b) => a + b, 0) },
-  suites: c.suites(d), fiabilite: c.fiabilite(t), notes: c.notes(t), glissant: c.glissant(d, 50), croise: c.croiser(d, 'Compétition', 'Surface'), joueurs: c.joueurs(d).map(({ liste, ...j }) => j),
+  suites: c.suites(d), fiabilite: c.fiabilite(t), notes: c.notes(t), croise: c.croiser(d, 'Compétition', 'Surface'), joueurs: c.joueurs(d).map(({ liste, ...j }) => j),
   projection: c.projection(d, { capital: 1000, part: 1, horizon: 300 }),
   segments: Object.fromEntries(dims.map((k) => [k, c.regrouper(d, k).map(({ liste, ...r }) => ({ ...r, ...c.fourchette(liste) }))])) }));
 """
@@ -57,13 +57,6 @@ def test_les_notes_du_modele_au_complet(deux):
     n = notes_du_modele(pour_le_modele(d))
     for ici, la in (("logloss", "logloss"), ("loglossMarche", "logloss_marche"), ("ece", "ece")):
         assert js["notes"][ici] == pytest.approx(n[la] * (100 if ici == "ece" else 1), abs=2e-3), ici
-
-
-def test_le_rendement_glissant(deux):
-    d, js, _ = deux
-    attendu = (d["gain"].rolling(50).sum() / d["mise"].rolling(50).sum() * 100).dropna()
-    assert len(js["glissant"]) == len(attendu)
-    assert np.allclose([y for _, y in js["glissant"]], attendu, atol=1e-2)
 
 
 def test_un_tableau_croise_retombe_sur_SES_totaux(deux):

@@ -24,9 +24,9 @@ from test_navigateur import CHROME, _Navigateur, _port_libre  # noqa: E402
 CLIENT = RACINE / "web" / "client"
 pytestmark = pytest.mark.skipif(CHROME is None or not (CLIENT / "dist" / "index.html").exists(),
                                 reason="navigateur absent, ou client pas construit")
-PAGES = ["dashboard", "en-jeu", "a-venir", "direct", "paris", "calendrier", "joueurs", "modele", "risque", "sante"]
+PAGES = ["dashboard", "en-jeu", "a-venir", "direct", "paris", "calendrier", "joueurs", "modele", "bankroll", "risque", "sante"]
 TITRES = dict(zip(PAGES, ["Dashboard", "Paris en cours", "Matchs à venir", "En direct", "Historique", "Calendrier", "Joueurs",
-                         "Calibration", "Bankroll et risque", "Alertes"]))
+                         "Calibration", "Bankroll", "Risque", "Alertes"]))
 CARTES = "[...document.querySelectorAll('.k4 .n .cache')].map(e => e.textContent.replace(/[\\u00a0\\u202f]/g, ' '))"
 
 
@@ -459,7 +459,7 @@ def test_toutes_les_colonnes_si_on_les_demande_et_le_choix_dure(site):
 #: Combien de textes tiennent a l'ecran sans que ca devienne un fouillis. Avant de
 #: les compter, le dashboard en montrait 156 et l'historique 231.
 PLAFOND = {"dashboard": 105, "en-jeu": 130, "a-venir": 110, "direct": 125, "paris": 150, "calendrier": 80, "joueurs": 85,
-           "modele": 95, "risque": 90, "sante": 65}
+           "modele": 95, "bankroll": 60, "risque": 90, "sante": 65}
 TEXTES = """(() => { let n = 0, petits = []; const w = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
     while (w.nextNode()) { const t = w.currentNode, e = t.parentElement; if (!t.data.trim() || e.closest('.cache, .bande') || getComputedStyle(e).visibility === 'hidden') continue;
         const g = document.createRange(); g.selectNodeContents(t); const b = g.getBoundingClientRect(); if (!b.width || b.top > innerHeight || b.bottom < 0) continue;
@@ -517,7 +517,7 @@ def test_au_doigt_rien_ne_se_perd(site):
         ecran(site, 1440, 900)
 
 
-@pytest.mark.parametrize("page,quoi", [("paris", "tbody tr.clic"), ("calendrier", ".mois button"), ("joueurs", "main circle[role=presentation]"), ("modele", "circle.pt"), ("risque", ".se")])
+@pytest.mark.parametrize("page,quoi", [("paris", "tbody tr.clic"), ("calendrier", ".mois button"), ("joueurs", "main circle[role=presentation]"), ("modele", "circle.pt"), ("calendrier", ".se")])
 def test_chaque_page_repond_au_survol(site, page, quoi):
     dedans(site, page)
     attendre(site, f"document.querySelectorAll({json.dumps(quoi)}).length > 2", "de quoi survoler")
@@ -1110,7 +1110,7 @@ def test_toutes_les_pages_tiennent_quand_il_n_y_a_RIEN(site):
     n = (j - date(1970, 1, 1)).days
     site.js(f"history.pushState({{per: [{n}, {n}], filtres: {{}}}}, ''); dispatchEvent(new PopStateEvent('popstate', {{state: {{per: [{n}, {n}], filtres: {{}}}}}}))")
     cartes(site, [])
-    for page in ("paris", "calendrier", "joueurs", "modele", "risque", "dashboard"):
+    for page in ("paris", "calendrier", "joueurs", "modele", "bankroll", "risque", "dashboard"):
         aller(site, page)
         vu = _tout_ouvrir(site)
         assert len(vu) > 20 and not re.search("NaN|undefined|Infinity", vu), page

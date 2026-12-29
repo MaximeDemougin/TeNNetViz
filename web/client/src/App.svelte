@@ -17,6 +17,7 @@
   import Connexion from './pages/Connexion.svelte';
   import Dashboard from './pages/Dashboard.svelte';
   import Direct from './pages/Direct.svelte';
+  import Bankroll from './pages/Bankroll.svelte';
   import EnJeu from './pages/EnJeu.svelte';
   import Joueurs from './pages/Joueurs.svelte';
   import Modele from './pages/Modele.svelte';
@@ -24,7 +25,7 @@
   import Risque from './pages/Risque.svelte';
   import Sante from './pages/Sante.svelte';
 
-  const PAGES = { dashboard: Dashboard, 'en-jeu': EnJeu, 'a-venir': AVenir, direct: Direct, paris: Paris, calendrier: Calendrier, joueurs: Joueurs, modele: Modele, risque: Risque, sante: Sante };
+  const PAGES = { dashboard: Dashboard, 'en-jeu': EnJeu, 'a-venir': AVenir, direct: Direct, paris: Paris, calendrier: Calendrier, joueurs: Joueurs, modele: Modele, bankroll: Bankroll, risque: Risque, sante: Sante };
   const Page = $derived(PAGES[etat.page]), CADENCE = 60_000;
   /** Les filtres voyagent avec l'historique : « retour » defait le dernier. */
   const noter = () => { try { history.replaceState($state.snapshot(etat.f), ''); } catch { /* cadre sans historique */ } };

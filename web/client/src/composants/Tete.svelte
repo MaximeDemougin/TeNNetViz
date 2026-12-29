@@ -7,7 +7,7 @@
   import Segments from './Segments.svelte';
   import { ORDRES } from '../lib/calculs.js';
   import { etat } from '../lib/etat.svelte.js';
-  let { titre = '' } = $props();
+  let { titre = '', filtres = true } = $props();
   const nom = (s) => (s === 'Toutes' ? 'Toutes les saisons' : `Saison ${s}`), saisons = $derived([...(etat.suivi?.saisons ?? []), 'Toutes'].map((s) => [s, nom(s)]));
   const duree = $derived(etat.f.per ? (etat.dernierJours(etat.f.per) ?? 'libre') : 0);
   const changer = (s) => s !== etat.saison && etat.charger(s);
@@ -15,13 +15,13 @@
 
 <div class={['haut', { charge: etat.occupe }]}>
   <h1>{#if titre}{titre}<Deroulant nom="Choisir une saison" classe="saison petite" fleche={15} valeur={etat.saison} options={saisons} {changer}>{etat.saison === 'Toutes' ? 'toutes saisons' : etat.saison}</Deroulant>{:else}<Deroulant nom="Choisir une saison" classe="saison" fleche={18} valeur={etat.saison} options={saisons} {changer}>{nom(etat.saison)}</Deroulant>{/if}</h1>
-  <div class="filtres" role="group" aria-label="Filtres">
+  {#if filtres}<div class="filtres" role="group" aria-label="Filtres">
     {#each ORDRES.Compétition as k (k)}<button type="button" class="p {k}" aria-pressed={etat.estFiltre('Compétition', k)} onclick={() => etat.basculer('Compétition', k)}><Emo de={k} />{k}</button>{/each}
     {#if etat.enCours}<Segments nom="Période" options={[[0, 'Tout'], [90, '90 j'], [30, '30 j'], [7, '7 j']]} valeur={duree} changer={(j) => etat.choisirPeriode(j ? etat.derniers(j) : null)} />{/if}
     <Filtrer sur={etat} liste={etat.paris} regles />
-  </div>
+  </div>{/if}
 </div>
-<Poses sur={etat} />
+{#if filtres}<Poses sur={etat} />{/if}
 
 <style>
   .haut { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 44px; transition: opacity 0.25s; } .charge { opacity: 0.55; } h1 { display: flex; align-items: center; gap: 12px; margin-right: auto; } h1 :global(.saison) { display: flex; align-items: center; gap: 9px; min-height: 40px; font: inherit; letter-spacing: inherit; } h1 :global(.petite) { font-size: 17px; font-weight: 400; color: var(--e2); } .filtres { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
