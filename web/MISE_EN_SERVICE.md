@@ -135,12 +135,15 @@ Le robot tourne au même endroit : une attaque du site ne doit jamais le ralenti
    `cat /sys/fs/cgroup$(systemctl --user show -P ControlGroup tennetviz)/cpu.max`
    → `100000 100000`. Si le fichier manque, le processeur n'est pas délégué aux
    services utilisateur : le mettre en service système.
-2. **nginx** : `nginx-limites.conf` dans `/etc/nginx/conf.d/tennetviz-limites.conf`,
+2. **nginx** : `sudo install -d -m 755 /var/cache/nginx` (absent sur Ubuntu, et `nginx -t`
+   échoue sans lui), puis `nginx-limites.conf` dans `/etc/nginx/conf.d/tennetviz-limites.conf`,
    `nginx-site.conf` dans `/etc/nginx/snippets/tennetviz-site.conf`, et un `include`
    de ce dernier dans le bloc `server` du domaine, à la place de son
    `location / { … }`. `sudo nginx -t` avant de recharger.
 3. **fail2ban** : `fail2ban.conf` dans `/etc/fail2ban/jail.d/tennetviz.conf`, puis
-   `sudo fail2ban-client reload` et `sudo fail2ban-client status tennetviz`.
+   `sudo fail2ban-client reload` et `sudo fail2ban-client status tennetviz` : il doit
+   afficher `File list: /var/log/nginx/tennetviz.error.log`. S'il affiche `Journal matches`,
+   il lit le mauvais journal et ne bloquera jamais personne.
 
 Contrôle : la connexion marche, `curl -s -o /dev/null -w '%{http_code}' https://<domaine>/api/paris`
 donne 401 et `/nimporte` 404 ; les autres sites de la machine répondent. Retour
