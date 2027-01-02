@@ -58,5 +58,3 @@ export const retirerUnFrais = (id) => poster('api/frais/retirer', { id });
 export const corrigerMouvement = (t, montant) => poster('api/caisse', { t, montant });
 export const couverture = (debut) => lire('couverture', { debut });
 export const cotes = () => lire('cotes');
-export const collecte = () => lire('collecte');
-export const matchCollecte = (ids) => lire('collecte/match', { ids });

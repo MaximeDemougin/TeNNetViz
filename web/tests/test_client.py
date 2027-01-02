@@ -1022,7 +1022,7 @@ def test_le_risque_retrouve_la_pire_baisse(site):
 
 def test_les_machines_onglet_par_onglet(site):
     dedans(site, "sante")
-    c, k = lire(site, "cotes"), lire(site, "collecte")
+    c = lire(site, "cotes")
     onglet(site, "Cotes OrbitX")
     attendre(site, "document.querySelectorAll('article').length > 0", "les carnets")
     vus = site.js("[...document.querySelectorAll('.rangee small')].map(x => +x.textContent)")
@@ -1030,13 +1030,7 @@ def test_les_machines_onglet_par_onglet(site):
     site.js("[...document.querySelectorAll('.p')].find(b => b.textContent.startsWith('Occasions')).click()")
     n = sum((m["a"]["ok"] or m["b"]["ok"]) and not m["commence"] for m in c["marches"])
     attendre(site, f"document.querySelectorAll('article').length === {n}", f"{n} occasions")
-    onglet(site, "Collecte du direct")
-    attendre(site, f"document.querySelectorAll('tbody')[0]?.rows.length === {min(14, len(k['jours']))}", "le bilan")
-    hors = sum(j[i["cle"]]["verdict"] == "hors_seuil" for j in k["jours"] for i in k["indicateurs"])
-    assert site.js("document.querySelectorAll('tbody')[0].querySelectorAll('td.r').length") == hors
-    site.js("document.querySelectorAll('tbody')[1].rows[0].click()")
-    attendre(site, "!!document.querySelector('dialog .boites')", "le match collecte")
-    fermer(site)
+    assert "ollecte" not in site.js("document.querySelector('main').textContent"), "retiree le 02/01/2027, avec le direct"
     site.js("[...document.querySelectorAll('[role=tab]')].at(-1).click()")
     j = lire(site, "couverture?debut=2026-01-01")["joueurs"]
     attendre(site, f"document.querySelector('.ct [role=radio] small')?.textContent === '{sum(not x['trouves'] for x in j)}'", "les joueurs jamais trouves")
