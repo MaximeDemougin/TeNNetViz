@@ -7,6 +7,7 @@
   import Journal from '../composants/Journal.svelte';
   import Onglets from '../composants/Onglets.svelte';
   import Table from '../composants/Table.svelte';
+  import Ordres from '../composants/Ordres.svelte';
   import * as api from '../lib/api.js';
   import { survol } from '../lib/bulle.svelte.js';
   import { argent, etat } from '../lib/etat.svelte.js';
@@ -40,6 +41,8 @@
       <div><dt>En cours</dt><dd>{nombre(c.en_cours)}</dd><dd class="s">{c.en_cours ? euros(c.engage, false) : 'rien'}</dd></div></dl>
     <p class="discret">Dernier pari posé : {c.dernier ? quand(instant(c.dernier), instant(s.maintenant)) : 'aucun'}</p>{/if}
   </section>{/each}</div>
+
+  <Ordres />
 
   <div class="ct barre"><Onglets nom="Supervision" options={[['systemes', 'Systèmes'], ['histoire', 'Ces derniers jours'], ['journaux', 'Journaux en direct']]} valeur={vue} changer={(v) => (vue = v)} /></div>
 

@@ -47,6 +47,7 @@ export const fiche = ({ id, tennet, circuit, match, a, b }) => lire('fiche', { i
 export const direct = () => lire('direct');
 export const sante = () => lire('sante');
 export const supervision = () => lire('supervision');
+export const ordres = () => lire('supervision/ordres');
 /** `vu` : l'empreinte de ce qu'on a deja ; pareil, le serveur ne renvoie rien. */
 export const journal = (noeud, quoi, problemes, vu) => lire('supervision/journal', { noeud, quoi, problemes, vu });
 export const caisse = () => lire('caisse');

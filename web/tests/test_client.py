@@ -1478,6 +1478,9 @@ def _bouton(nav, debut):
 def test_la_supervision_dit_les_comptes_les_machines_et_les_journaux(site):
     dedans(site, "supervision")
     attendre(site, "document.querySelectorAll('.trio .compte').length === 3", "les trois comptes")
+    attendre(site, "document.querySelectorAll('.ordres tbody tr').length === 3", "les ordres qui attendent")
+    vu = propre(site.js("[...document.querySelectorAll('.ordres tbody tr')].map(r => [...r.cells].map(c => c.textContent).join(' ')).join(' | ')"))
+    assert "Dravik T. Noumara K. 1.50 90,00 € 45,00 € 25 %" in vu, vu
     assert "Carnet muet" in site.js("document.querySelector('.points').textContent")
     _bouton(site, "Ces derniers jours")
     attendre(site, "document.querySelectorAll('tbody tr.clic').length === 2", "les alertes")

@@ -35,7 +35,7 @@ def connecte(client):
 
 
 ADRESSES = ["suivi", "caisse", "paris", "fiche?id=x", "direct", "direct/match?ids=1", "sante", "couverture?debut=2026-01-01",
-            "cotes", "collecte", "collecte/match?ids=1", "compte", "supervision", "supervision/journal?noeud=server1&quoi=bet_auto"]
+            "cotes", "collecte", "collecte/match?ids=1", "compte", "supervision", "supervision/ordres", "supervision/journal?noeud=server1&quoi=bet_auto"]
 #: Celles qui changent quelque chose : une session aussi, et rien d'autre.
 ACTIONS = {"compte/passe": {"nouveau": "x" * 20}, "compte/deconnecter": {},
            "frais": {"nom": "Serveur", "montant": 10, "chaque": "mois", "debut": "2026-01-01"}, "frais/retirer": {"id": 1},

@@ -399,6 +399,11 @@ def supervision_etat(s: dict = Depends(superviseur)) -> dict:
     return lire("supervision", supervision.etat)
 
 
+@app.get("/api/supervision/ordres")
+def supervision_ordres(s: dict = Depends(superviseur)) -> dict:
+    return lire("ordres", supervision.ordres)
+
+
 @app.get("/api/supervision/journal")
 def supervision_journal(noeud: str = Query(max_length=32), quoi: str = Query(max_length=64), problemes: bool = False,
                         vu: str = Query("", max_length=32), s: dict = Depends(superviseur)) -> dict:

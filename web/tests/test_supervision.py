@@ -51,7 +51,7 @@ def test_aux_autres_la_page_n_EXISTE_pas(connecte, monkeypatch):
     assert connecte.get("/api/session").json()["superviseur"] and connecte.get("/api/supervision").status_code == 200
     monkeypatch.setattr(s, "superviseurs", lambda: {8})
     assert connecte.get("/api/session").json()["superviseur"] is False
-    for a in ("supervision", "supervision/journal?noeud=server1&quoi=bet_auto"):
+    for a in ("supervision", "supervision/ordres", "supervision/journal?noeud=server1&quoi=bet_auto"):
         r = connecte.get(f"/api/{a}")
         assert r.status_code == 404 and r.json() == {"detail": "Adresse inconnue."}
 

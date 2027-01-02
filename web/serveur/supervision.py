@@ -23,6 +23,7 @@ import shlex
 import subprocess
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -31,6 +32,7 @@ from config import BDD_TENNIS
 from demo import active as demo_active
 from utils import PARIS_TZ, now_paris
 from web.serveur import caisse, donnees
+from web.serveur import ordres as carnet
 
 logger = logging.getLogger(__name__)
 
@@ -435,6 +437,60 @@ def journal(noeud: str, quoi: str, problemes: bool, vu: str) -> dict:
     return {"marque": marque, "lignes": lire_lignes(texte)[-LIGNES:]}
 
 
+# ── Les ordres de vente qui attendent ─────────────────────────────────
+
+
+def _lignes_d_ordres(noeud: str) -> list[str]:
+    if demo_active():
+        return _ordres_inventes(noeud)
+    cle = (noeud, "", False)
+    with _verrous.setdefault(noeud, threading.Lock()):
+        vu = _lus.get(cle)
+        if vu and time.monotonic() - vu[0] < 5:
+            return vu[1].splitlines()
+        f = str(_tennetpy() / "logs" / "bet_auto.log")
+        # Le journal change de fichier a minuit : juste apres, les ordres du soir sont dans l'ancien.
+        fichiers = [f"{f}.1", f] if now_paris().hour < 6 else [f]
+        texte = _lancer(noeud, f"cat {' '.join(map(shlex.quote, fichiers))} 2>/dev/null | grep -aE {shlex.quote(carnet.MOTIF)} | tail -n 2000; true")
+        _lus[cle] = (time.monotonic(), texte)
+        return texte.splitlines()
+
+
+def _prises(compte: int, refs: list[str]) -> dict[str, float]:
+    """La mise deja prise de chaque ordre : la base la tient a jour, pas toujours le journal."""
+    from db_utils.db_utils import read_sql_query
+
+    refs = [r for r in refs if r.isdigit()]
+    if not refs or demo_active():
+        return {}
+    d = read_sql_query(BDD_TENNIS, f"SELECT ID_REF, odds, stake FROM Bet WHERE ID_USER = :compte AND ID_REF IN ({', '.join(repr(r) for r in refs)})",
+                       params={"compte": compte})
+    return {str(x["ID_REF"]): float(x["stake"]) / max(float(x["odds"]) - 1, 0.01) for x in d.to_dict("records")}
+
+
+def _ordres(compte: int, noeud: str) -> dict:
+    try:
+        ouverts, dernier = carnet.rejouer(_lignes_d_ordres(noeud))
+        prises = _prises(compte, [o["ref"] for o in ouverts if o["ref"]])
+        ouverts = [x for o in ouverts if (x := carnet.prendre(o, prises.get(o["ref"], 0.0)))]
+    except Injoignable as x:
+        return {"lu": False, "dit": str(x), "ordres": [], "dernier": None}
+    except Exception:
+        logger.exception("les ordres de %s", noeud)
+        return {"lu": False, "dit": "Ordres illisibles pour l'instant.", "ordres": [], "dernier": None}
+    return {"lu": True, "dit": "", "dernier": dernier and {k: dernier[k] for k in ("joueur", "prix", "fin", "comment")}, "ordres": [
+        {**{k: o[k] for k in ("match", "cote", "joueur", "adverse", "prix", "pose")}, "mise": round(o["reste"], 2),
+         "risque": round(o["reste"] * (o["prix"] - 1), 2), "pris": round(max(0.0, 1 - o["reste"] / o["taille"]), 3)} for o in ouverts]}
+
+
+def ordres() -> dict:
+    noms, l = {1: "Max", 2: "Camille", 3: "Lou"} if demo_active() else caisse._comptes(), [(n, m["compte"]) for n, m in machines().items()]
+    l = [(n, c) for n, c in l if c in noms]
+    with ThreadPoolExecutor(3) as fils:
+        vus = list(fils.map(lambda x: _ordres(x[1], x[0]), l))
+    return {"comptes": [{"compte": c, "nom": noms[c], **v} for (_, c), v in zip(l, vus)]}
+
+
 # ── La demonstration ──────────────────────────────────────────────────
 
 
@@ -453,6 +509,17 @@ def _demonstration(t: float) -> tuple:
     return l, [a(90000, "Cotes d'ouverture refusées", "alerte", "Aucune cote d'ouverture depuis 3 h.", "lire le journal"),
                a(70000, "Cotes d'ouverture refusées", "retabli"), a(5400, "Carnet muet", "alerte", "Aucun prix écrit depuis une heure.", "vérifier le disque")], [
         {"job": "orbit_results", "noeud": "server3", "t": t - 140000, "code": 2, "erreur": "TimeoutError: le site n'a pas répondu"}], {1: t - 1500, 2: t - 2400, 3: t - 9000}
+
+
+def _ordres_inventes(noeud: str) -> list[str]:
+    def pose(m, a, b, cote, prix, mise):
+        return [f"10:00:03 - 🎾 [{m}] {a} vs {b} | Δt=12m", f"10:00:03 -   {cote} x @{prix} → 🏠 🆕 Lay @{prix}",
+                f"10:00:04 - API place_bet OK — market=1.{m[-1]} sel=1 @{prix} size={mise} side=LAY"]
+
+    l = pose("AAAAAAA1", "Corvano Z.", "Gramanti D.", "H", 2.34, 70.5) if noeud != "server3" else []
+    if noeud == "server1":
+        l += pose("AAAAAAA2", "Noumara K.", "Dravik T.", "A", 1.5, 120.0) + ["10:01:00 - 📋 x [AAAAAAA2] | A: liab=45.0 matché=-15 en_cours=90.0@1.5"]
+    return l if l else pose("AAAAAAA3", "Rosmark I.", "Velloni P.", "H", 3.1, 12.0) + ["10:02:00 - 💾 Bet INSERT — ref=1 ID_MATCH=AAAAAAA3 bet=0 (x) lay @3.1 stake=25.2 liab=25.2"]
 
 
 def _journal_invente(quoi: str) -> str:
