@@ -11,12 +11,11 @@
   import { vides } from './lib/filtre.svelte.js';
   import { Geste, coup, gestes } from './lib/gestes.svelte.js';
   import { calme } from './lib/mouvement.js';
-  import { CLES, NOMS, voisin } from './lib/pages.js';
+  import { CLES, NOMS, reservee, voisin as aCote } from './lib/pages.js';
   import AVenir from './pages/AVenir.svelte';
   import Calendrier from './pages/Calendrier.svelte';
   import Connexion from './pages/Connexion.svelte';
   import Dashboard from './pages/Dashboard.svelte';
-  import Direct from './pages/Direct.svelte';
   import Bankroll from './pages/Bankroll.svelte';
   import EnJeu from './pages/EnJeu.svelte';
   import Joueurs from './pages/Joueurs.svelte';
@@ -24,9 +23,12 @@
   import Paris from './pages/Paris.svelte';
   import Risque from './pages/Risque.svelte';
   import Sante from './pages/Sante.svelte';
+  import Supervision from './pages/Supervision.svelte';
 
-  const PAGES = { dashboard: Dashboard, 'en-jeu': EnJeu, 'a-venir': AVenir, direct: Direct, paris: Paris, calendrier: Calendrier, joueurs: Joueurs, modele: Modele, bankroll: Bankroll, risque: Risque, sante: Sante };
-  const Page = $derived(PAGES[etat.page]), CADENCE = 60_000;
+  const PAGES = { dashboard: Dashboard, 'en-jeu': EnJeu, 'a-venir': AVenir, paris: Paris, calendrier: Calendrier, joueurs: Joueurs, modele: Modele, bankroll: Bankroll, risque: Risque, sante: Sante, supervision: Supervision };
+  /** Une page reservee, demandee par son adresse : le dashboard a la place. */
+  const cle = $derived(reservee(etat.page) && !etat.superviseur ? 'dashboard' : etat.page), voisin = (c, s) => aCote(c, s, etat.superviseur);
+  const Page = $derived(PAGES[cle]), CADENCE = 60_000;
   /** Les filtres voyagent avec l'historique : « retour » defait le dernier. */
   const noter = () => { try { history.replaceState($state.snapshot(etat.f), ''); } catch { /* cadre sans historique */ } };
   let visee = etat.page;
@@ -48,11 +50,11 @@
   // L'ecran d'attente est dans la page, avant tout script ; ici on le range et on le ressort.
   $effect(() => { const a = document.getElementById('attente'); if (a) a.hidden = etat.acces !== 'attente'; });
   $effect(() => { if (etat.acces === 'dedans') etat.suivreDirect(); });
-  $effect(() => { document.title = etat.acces === 'dedans' ? `${NOMS[etat.page]}, TeNNet` : 'TeNNet'; });
+  $effect(() => { document.title = etat.acces === 'dedans' ? `${NOMS[cle]}, TeNNet` : 'TeNNet'; });
   // Au telephone : de cote, la page voisine ; vers le bas tout en haut, on relit.
   const g = new Geste(); let relit = $state(false);
   const tactiles = gestes(g, {
-    peut: (s) => !!voisin(etat.page, s), passer: (s) => { document.documentElement.dataset.sens = s > 0 ? 'apres' : 'avant'; location.hash = voisin(etat.page, s).cle; },
+    peut: (s) => !!voisin(cle, s), passer: (s) => { document.documentElement.dataset.sens = s > 0 ? 'apres' : 'avant'; location.hash = voisin(cle, s).cle; },
     // Dans un cadre qui a toute la hauteur de la page, c'est le cadre qui defile : on ne prend rien.
     haut: () => scrollY <= 0 && !relit && document.documentElement.scrollHeight > innerHeight + 8, frein: 0.5,
     tirer: async (assez) => { if (!assez) return; relit = true; await Promise.all([etat.charger(), etat.suivreDirect(), new Promise((r) => setTimeout(r, 700))]); relit = false; coup(); },
@@ -69,7 +71,7 @@
     {#if etat.acces === 'dedans'}<Page />{#if etat.demo}<p class="demo">Joueurs, cotes et montants inventés</p>{/if}{/if}
   </div></main>
   {#if etat.fiche}<Fiche sujet={etat.fiche} />{/if}
-  {#if etat.acces === 'dedans'}<Indices {g} voisin={(s) => voisin(etat.page, s)} charge={relit} /><Astuce />{/if}
+  {#if etat.acces === 'dedans'}<Indices {g} voisin={(s) => voisin(cle, s)} charge={relit} /><Astuce />{/if}
   <Annonces />
   <Bulle />
 {/if}

@@ -24,7 +24,8 @@ def principal(sortie: str) -> None:
         assert r.status_code == 200, (adresse, params, r.status_code)
         return r.json()
 
-    d = {"suivi": lire("suivi"), "direct": lire("direct"), "sante": lire("sante"), "caisse": lire("caisse")}
+    d = {"suivi": lire("suivi"), "direct": lire("direct"), "sante": lire("sante"), "caisse": lire("caisse"),
+         "supervision": lire("supervision"), "supervision/journal": lire("supervision/journal", noeud="server1", quoi="bet_auto")}
     for s in [*d["suivi"]["saisons"], "Toutes"]:
         d[f"paris|{s}"] = lire("paris", saison=s)
     p = d["paris"] = d[f"paris|{d['suivi']['saisons'][0]}"]

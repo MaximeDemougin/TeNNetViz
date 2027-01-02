@@ -15,7 +15,6 @@
   ],
   "shortcuts": [
     { "name": "Paris en cours", "short_name": "En cours", "url": "./#en-jeu", "icons": [{ "src": "icone-192.png", "sizes": "192x192" }] },
-    { "name": "En direct", "short_name": "Direct", "url": "./#direct", "icons": [{ "src": "icone-192.png", "sizes": "192x192" }] },
     { "name": "Matchs à venir", "short_name": "À venir", "url": "./#a-venir", "icons": [{ "src": "icone-192.png", "sizes": "192x192" }] },
     { "name": "Historique", "url": "./#paris", "icons": [{ "src": "icone-192.png", "sizes": "192x192" }] }
   ]

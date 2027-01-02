@@ -9,7 +9,9 @@ export function sets(o) {
 export const setsDuPari = (o) => { const S = sets(o); return S && (o.gain < 0 ? S.map(([a, b]) => [b, a]) : S); };
 /** Le match en cours qui porte ce pari, s'il est suivi en direct : mon joueur en tete. */
 export function enDirect(direct, p) {
-  const m = direct?.en_cours.find((d) => d.joueurs.some((j) => j.nom === p.joueur) && d.joueurs.some((j) => j.nom === p.adverse));
+  // Le flux s'arrete parfois des semaines : un vieux match entre les deux memes n'est pas le leur.
+  const loin = (d) => Math.abs(Date.parse(d.debut) - Date.parse(p.quand)) > 864e5;
+  const m = direct?.en_cours.find((d) => !loin(d) && d.joueurs.some((j) => j.nom === p.joueur) && d.joueurs.some((j) => j.nom === p.adverse));
   if (!m) return null;
   const l = m.joueurs.filter((j) => j.cash_out !== null && j.cash_out !== undefined);
   return { set: Math.max(1, m.joueurs[0].jeux.length), joueurs: [...m.joueurs].sort((a, b) => (b.nom === p.joueur) - (a.nom === p.joueur)), sortie: l.length ? l.reduce((a, j) => a + j.cash_out, 0) : null };

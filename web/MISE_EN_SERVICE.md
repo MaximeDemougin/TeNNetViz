@@ -125,6 +125,15 @@ de passe marchent de nouveau, rien n'a changé en base.
 - Huit essais ratés par minute et par adresse, trente par quart d'heure et par
   identifiant ; cinq codes par quart d'heure et vingt par jour et par compte.
 
+## La page Supervision
+
+Pour qui tient les comptes, et lui seul : `TENNETVIZ_SUPERVISEUR=1` dans
+`site.env`, avec `TENNETVIZ_MACHINES` et `TENNETVIZ_CLE_SSH` (voir l'exemple). Sans
+cela la page n'existe pour personne. Elle applique les règles de
+`Prod/Utils/heartbeat.py`, les mêmes que les emails d'alerte. Les journaux se
+choisissent dans une liste écrite dans `web/serveur/supervision.py` ; mots de
+passe, jetons, cookies et adresses email y sont masqués avant de partir.
+
 ## Protéger la machine
 
 Le robot tourne au même endroit : une attaque du site ne doit jamais le ralentir.

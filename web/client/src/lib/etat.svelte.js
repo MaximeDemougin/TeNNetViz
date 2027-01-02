@@ -8,7 +8,7 @@ import { garder, lireGarde } from './garde.js';
 
 const cle = (o) => `${o.id}|${o.joueur}|${o.quand}|${o.brut?.mise ?? o.mise}`;
 class Etat extends Filtre {
-  acces = $state('attente'); demo = $state(false); nom = $state(''); panne = $state('');
+  acces = $state('attente'); demo = $state(false); nom = $state(''); superviseur = $state(false); panne = $state('');
   page = $state('dashboard'); direct = $state.raw(null);
   unites = $state(lireGarde('unites') === '1');
   brut = $state.raw(null); suivi = $state.raw(null); occupe = $state(false); relit = $state(false);
@@ -58,7 +58,7 @@ class Etat extends Filtre {
   #refuser(x) { if (x.statut === 401) this.sortir(false); else this.panne = x.message; }
   /** En arrivant : ce que le serveur savait, puis la base, sans rien faire attendre. */
   async entrer(s) {
-    this.demo = s.demo; this.nom = s.nom ?? ''; this.acces = 'attente';
+    this.demo = s.demo; this.nom = s.nom ?? ''; this.superviseur = !!s.superviseur; this.acces = 'attente';
     const perime = await this.charger(this.saison, 1);
     if (this.brut) this.acces = 'dedans'; else if (this.panne) this.acces = 'panne';
     if (perime) { this.relit = true; await this.charger(null); this.relit = false; } // sans saison : la suivante a pu commencer

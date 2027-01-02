@@ -32,7 +32,7 @@ export const deconnecter = () => (embarquee ? Promise.resolve({}) : poster('api/
 export async function connecter(identifiant, passe) {
   if (!embarquee) return poster('api/connexion', { identifiant, passe });
   if (identifiant.trim().toLowerCase() !== 'demo' || passe !== 'demo') throw new Refus('Identifiant ou mot de passe incorrect.', 401);
-  return { connecte: true, nom: 'demo', demo: true };
+  return { connecte: true, nom: 'demo', demo: true, superviseur: true };
 }
 /** Un code par email : la premiere fois sur un appareil, ou a la place du mot de passe. */
 export const demanderUnCode = (identifiant) => poster('api/connexion/code', { identifiant });
@@ -45,8 +45,10 @@ export const suivi = (vite) => lire('suivi', { vite });
 export const paris = (saison, vite) => lire('paris', { saison, vite });
 export const fiche = ({ id, tennet, circuit, match, a, b }) => lire('fiche', { id, tennet, circuit, match: match ?? (a && b ? `${a.nom} - ${b.nom}` : '') });
 export const direct = () => lire('direct');
-export const directMatch = (ids) => lire('direct/match', { ids });
 export const sante = () => lire('sante');
+export const supervision = () => lire('supervision');
+/** `vu` : l'empreinte de ce qu'on a deja ; pareil, le serveur ne renvoie rien. */
+export const journal = (noeud, quoi, problemes, vu) => lire('supervision/journal', { noeud, quoi, problemes, vu });
 export const caisse = () => lire('caisse');
 export const noterUnMouvement = (m) => poster('api/caisse/noter', m);
 export const retirerUnMouvement = (id) => poster('api/caisse/retirer', { id });

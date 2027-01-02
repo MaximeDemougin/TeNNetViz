@@ -24,9 +24,9 @@ from test_navigateur import CHROME, _Navigateur, _port_libre  # noqa: E402
 CLIENT = RACINE / "web" / "client"
 pytestmark = pytest.mark.skipif(CHROME is None or not (CLIENT / "dist" / "index.html").exists(),
                                 reason="navigateur absent, ou client pas construit")
-PAGES = ["dashboard", "en-jeu", "a-venir", "direct", "paris", "calendrier", "joueurs", "modele", "bankroll", "risque", "sante"]
-TITRES = dict(zip(PAGES, ["Dashboard", "Paris en cours", "Matchs à venir", "En direct", "Historique", "Calendrier", "Joueurs",
-                         "Calibration", "Bankroll", "Risque", "Alertes"]))
+PAGES = ["dashboard", "en-jeu", "a-venir", "paris", "calendrier", "joueurs", "modele", "bankroll", "risque", "sante", "supervision"]
+TITRES = dict(zip(PAGES, ["Dashboard", "Paris en cours", "Matchs à venir", "Historique", "Calendrier", "Joueurs",
+                         "Calibration", "Bankroll", "Risque", "Alertes", "Supervision"]))
 CARTES = "[...document.querySelectorAll('.k4 .n .cache')].map(e => e.textContent.replace(/[\\u00a0\\u202f]/g, ' '))"
 
 
@@ -458,8 +458,8 @@ def test_toutes_les_colonnes_si_on_les_demande_et_le_choix_dure(site):
 
 #: Combien de textes tiennent a l'ecran sans que ca devienne un fouillis. Avant de
 #: les compter, le dashboard en montrait 156 et l'historique 231.
-PLAFOND = {"dashboard": 105, "en-jeu": 130, "a-venir": 110, "direct": 125, "paris": 150, "calendrier": 80, "joueurs": 85,
-           "modele": 95, "bankroll": 60, "risque": 90, "sante": 65}
+PLAFOND = {"dashboard": 105, "en-jeu": 130, "a-venir": 110, "paris": 150, "calendrier": 80, "joueurs": 85,
+           "modele": 95, "bankroll": 60, "risque": 90, "sante": 65, "supervision": 110}
 TEXTES = """(() => { let n = 0, petits = []; const w = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
     while (w.nextNode()) { const t = w.currentNode, e = t.parentElement; if (!t.data.trim() || e.closest('.cache, .bande') || getComputedStyle(e).visibility === 'hidden') continue;
         const g = document.createRange(); g.selectNodeContents(t); const b = g.getBoundingClientRect(); if (!b.width || b.top > innerHeight || b.bottom < 0) continue;
@@ -648,7 +648,7 @@ def test_la_valeur_de_sortie_s_appelle_CASH_OUT(site):
     attendre(site, "document.querySelector('.liste .vif .f small')?.textContent === 'cash out'", "sur le dashboard")
     aller(site, "en-jeu")
     attendre(site, "document.querySelector('.billet.vif .pied span')?.textContent === 'Cash out'", "et sur la carte")
-    for page in ("dashboard", "en-jeu", "direct"):
+    for page in ("dashboard", "en-jeu"):
         aller(site, page)
         assert "sortant" not in site.js("document.body.textContent"), page
 
@@ -824,25 +824,6 @@ def test_la_fiche_raconte_le_match(site):
     assert site.js("__erreurs") == []
 
 
-def test_les_points_d_un_match_en_direct_se_voient(site):
-    """Les siens et les miens, de deux couleurs : l'une manquait, et ses points avec."""
-    dedans(site, "direct")
-    try:
-        ecran(site, 390, 844)
-        dedans(site, "direct")
-        site.js("[...document.querySelectorAll('main button')].find(b => /[A-Z]\\./.test(b.textContent)).click()")
-        attendre(site, "[...document.querySelectorAll('dialog [role=tab]')].some(b => b.textContent.startsWith('Points'))", "l'onglet")
-        site.js("[...document.querySelectorAll('dialog [role=tab]')].find(b => b.textContent.startsWith('Points')).click()")
-        attendre(site, "!!document.querySelector('dialog .pts .nous') && !!document.querySelector('dialog .pts .eux')", "les points")
-        nous, eux = (site.js(f"getComputedStyle(document.querySelector('dialog .pts .{c}')).backgroundColor") for c in ("nous", "eux"))
-        assert nous != eux and "rgba(0, 0, 0, 0)" not in (nous, eux)
-        site.js("[...document.querySelectorAll('dialog [role=tab]')].find(b => b.textContent.startsWith('Stats')).click()")
-        attendre(site, "document.querySelectorAll('dialog dl dt').length >= 3", "les stats")
-        fermer(site)
-    finally:
-        ecran(site, 1440, 900)
-
-
 @pytest.mark.parametrize("largeur", [360, 390])
 def test_la_fiche_tient_sur_un_petit_telephone(site, largeur):
     try:
@@ -947,15 +928,6 @@ def test_les_opportunites_sont_celles_du_ROBOT(site):
     choisir_dans(site, "Ranger", "Par marge")
     meilleur = max((fort["a"], fort["b"]), key=lambda c: c["marge"])["nom"]
     attendre(site, f"document.querySelector('.billet .moi').textContent === {json.dumps(meilleur)}", meilleur)
-
-
-def test_le_direct_montre_chaque_match_et_l_ouvre_a_cote(site):
-    dedans(site, "direct")
-    attendre(site, "!!document.querySelector('.panneau svg path.s')", "la courbe des cotes")
-    d = lire(site, "direct")
-    assert site.js("document.querySelectorAll('.match').length") == len(d["en_cours"]) + len(d["finis"])
-    nom = site.js("(() => { const b = document.querySelectorAll('.match')[1]; b.click(); return b.querySelector('.n').textContent; })()")
-    attendre(site, f"{PANNEAU}.querySelector('.affiche b').textContent === {json.dumps(nom)}", nom)
 
 
 def test_l_historique_cherche_et_montre_la_fiche(site):
@@ -1071,7 +1043,7 @@ def test_les_machines_onglet_par_onglet(site):
     assert tuiles(site)[0] == f"{sum(x['trouves'] for x in j) / sum(x['matchs'] for x in j) * 100:.1f} %".replace(".", ",")
 
 
-@pytest.mark.parametrize("page,rang", [("en-jeu", ".billet button"), ("a-venir", ".billet button"), ("direct", ".match"),
+@pytest.mark.parametrize("page,rang", [("en-jeu", ".billet button"), ("a-venir", ".billet button"),
                                        ("paris", "tbody tr.clic"), ("calendrier", ".mois button"), ("joueurs", "tbody tr.clic")])
 def test_au_telephone_la_fiche_glisse_par_dessus(site, page, rang):
     try:
@@ -1128,8 +1100,6 @@ def test_les_euros_masques_le_sont_PARTOUT_et_le_choix_dure(site):
     attendre(site, "localStorage.getItem('unites') === '1'", "les unites")
     for page in PAGES:
         aller(site, page)
-        if page == "direct":
-            attendre(site, "!!document.querySelector('.match')", "les matchs")
         vu = _tout_ouvrir(site)
         assert "€" not in vu, (page, [l for l in vu.split("\n") if "€" in l][:3])
     site.cdp("Page.reload")
@@ -1458,7 +1428,7 @@ def test_au_telephone_on_atteint_le_tableau(site):
         assert site.js("document.documentElement.scrollHeight") == haut
         assert site.js("document.querySelector('table').getBoundingClientRect().top < document.querySelector('.liste').getBoundingClientRect().top")
         assert site.js("document.querySelector('tbody tr:last-child').getBoundingClientRect().bottom") < 844
-        assert len(site.js("[...document.querySelectorAll('.pouce a, .pouce button')].map(e => e.textContent)")) == 5
+        assert len(site.js("[...document.querySelectorAll('.pouce a, .pouce button')].map(e => e.textContent)")) == 4
     finally:
         ecran(site, 1440, 900)
 
@@ -1502,3 +1472,41 @@ def test_le_contraste_REEL_sous_chaque_texte(site, page):
     assert site.js(LIRE % (json.dumps(L), png)) == [], page
 
 
+
+
+# ── La supervision ───────────────────────────────────────────────────
+
+
+def _bouton(nav, debut):
+    nav.js(f"[...document.querySelectorAll('main button')].find(b => b.textContent.trim().startsWith({json.dumps(debut)})).click()")
+
+
+def test_la_supervision_dit_les_comptes_les_machines_et_les_journaux(site):
+    dedans(site, "supervision")
+    attendre(site, "document.querySelectorAll('.trio .compte').length === 3", "les trois comptes")
+    assert "Carnet muet" in site.js("document.querySelector('.points').textContent")
+    _bouton(site, "Ces derniers jours")
+    attendre(site, "document.querySelectorAll('tbody tr.clic').length === 2", "les alertes")
+    site.js("document.querySelector('tbody tr.clic').click()")
+    attendre(site, "document.querySelector('dialog')?.textContent.includes('vérifier le disque')", "le détail")
+    dedans(site, "supervision")
+    attendre(site, "!!document.querySelector('.trio')", "la page")
+    _bouton(site, "Journaux en direct")
+    attendre(site, "document.querySelectorAll('.boite p').length === 60", "le journal")
+    assert site.js("(() => { const b = document.querySelector('.boite'); return b.scrollHeight - b.scrollTop - b.clientHeight < 2; })()"), "la fin d'abord"
+    assert site.js("document.querySelectorAll('.boite .erreur').length") > 0
+    _bouton(site, "Problèmes du jour")
+    attendre(site, "!!document.querySelector('li.erreur b')", "les problèmes groupés")
+    assert site.js("__erreurs") == []
+
+
+def test_sans_le_droit_ni_menu_ni_page(site):
+    i = site.cdp("Page.addScriptToEvaluateOnNewDocument", source=(
+        "const f = fetch; window.fetch = async (...a) => { const r = await f(...a); if (!String(a[0]).includes('api/session')) return r;"
+        "const d = await r.json(); return new Response(JSON.stringify({ ...d, superviseur: false })); };"))["identifier"]
+    try:
+        site.cdp("Page.navigate", url=site.adresse + f"/?{time.time()}#supervision")
+        attendre(site, "document.title === 'Dashboard, TeNNet' && !!document.querySelector('main h1')", "le dashboard a la place")
+        assert not site.js("!!document.querySelector('[href=\"#supervision\"]')") and site.js("!!document.querySelector('[href=\"#sante\"]')")
+    finally:
+        site.cdp("Page.removeScriptToEvaluateOnNewDocument", identifier=i)

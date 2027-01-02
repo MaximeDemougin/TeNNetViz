@@ -32,7 +32,7 @@ acces.verifier_le_mode()
 
 from demo import active as demo_active  # noqa: E402
 from utils import now_paris  # noqa: E402
-from web.serveur import caisse, donnees  # noqa: E402
+from web.serveur import caisse, donnees, supervision  # noqa: E402
 from web.serveur.coffre import Occupe  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -156,7 +156,8 @@ def _suite(request: Request, reponse: Response, fond: BackgroundTasks, x: acces.
     _poser(request, reponse, acces.COOKIE, x.jeton, acces.DUREE_S)
     _poser(request, reponse, acces.COOKIE_APPAREIL, x.appareil, acces.APPAREIL_S)
     reponse.delete_cookie(acces.COOKIE_CODE, path=acces.CHEMIN)
-    return {"connecte": True, "nom": x.nom, "demo": demo_active(), "passe": demo_active() or acces.a_un_passe(x.compte)}
+    return {"connecte": True, "nom": x.nom, "demo": demo_active(), "passe": demo_active() or acces.a_un_passe(x.compte),
+            "superviseur": x.compte in supervision.superviseurs()}
 
 
 def session(request: Request) -> dict:
@@ -169,7 +170,8 @@ def session(request: Request) -> dict:
 @app.get("/api/session")
 def qui(request: Request) -> dict:
     s = lire("session", acces.lire, request.cookies.get(acces.COOKIE))
-    return {"connecte": s is not None, "nom": s["nom"] if s else None, "demo": demo_active()}
+    return {"connecte": s is not None, "nom": s["nom"] if s else None, "demo": demo_active(),
+            "superviseur": s is not None and s["compte"] in supervision.superviseurs()}
 
 
 @app.post("/api/connexion")
@@ -380,6 +382,32 @@ def collecte(s: dict = Depends(session)) -> dict:
 @app.get("/api/collecte/match")
 def match_collecte(ids: str = Query(max_length=400), s: dict = Depends(session)) -> dict:
     return lire("match collecte", donnees.match_collecte, ids)
+
+
+# ── La supervision, pour un seul ──────────────────────────────────────
+
+
+def superviseur(s: dict = Depends(session)) -> dict:
+    """Aux autres, l'adresse n'existe pas."""
+    if s["compte"] not in supervision.superviseurs():
+        raise HTTPException(404, "Adresse inconnue.")
+    return s
+
+
+@app.get("/api/supervision")
+def supervision_etat(s: dict = Depends(superviseur)) -> dict:
+    return lire("supervision", supervision.etat)
+
+
+@app.get("/api/supervision/journal")
+def supervision_journal(noeud: str = Query(max_length=32), quoi: str = Query(max_length=64), problemes: bool = False,
+                        vu: str = Query("", max_length=32), s: dict = Depends(superviseur)) -> dict:
+    try:
+        return supervision.journal(noeud, quoi, problemes, vu)
+    except KeyError:
+        raise HTTPException(404, "Ce journal n'existe pas.") from None
+    except supervision.Injoignable as x:
+        raise HTTPException(503, str(x)) from None
 
 
 @app.get("/api/{reste:path}")
